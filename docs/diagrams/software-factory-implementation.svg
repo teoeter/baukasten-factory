@@ -1,0 +1,472 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" viewBox="0 0 1280 1502" width="1280" height="1502" role="img" aria-labelledby="sf-title sf-desc">
+  <title id="sf-title">A software factory built from five APM packages and run step by step with claude -p</title>
+  <desc id="sf-desc">Four stages from top to bottom. One: five APM packages are installed. go-factory ships the factory definition and the runner settings; spec-as-code, go-tdd, code-review and sign-off ship contracts with skills, instructions, validators, judges and an approval. Two: the engine assembles the factory: it reads the lockfile, finds the factory definition, loads the contracts and checks that every required package is installed. Three: the resolved factory. The outer loop has the steps specify, plan, build, review, release and observe; build runs the inner loop with implement, verify and refine. Each step shows what its agent loads and which checks run at its gate, coloured by the package that owns them. Four: how the runner executes one step: step brief, a claude -p session with the granted tools, an integrity guard over protected paths, then the gate with validators, judges and approval. A gate passes to the next step, fails and sends its findings back to the work, or stays pending until a person approves.</desc>
+  <defs>
+    <filter id="shadow" x="-5%" y="-8%" width="110%" height="124%"><feDropShadow dx="0" dy="5" stdDeviation="9" flood-color="#101828" flood-opacity="0.07"/></filter>
+    <marker id="a-gray" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="#98A2B3"/></marker>
+    <marker id="a-blue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="#2E5FE6"/></marker>
+    <marker id="a-red" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="#C4320A"/></marker>
+  </defs>
+  <style>
+    text { font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; fill: #101828; font-size: 13px; }
+    .eyebrow { font-size: 11px; font-weight: 600; letter-spacing: 0.12em; fill: #667085; }
+    .title { font-size: 25px; font-weight: 650; letter-spacing: -0.012em; }
+    .sub { font-size: 13.5px; fill: #475467; }
+    .cap { font-size: 10.5px; font-weight: 650; letter-spacing: 0.11em; fill: #667085; }
+    .h { font-size: 13.5px; font-weight: 650; }
+    .stage { font-size: 13px; font-weight: 650; }
+    .sm { font-size: 11px; fill: #667085; }
+    .xs { font-size: 10px; fill: #667085; }
+    .pk, .mono, .monos, .monob, .pill { font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace; }
+    .pk { font-size: 14px; font-weight: 700; }
+    .mono { font-size: 11px; }
+    .monos { font-size: 10.5px; }
+    .monob { font-size: 11.5px; font-weight: 700; }
+    .pill { font-size: 9.5px; font-weight: 600; }
+    .bl { font-size: 9.5px; font-weight: 700; }
+    .num { font-size: 10.5px; font-weight: 700; }
+    .card { fill: #FFFFFF; stroke: #E4E7EC; stroke-width: 1; }
+    .well { fill: #F8FAFC; stroke: #E4E7EC; stroke-width: 1; }
+  </style>
+  <rect width="1280" height="1502" fill="#F5F6F8"/>
+<text x="40" y="42" class="eyebrow">SOFTWARE FACTORY · REFERENCE IMPLEMENTATION</text>
+<text x="40" y="75" class="title">A factory built from packages, run step by step with claude -p</text>
+<text x="40" y="100" class="sub">Five APM packages are the whole factory. One defines the loops and steps. Four add what the agents do and what the gates check.</text>
+<rect x="1140.21" y="30" width="99.785" height="17" rx="8.5" fill="#FFFFFF" stroke="#D0D5DD" stroke-width="1"/>
+<text x="1190.11" y="42" class="pill" text-anchor="middle" style="fill:#475467">Claude Code CLI</text>
+<rect x="1068.74" y="30" width="65.471" height="17" rx="8.5" fill="#FFFFFF" stroke="#D0D5DD" stroke-width="1"/>
+<text x="1101.48" y="42" class="pill" text-anchor="middle" style="fill:#475467">Go engine</text>
+<rect x="1002.99" y="30" width="59.752" height="17" rx="8.5" fill="#FFFFFF" stroke="#D0D5DD" stroke-width="1"/>
+<text x="1032.87" y="42" class="pill" text-anchor="middle" style="fill:#475467">APM 0.27</text>
+<rect x="914.364" y="30" width="82.628" height="17" rx="8.5" fill="#FFFFFF" stroke="#D0D5DD" stroke-width="1"/>
+<text x="955.678" y="42" class="pill" text-anchor="middle" style="fill:#475467">fgc/v1alpha1</text>
+<rect x="40" y="126" width="18" height="18" rx="9" fill="#101828"/>
+<text x="49" y="139.5" class="num" text-anchor="middle" style="fill:#FFFFFF">1</text>
+<text x="66" y="140" class="cap" style="fill:#101828">INSTALL</text>
+<text x="127.45" y="140" class="sm">apm install copies each package to apm_modules/ and writes apm.lock.yaml</text>
+<text x="1240" y="140" class="sm" text-anchor="end">the project itself holds one file: apm.yml</text>
+<rect x="40" y="156" width="228" height="234" rx="12" class="card" filter="url(#shadow)"/>
+<path d="M40.5,168 a11.5,11.5 0 0 1 11.5,-11.5 h204 a11.5,11.5 0 0 1 11.5,11.5 v-6 h-227 z" fill="#2E5FE6"/>
+<text x="56" y="190" class="pk" style="fill:#2E5FE6">go-factory</text>
+<rect x="197.967" y="177" width="54.033" height="17" rx="8.5" fill="#EEF3FF" stroke="#C9D6F8" stroke-width="1"/>
+<text x="224.983" y="189" class="pill" text-anchor="middle" style="fill:#2E5FE6">FACTORY</text>
+<text x="56" y="208" class="sm">defines the loops and steps</text>
+<path d="M56,219 H252" fill="none" stroke="#E4E7EC" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="56" y="240" class="monob">factory.yaml</text>
+<text x="56" y="257" class="sm">2 loops · 9 steps</text>
+<text x="56" y="272" class="sm">requires: the packages a step</text>
+<text x="56" y="286" class="sm">cannot do without</text>
+<text x="56" y="312" class="monob">runner.yaml</text>
+<text x="56" y="329" class="sm">model sonnet · budgets · attempts</text>
+<text x="56" y="344" class="sm">deny_tools: Bash(go install *)</text>
+<text x="56" y="374" class="sm" style="fill:#2E5FE6">extends no step: it defines them</text>
+<rect x="283" y="156" width="228" height="234" rx="12" class="card" filter="url(#shadow)"/>
+<path d="M283.5,168 a11.5,11.5 0 0 1 11.5,-11.5 h204 a11.5,11.5 0 0 1 11.5,11.5 v-6 h-227 z" fill="#0E8C7F"/>
+<text x="299" y="190" class="pk" style="fill:#0E8C7F">spec-as-code</text>
+<rect x="435.248" y="177" width="59.752" height="17" rx="8.5" fill="#E6F5F3" stroke="#B5E0DA" stroke-width="1"/>
+<text x="465.124" y="189" class="pill" text-anchor="middle" style="fill:#0E8C7F">CONTRACT</text>
+<text x="299" y="208" class="sm">writes and checks the specs</text>
+<path d="M299,219 H495" fill="none" stroke="#E4E7EC" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="299" y="229" width="15" height="15" rx="4" fill="#0E8C7F"/>
+<text x="306.5" y="240" class="bl" text-anchor="middle" style="fill:#FFFFFF">S</text>
+<text x="321" y="240" class="mono">spec-as-code</text>
+<rect x="299" y="248" width="15" height="15" rx="4" fill="#0E8C7F"/>
+<text x="306.5" y="259" class="bl" text-anchor="middle" style="fill:#FFFFFF">V</text>
+<text x="321" y="259" class="mono">use-case-template</text>
+<rect x="299" y="267" width="15" height="15" rx="4" fill="#0E8C7F"/>
+<text x="306.5" y="278" class="bl" text-anchor="middle" style="fill:#FFFFFF">V</text>
+<text x="321" y="278" class="mono">rule-references</text>
+<rect x="299" y="286" width="15" height="15" rx="4" fill="#0E8C7F"/>
+<text x="306.5" y="297" class="bl" text-anchor="middle" style="fill:#FFFFFF">J</text>
+<text x="321" y="297" class="mono">business-wording</text>
+<rect x="299" y="305" width="15" height="15" rx="4" fill="#0E8C7F"/>
+<text x="306.5" y="316" class="bl" text-anchor="middle" style="fill:#FFFFFF">J</text>
+<text x="321" y="316" class="mono">actor-consistency</text>
+<text x="299" y="374" class="sm">requires nothing</text>
+<rect x="526" y="156" width="228" height="234" rx="12" class="card" filter="url(#shadow)"/>
+<path d="M526.5,168 a11.5,11.5 0 0 1 11.5,-11.5 h204 a11.5,11.5 0 0 1 11.5,11.5 v-6 h-227 z" fill="#C2570C"/>
+<text x="542" y="190" class="pk" style="fill:#C2570C">go-tdd</text>
+<rect x="678.248" y="177" width="59.752" height="17" rx="8.5" fill="#FDF1E4" stroke="#F3D3AE" stroke-width="1"/>
+<text x="708.124" y="189" class="pill" text-anchor="middle" style="fill:#C2570C">CONTRACT</text>
+<text x="542" y="208" class="sm">plans, builds and verifies code</text>
+<path d="M542,219 H738" fill="none" stroke="#E4E7EC" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="542" y="229" width="15" height="15" rx="4" fill="#C2570C"/>
+<text x="549.5" y="240" class="bl" text-anchor="middle" style="fill:#FFFFFF">I</text>
+<text x="564" y="240" class="mono">go-tdd-plan</text>
+<rect x="542" y="248" width="15" height="15" rx="4" fill="#C2570C"/>
+<text x="549.5" y="259" class="bl" text-anchor="middle" style="fill:#FFFFFF">I</text>
+<text x="564" y="259" class="mono">go-tdd-implement</text>
+<rect x="542" y="267" width="15" height="15" rx="4" fill="#C2570C"/>
+<text x="549.5" y="278" class="bl" text-anchor="middle" style="fill:#FFFFFF">I</text>
+<text x="564" y="278" class="mono">go-tdd-verify</text>
+<rect x="542" y="286" width="15" height="15" rx="4" fill="#C2570C"/>
+<text x="549.5" y="297" class="bl" text-anchor="middle" style="fill:#FFFFFF">V</text>
+<text x="564" y="297" class="mono">plan-coverage</text>
+<rect x="542" y="305" width="15" height="15" rx="4" fill="#C2570C"/>
+<text x="549.5" y="316" class="bl" text-anchor="middle" style="fill:#FFFFFF">V</text>
+<text x="564" y="316" class="mono">go-test</text>
+<rect x="542" y="324" width="15" height="15" rx="4" fill="#C2570C"/>
+<text x="549.5" y="335" class="bl" text-anchor="middle" style="fill:#FFFFFF">V</text>
+<text x="564" y="335" class="mono">use-case-tests</text>
+<text x="542" y="356" class="xs">tools</text>
+<rect x="586" y="344" width="68.19" height="17" rx="8.5" fill="#F2F4F7" stroke="#D0D5DD" stroke-width="1"/>
+<text x="620.095" y="356" class="pill" text-anchor="middle" style="fill:#344054">Bash(go *)</text>
+<rect x="658.19" y="344" width="85.347" height="17" rx="8.5" fill="#F2F4F7" stroke="#D0D5DD" stroke-width="1"/>
+<text x="700.864" y="356" class="pill" text-anchor="middle" style="fill:#344054">Bash(gofmt *)</text>
+<text x="542" y="376" class="xs">requires</text>
+<rect x="586" y="364" width="79.628" height="17" rx="8.5" fill="#E6F5F3" stroke="#B5E0DA" stroke-width="1"/>
+<text x="625.814" y="376" class="pill" text-anchor="middle" style="fill:#0E8C7F">spec-as-code</text>
+<rect x="769" y="156" width="228" height="234" rx="12" class="card" filter="url(#shadow)"/>
+<path d="M769.5,168 a11.5,11.5 0 0 1 11.5,-11.5 h204 a11.5,11.5 0 0 1 11.5,11.5 v-6 h-227 z" fill="#6D4FD6"/>
+<text x="785" y="190" class="pk" style="fill:#6D4FD6">code-review</text>
+<rect x="921.248" y="177" width="59.752" height="17" rx="8.5" fill="#F0ECFD" stroke="#D3C8F6" stroke-width="1"/>
+<text x="951.124" y="189" class="pill" text-anchor="middle" style="fill:#6D4FD6">CONTRACT</text>
+<text x="785" y="208" class="sm">reviews the change as a whole</text>
+<path d="M785,219 H981" fill="none" stroke="#E4E7EC" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="785" y="229" width="15" height="15" rx="4" fill="#6D4FD6"/>
+<text x="792.5" y="240" class="bl" text-anchor="middle" style="fill:#FFFFFF">I</text>
+<text x="807" y="240" class="mono">code-review</text>
+<rect x="785" y="248" width="15" height="15" rx="4" fill="#6D4FD6"/>
+<text x="792.5" y="259" class="bl" text-anchor="middle" style="fill:#FFFFFF">J</text>
+<text x="807" y="259" class="mono">code-quality</text>
+<text x="785" y="292" class="sm">The judge scores the code</text>
+<text x="785" y="306" class="sm">against the use cases.</text>
+<text x="785" y="356" class="xs">tools</text>
+<rect x="829" y="344" width="68.19" height="17" rx="8.5" fill="#F2F4F7" stroke="#D0D5DD" stroke-width="1"/>
+<text x="863.095" y="356" class="pill" text-anchor="middle" style="fill:#344054">Bash(go *)</text>
+<rect x="901.19" y="344" width="85.347" height="17" rx="8.5" fill="#F2F4F7" stroke="#D0D5DD" stroke-width="1"/>
+<text x="943.864" y="356" class="pill" text-anchor="middle" style="fill:#344054">Bash(gofmt *)</text>
+<text x="785" y="376" class="xs">requires</text>
+<rect x="829" y="364" width="79.628" height="17" rx="8.5" fill="#E6F5F3" stroke="#B5E0DA" stroke-width="1"/>
+<text x="868.814" y="376" class="pill" text-anchor="middle" style="fill:#0E8C7F">spec-as-code</text>
+<rect x="912.628" y="364" width="45.314" height="17" rx="8.5" fill="#FDF1E4" stroke="#F3D3AE" stroke-width="1"/>
+<text x="935.285" y="376" class="pill" text-anchor="middle" style="fill:#C2570C">go-tdd</text>
+<rect x="1012" y="156" width="228" height="234" rx="12" class="card" filter="url(#shadow)"/>
+<path d="M1012.5,168 a11.5,11.5 0 0 1 11.5,-11.5 h204 a11.5,11.5 0 0 1 11.5,11.5 v-6 h-227 z" fill="#C2306B"/>
+<text x="1028" y="190" class="pk" style="fill:#C2306B">sign-off</text>
+<rect x="1164.25" y="177" width="59.752" height="17" rx="8.5" fill="#FCE9F1" stroke="#F3C2D6" stroke-width="1"/>
+<text x="1194.12" y="189" class="pill" text-anchor="middle" style="fill:#C2306B">CONTRACT</text>
+<text x="1028" y="208" class="sm">a person decides at release</text>
+<path d="M1028,219 H1224" fill="none" stroke="#E4E7EC" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="1028" y="229" width="15" height="15" rx="4" fill="#C2306B"/>
+<text x="1035.5" y="240" class="bl" text-anchor="middle" style="fill:#FFFFFF">A</text>
+<text x="1050" y="240" class="mono">release-sign-off</text>
+<text x="1028" y="273" class="sm">Installed: the release gate waits</text>
+<text x="1028" y="287" class="sm">for a person.</text>
+<text x="1028" y="309" class="sm">Left out: the factory runs to</text>
+<text x="1028" y="323" class="sm">the end without one.</text>
+<text x="1028" y="374" class="sm">requires nothing</text>
+<rect x="40" y="414" width="18" height="18" rx="9" fill="#101828"/>
+<text x="49" y="427.5" class="num" text-anchor="middle" style="fill:#FFFFFF">2</text>
+<text x="66" y="428" class="cap" style="fill:#101828">ASSEMBLE</text>
+<text x="134.8" y="428" class="sm">factory validate puts the factory together from what is installed</text>
+<text x="1240" y="428" class="sm" text-anchor="end">something missing: configuration error, exit 2, no step starts</text>
+<rect x="40" y="442" width="276" height="76" rx="10" class="card"/>
+<text x="54" y="466" class="stage">Read the lockfile</text>
+<text x="54" y="484" class="sm">apm.lock.yaml fixes the package order:</text>
+<text x="54" y="499" class="sm">the same install gives the same plan</text>
+<rect x="348" y="442" width="276" height="76" rx="10" class="card"/>
+<text x="362" y="466" class="stage">Find the factory</text>
+<text x="362" y="484" class="sm">factory.yaml of the workspace, or of the</text>
+<text x="362" y="499" class="sm">one installed package that ships one</text>
+<path d="M321,480.0 H343" fill="none" stroke="#98A2B3" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-gray)"/>
+<rect x="656" y="442" width="276" height="76" rx="10" class="card"/>
+<text x="670" y="466" class="stage">Load the contracts</text>
+<text x="670" y="484" class="sm">4 contracts against the schema and the</text>
+<text x="670" y="499" class="sm">host rules; unknown steps only warn</text>
+<path d="M629,480.0 H651" fill="none" stroke="#98A2B3" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-gray)"/>
+<rect x="964" y="442" width="276" height="76" rx="10" class="card"/>
+<text x="978" y="466" class="stage">Check what is required</text>
+<text x="978" y="484" class="sm">a package requires packages; a step</text>
+<text x="978" y="499" class="sm">requires a blocking check of a package</text>
+<path d="M937,480.0 H959" fill="none" stroke="#98A2B3" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-gray)"/>
+<rect x="40" y="536" width="18" height="18" rx="9" fill="#101828"/>
+<text x="49" y="549.5" class="num" text-anchor="middle" style="fill:#FFFFFF">3</text>
+<text x="66" y="550" class="cap" style="fill:#101828">RESOLVE</text>
+<text x="127.45" y="550" class="sm">factory plan shows what each step loads and what each gate runs</text>
+<text x="1240" y="550" class="sm" text-anchor="end">the shape comes from go-factory, the content from the other four</text>
+<rect x="40" y="564" width="1200" height="588" rx="14" fill="#FAFBFF" stroke="#C9D6F8" stroke-width="1.25"/>
+<text x="56" y="586" class="cap" style="fill:#2E5FE6">OUTER LOOP</text>
+<text x="139.5" y="586" class="sm">one change, from specification to production and back</text>
+<rect x="51" y="598" width="188" height="244" rx="10" class="card" filter="url(#shadow)"/>
+<text x="63" y="622" class="h">specify</text>
+<rect x="63" y="631" width="134.099" height="17" rx="8.5" fill="#E6F5F3" stroke="#B5E0DA" stroke-width="1"/>
+<text x="130.049" y="643" class="pill" text-anchor="middle" style="fill:#0E8C7F">requires spec-as-code</text>
+<text x="63" y="668" class="cap">WORK</text>
+<rect x="63" y="675" width="15" height="15" rx="4" fill="#0E8C7F"/>
+<text x="70.5" y="686" class="bl" text-anchor="middle" style="fill:#FFFFFF">S</text>
+<text x="84" y="686" class="monos">spec-as-code</text>
+<path d="M63,722 H227" fill="none" stroke="#E4E7EC" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M68,732 l5,5 l-5,5 l-5,-5 z" fill="none" stroke="#667085" stroke-width="1.3"/>
+<text x="79" y="741" class="cap">GATE</text>
+<rect x="63" y="749" width="15" height="15" rx="4" fill="#0E8C7F"/>
+<text x="70.5" y="760" class="bl" text-anchor="middle" style="fill:#FFFFFF">V</text>
+<text x="84" y="760" class="monos">use-case-template</text>
+<rect x="63" y="766" width="15" height="15" rx="4" fill="#0E8C7F"/>
+<text x="70.5" y="777" class="bl" text-anchor="middle" style="fill:#FFFFFF">V</text>
+<text x="84" y="777" class="monos">rule-references</text>
+<rect x="249" y="598" width="188" height="244" rx="10" class="card" filter="url(#shadow)"/>
+<text x="261" y="622" class="h">plan</text>
+<rect x="261" y="631" width="99.785" height="17" rx="8.5" fill="#FDF1E4" stroke="#F3D3AE" stroke-width="1"/>
+<text x="310.892" y="643" class="pill" text-anchor="middle" style="fill:#C2570C">requires go-tdd</text>
+<text x="261" y="668" class="cap">WORK</text>
+<rect x="261" y="675" width="15" height="15" rx="4" fill="#C2570C"/>
+<text x="268.5" y="686" class="bl" text-anchor="middle" style="fill:#FFFFFF">I</text>
+<text x="282" y="686" class="monos">go-tdd-plan</text>
+<path d="M261,722 H425" fill="none" stroke="#E4E7EC" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M266,732 l5,5 l-5,5 l-5,-5 z" fill="none" stroke="#667085" stroke-width="1.3"/>
+<text x="277" y="741" class="cap">GATE</text>
+<rect x="261" y="749" width="15" height="15" rx="4" fill="#C2570C"/>
+<text x="268.5" y="760" class="bl" text-anchor="middle" style="fill:#FFFFFF">V</text>
+<text x="282" y="760" class="monos">plan-coverage</text>
+<path d="M241,715.0 l6,5 l-6,5 z" fill="#2E5FE6"/>
+<rect x="447" y="598" width="188" height="244" rx="10" class="card" filter="url(#shadow)"/>
+<text x="459" y="622" class="h">build</text>
+<rect x="459" y="631" width="99.785" height="17" rx="8.5" fill="#FDF1E4" stroke="#F3D3AE" stroke-width="1"/>
+<text x="508.892" y="643" class="pill" text-anchor="middle" style="fill:#C2570C">requires go-tdd</text>
+<text x="459" y="668" class="cap">WORK</text>
+<text x="459" y="685" class="sm">runs the inner loop</text>
+<path d="M459,722 H623" fill="none" stroke="#E4E7EC" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M464,732 l5,5 l-5,5 l-5,-5 z" fill="none" stroke="#667085" stroke-width="1.3"/>
+<text x="475" y="741" class="cap">GATE</text>
+<rect x="459" y="749" width="15" height="15" rx="4" fill="#C2570C"/>
+<text x="466.5" y="760" class="bl" text-anchor="middle" style="fill:#FFFFFF">V</text>
+<text x="480" y="760" class="monos">go-test</text>
+<rect x="459" y="766" width="15" height="15" rx="4" fill="#C2570C"/>
+<text x="466.5" y="777" class="bl" text-anchor="middle" style="fill:#FFFFFF">V</text>
+<text x="480" y="777" class="monos">use-case-tests</text>
+<path d="M439,715.0 l6,5 l-6,5 z" fill="#2E5FE6"/>
+<rect x="645" y="598" width="188" height="244" rx="10" class="card" filter="url(#shadow)"/>
+<text x="657" y="622" class="h">review</text>
+<rect x="657" y="631" width="128.38" height="17" rx="8.5" fill="#F0ECFD" stroke="#D3C8F6" stroke-width="1"/>
+<text x="721.19" y="643" class="pill" text-anchor="middle" style="fill:#6D4FD6">requires code-review</text>
+<text x="657" y="668" class="cap">WORK</text>
+<rect x="657" y="675" width="15" height="15" rx="4" fill="#6D4FD6"/>
+<text x="664.5" y="686" class="bl" text-anchor="middle" style="fill:#FFFFFF">I</text>
+<text x="678" y="686" class="monos">code-review</text>
+<rect x="657" y="694" width="71.19" height="17" rx="8.5" fill="#F2F4F7" stroke="#D0D5DD" stroke-width="1"/>
+<text x="692.595" y="706" class="pill" text-anchor="middle" style="fill:#344054">Bash(go *)</text>
+<rect x="732.19" y="694" width="88.347" height="17" rx="8.5" fill="#F2F4F7" stroke="#D0D5DD" stroke-width="1"/>
+<text x="776.364" y="706" class="pill" text-anchor="middle" style="fill:#344054">Bash(gofmt *)</text>
+<path d="M657,722 H821" fill="none" stroke="#E4E7EC" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M662,732 l5,5 l-5,5 l-5,-5 z" fill="none" stroke="#667085" stroke-width="1.3"/>
+<text x="673" y="741" class="cap">GATE</text>
+<rect x="657" y="749" width="15" height="15" rx="4" fill="#C2570C"/>
+<text x="664.5" y="760" class="bl" text-anchor="middle" style="fill:#FFFFFF">V</text>
+<text x="678" y="760" class="monos">go-test</text>
+<rect x="657" y="766" width="15" height="15" rx="4" fill="#C2570C"/>
+<text x="664.5" y="777" class="bl" text-anchor="middle" style="fill:#FFFFFF">V</text>
+<text x="678" y="777" class="monos">use-case-tests</text>
+<rect x="657" y="783" width="15" height="15" rx="4" fill="#6D4FD6"/>
+<text x="664.5" y="794" class="bl" text-anchor="middle" style="fill:#FFFFFF">J</text>
+<text x="678" y="794" class="monos">code-quality</text>
+<rect x="657" y="800" width="15" height="15" rx="4" fill="#0E8C7F"/>
+<text x="664.5" y="811" class="bl" text-anchor="middle" style="fill:#FFFFFF">J</text>
+<text x="678" y="811" class="monos">business-wording</text>
+<rect x="657" y="817" width="15" height="15" rx="4" fill="#0E8C7F"/>
+<text x="664.5" y="828" class="bl" text-anchor="middle" style="fill:#FFFFFF">J</text>
+<text x="678" y="828" class="monos">actor-consistency</text>
+<path d="M637,715.0 l6,5 l-6,5 z" fill="#2E5FE6"/>
+<rect x="843" y="598" width="188" height="244" rx="10" class="card" filter="url(#shadow)"/>
+<text x="855" y="622" class="h">release</text>
+<text x="855" y="643" class="xs">requires no package</text>
+<text x="855" y="668" class="cap">WORK</text>
+<text x="855" y="685" class="sm">no guidance: no agent</text>
+<path d="M855,722 H1019" fill="none" stroke="#E4E7EC" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M860,732 l5,5 l-5,5 l-5,-5 z" fill="none" stroke="#667085" stroke-width="1.3"/>
+<text x="871" y="741" class="cap">GATE</text>
+<rect x="855" y="749" width="15" height="15" rx="4" fill="#C2306B"/>
+<text x="862.5" y="760" class="bl" text-anchor="middle" style="fill:#FFFFFF">A</text>
+<text x="876" y="760" class="monos">release-sign-off</text>
+<path d="M835,715.0 l6,5 l-6,5 z" fill="#2E5FE6"/>
+<rect x="1041" y="598" width="188" height="244" rx="10" class="card" filter="url(#shadow)"/>
+<text x="1053" y="622" class="h">observe</text>
+<text x="1053" y="643" class="xs">requires no package</text>
+<text x="1053" y="668" class="cap">WORK</text>
+<text x="1053" y="685" class="sm">no guidance: no agent</text>
+<path d="M1053,722 H1217" fill="none" stroke="#E4E7EC" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1058,732 l5,5 l-5,5 l-5,-5 z" fill="none" stroke="#667085" stroke-width="1.3"/>
+<text x="1069" y="741" class="cap">GATE</text>
+<text x="1053" y="759" class="sm">no checks: the gate passes</text>
+<path d="M1033,715.0 l6,5 l-6,5 z" fill="#2E5FE6"/>
+<rect x="221" y="868" width="640" height="270" rx="12" fill="#F1F5FF" stroke="#C9D6F8" stroke-width="1.25" stroke-dasharray="5 4"/>
+<text x="235" y="889" class="cap" style="fill:#2E5FE6">INNER LOOP</text>
+<text x="318.5" y="889" class="sm">the work on the code, repeated until its gates pass</text>
+<path d="M533.0,844 V865" fill="none" stroke="#2E5FE6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-blue)"/>
+<path d="M549.0,866 V845" fill="none" stroke="#2E5FE6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-blue)"/>
+<rect x="235" y="900" width="196" height="226" rx="10" class="card" filter="url(#shadow)"/>
+<text x="247" y="924" class="h">implement</text>
+<text x="247" y="945" class="xs">requires no package</text>
+<text x="247" y="970" class="cap">WORK</text>
+<rect x="247" y="977" width="15" height="15" rx="4" fill="#C2570C"/>
+<text x="254.5" y="988" class="bl" text-anchor="middle" style="fill:#FFFFFF">I</text>
+<text x="268" y="988" class="monos">go-tdd-implement</text>
+<rect x="247" y="996" width="71.19" height="17" rx="8.5" fill="#F2F4F7" stroke="#D0D5DD" stroke-width="1"/>
+<text x="282.595" y="1008" class="pill" text-anchor="middle" style="fill:#344054">Bash(go *)</text>
+<rect x="322.19" y="996" width="88.347" height="17" rx="8.5" fill="#F2F4F7" stroke="#D0D5DD" stroke-width="1"/>
+<text x="366.363" y="1008" class="pill" text-anchor="middle" style="fill:#344054">Bash(gofmt *)</text>
+<path d="M247.0,1024 H419.0" fill="none" stroke="#E4E7EC" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M252.0,1034 l5,5 l-5,5 l-5,-5 z" fill="none" stroke="#667085" stroke-width="1.3"/>
+<text x="263" y="1043" class="cap">GATE</text>
+<text x="247" y="1061" class="sm">no checks: the gate passes</text>
+<rect x="443" y="900" width="196" height="226" rx="10" class="card" filter="url(#shadow)"/>
+<text x="455" y="924" class="h">verify</text>
+<rect x="455" y="933" width="99.785" height="17" rx="8.5" fill="#FDF1E4" stroke="#F3D3AE" stroke-width="1"/>
+<text x="504.892" y="945" class="pill" text-anchor="middle" style="fill:#C2570C">requires go-tdd</text>
+<text x="455" y="970" class="cap">WORK</text>
+<rect x="455" y="977" width="15" height="15" rx="4" fill="#C2570C"/>
+<text x="462.5" y="988" class="bl" text-anchor="middle" style="fill:#FFFFFF">I</text>
+<text x="476" y="988" class="monos">go-tdd-verify</text>
+<rect x="455" y="996" width="71.19" height="17" rx="8.5" fill="#F2F4F7" stroke="#D0D5DD" stroke-width="1"/>
+<text x="490.595" y="1008" class="pill" text-anchor="middle" style="fill:#344054">Bash(go *)</text>
+<rect x="530.19" y="996" width="88.347" height="17" rx="8.5" fill="#F2F4F7" stroke="#D0D5DD" stroke-width="1"/>
+<text x="574.364" y="1008" class="pill" text-anchor="middle" style="fill:#344054">Bash(gofmt *)</text>
+<path d="M455.0,1024 H627.0" fill="none" stroke="#E4E7EC" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M460.0,1034 l5,5 l-5,5 l-5,-5 z" fill="none" stroke="#667085" stroke-width="1.3"/>
+<text x="471" y="1043" class="cap">GATE</text>
+<rect x="455" y="1051" width="15" height="15" rx="4" fill="#C2570C"/>
+<text x="462.5" y="1062" class="bl" text-anchor="middle" style="fill:#FFFFFF">V</text>
+<text x="476" y="1062" class="monos">go-test</text>
+<rect x="455" y="1068" width="15" height="15" rx="4" fill="#C2570C"/>
+<text x="462.5" y="1079" class="bl" text-anchor="middle" style="fill:#FFFFFF">V</text>
+<text x="476" y="1079" class="monos">use-case-tests</text>
+<rect x="455" y="1085" width="15" height="15" rx="4" fill="#0E8C7F"/>
+<text x="462.5" y="1096" class="bl" text-anchor="middle" style="fill:#FFFFFF">V</text>
+<text x="476" y="1096" class="monos">use-case-template</text>
+<rect x="455" y="1102" width="15" height="15" rx="4" fill="#0E8C7F"/>
+<text x="462.5" y="1113" class="bl" text-anchor="middle" style="fill:#FFFFFF">V</text>
+<text x="476" y="1113" class="monos">rule-references</text>
+<path d="M434.0,1008.0 l6,5 l-6,5 z" fill="#2E5FE6"/>
+<rect x="651" y="900" width="196" height="226" rx="10" class="card" filter="url(#shadow)"/>
+<text x="663" y="924" class="h">refine</text>
+<text x="663" y="945" class="xs">requires no package</text>
+<text x="663" y="970" class="cap">WORK</text>
+<text x="663" y="987" class="sm">no guidance: no agent</text>
+<path d="M663.0,1024 H835.0" fill="none" stroke="#E4E7EC" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M668.0,1034 l5,5 l-5,5 l-5,-5 z" fill="none" stroke="#667085" stroke-width="1.3"/>
+<text x="679" y="1043" class="cap">GATE</text>
+<text x="663" y="1061" class="sm">no checks: the gate passes</text>
+<path d="M642.0,1008.0 l6,5 l-6,5 z" fill="#2E5FE6"/>
+<text x="56" y="902" class="cap">BUILD RUNS A LOOP</text>
+<text x="56" y="924" class="sm">build does no work of its</text>
+<text x="56" y="939" class="sm">own: its work is the inner</text>
+<text x="56" y="954" class="sm">loop. Its gate runs after</text>
+<text x="56" y="969" class="sm">the loop.</text>
+<text x="56" y="999" class="sm">When the build gate fails,</text>
+<text x="56" y="1014" class="sm">the whole loop runs again</text>
+<text x="56" y="1029" class="sm">with the findings.</text>
+<rect x="877" y="868" width="351" height="270" rx="12" class="well"/>
+<text x="891" y="889" class="cap">HOW TO READ A STEP</text>
+<rect x="891" y="903" width="15" height="15" rx="4" fill="#98A2B3"/>
+<text x="898.5" y="914" class="bl" text-anchor="middle" style="fill:#FFFFFF">S</text>
+<rect x="909" y="903" width="15" height="15" rx="4" fill="#98A2B3"/>
+<text x="916.5" y="914" class="bl" text-anchor="middle" style="fill:#FFFFFF">I</text>
+<text x="935" y="914" class="sm">skill, instruction: the agent loads them</text>
+<text x="935" y="928" class="sm">before the work, with the tools they need</text>
+<rect x="891" y="940" width="15" height="15" rx="4" fill="#98A2B3"/>
+<text x="898.5" y="951" class="bl" text-anchor="middle" style="fill:#FFFFFF">V</text>
+<text x="935" y="951" class="sm">validator: a command, runs first</text>
+<rect x="891" y="963" width="15" height="15" rx="4" fill="#98A2B3"/>
+<text x="898.5" y="974" class="bl" text-anchor="middle" style="fill:#FFFFFF">J</text>
+<text x="935" y="974" class="sm">judge: a model scores against a rubric,</text>
+<text x="935" y="988" class="sm">only when no blocking validator failed</text>
+<rect x="891" y="1000" width="15" height="15" rx="4" fill="#98A2B3"/>
+<text x="898.5" y="1011" class="bl" text-anchor="middle" style="fill:#FFFFFF">A</text>
+<text x="935" y="1011" class="sm">approval: a person decides, last; the gate</text>
+<text x="935" y="1025" class="sm">is pending until then</text>
+<circle cx="896.0" cy="1044" r="5" fill="#0E8C7F"/>
+<circle cx="909.0" cy="1044" r="5" fill="#C2570C"/>
+<circle cx="922.0" cy="1044" r="5" fill="#6D4FD6"/>
+<circle cx="935.0" cy="1044" r="5" fill="#C2306B"/>
+<text x="983" y="1048" class="sm">the colour is the owning package</text>
+<rect x="891" y="1060" width="59.752" height="17" rx="8.5" fill="#EEF3FF" stroke="#C9D6F8" stroke-width="1"/>
+<text x="920.876" y="1072" class="pill" text-anchor="middle" style="fill:#2E5FE6">requires</text>
+<text x="983" y="1072" class="sm">no start without this package</text>
+<rect x="891" y="1084" width="71.19" height="17" rx="8.5" fill="#F2F4F7" stroke="#D0D5DD" stroke-width="1"/>
+<text x="926.595" y="1096" class="pill" text-anchor="middle" style="fill:#344054">Bash(go *)</text>
+<text x="983" y="1096" class="sm">a tool the guidance of this step needs</text>
+<rect x="40" y="1178" width="18" height="18" rx="9" fill="#101828"/>
+<text x="49" y="1191.5" class="num" text-anchor="middle" style="fill:#FFFFFF">4</text>
+<text x="66" y="1192" class="cap" style="fill:#101828">RUN</text>
+<text x="98.05" y="1192" class="sm">factory produce sends one change request through the factory: this is one attempt at one step</text>
+<text x="1240" y="1192" class="sm" text-anchor="end">a step without guidance starts no agent and goes straight to its gate</text>
+<rect x="40" y="1206" width="176" height="154" rx="12" class="card" filter="url(#shadow)"/>
+<rect x="231" y="1206" width="236" height="154" rx="12" class="card" filter="url(#shadow)"/>
+<rect x="482" y="1206" width="178" height="154" rx="12" class="card" filter="url(#shadow)"/>
+<rect x="675" y="1206" width="286" height="154" rx="12" class="card" filter="url(#shadow)"/>
+<rect x="976" y="1206" width="264" height="154" rx="12" class="card" filter="url(#shadow)"/>
+<path d="M219,1283.0 H227" fill="none" stroke="#98A2B3" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-gray)"/>
+<path d="M470,1283.0 H478" fill="none" stroke="#98A2B3" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-gray)"/>
+<path d="M663,1283.0 H671" fill="none" stroke="#98A2B3" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-gray)"/>
+<path d="M964,1283.0 H972" fill="none" stroke="#98A2B3" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-gray)"/>
+<text x="54" y="1233" class="stage">Step brief</text>
+<text x="54" y="1254" class="sm">instructions and skills,</text>
+<text x="54" y="1269.5" class="sm">in lockfile order</text>
+<text x="54" y="1285" class="sm">+ the tools they declare</text>
+<text x="54" y="1300.5" class="sm">+ the checks of the gate</text>
+<text x="54" y="1316" class="sm">+ request and reports</text>
+<text x="54" y="1331.5" class="sm">+ findings of the gate</text>
+<text x="245" y="1233" class="monob">claude -p</text>
+<text x="245" y="1254" class="sm">one new session per attempt</text>
+<text x="245" y="1269.5" class="sm">--safe-mode: no CLAUDE.md, no hooks</text>
+<text x="245" y="1285" class="sm">no MCP; nobody answers prompts</text>
+<text x="245" y="1300.5" class="sm">tools = runner.yaml + package tools</text>
+<text x="245" y="1316" class="monos">        − deny_tools</text>
+<text x="245" y="1331.5" class="sm">a budget and a timeout per session</text>
+<text x="453" y="1233" class="sm" text-anchor="end">the agent</text>
+<text x="496" y="1233" class="stage">Integrity guard</text>
+<text x="496" y="1254" class="sm">SHA-256 of the protected</text>
+<text x="496" y="1269.5" class="sm">paths, before and after:</text>
+<text x="496" y="1285" class="monos">apm_modules/ .factory/</text>
+<text x="496" y="1300.5" class="monos">apm.yml .claude/ ...</text>
+<text x="496" y="1316" class="sm">a change stops the run:</text>
+<text x="496" y="1331.5" class="sm">no agent edits its gate</text>
+<text x="689" y="1233" class="stage">Gate</text>
+<text x="947" y="1233" class="sm" text-anchor="end">fails closed</text>
+<rect x="689" y="1246" width="89.75" height="23" rx="7" fill="#F8FAFC" stroke="#D0D5DD" stroke-width="1"/>
+<rect x="693" y="1250" width="15" height="15" rx="4" fill="#98A2B3"/>
+<text x="700.5" y="1261" class="bl" text-anchor="middle" style="fill:#FFFFFF">V</text>
+<text x="713" y="1261.5" class="sm" style="fill:#344054">validators</text>
+<path d="M780.75,1257.5 H788.75" fill="none" stroke="#98A2B3" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-gray)"/>
+<rect x="791.75" y="1246" width="66.65" height="23" rx="7" fill="#F8FAFC" stroke="#D0D5DD" stroke-width="1"/>
+<rect x="795.75" y="1250" width="15" height="15" rx="4" fill="#98A2B3"/>
+<text x="803.25" y="1261" class="bl" text-anchor="middle" style="fill:#FFFFFF">J</text>
+<text x="815.75" y="1261.5" class="sm" style="fill:#344054">judges</text>
+<path d="M860.4,1257.5 H868.4" fill="none" stroke="#98A2B3" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-gray)"/>
+<rect x="871.4" y="1246" width="78.2" height="23" rx="7" fill="#F8FAFC" stroke="#D0D5DD" stroke-width="1"/>
+<rect x="875.4" y="1250" width="15" height="15" rx="4" fill="#98A2B3"/>
+<text x="882.9" y="1261" class="bl" text-anchor="middle" style="fill:#FFFFFF">A</text>
+<text x="895.4" y="1261.5" class="sm" style="fill:#344054">approval</text>
+<text x="689" y="1290" class="sm">an error, a timeout or no artifact</text>
+<text x="689" y="1305.5" class="sm">is a failure</text>
+<text x="689" y="1321" class="sm">judges are skipped after a failed</text>
+<text x="689" y="1336.5" class="sm">blocking validator; an approval is</text>
+<text x="689" y="1352" class="sm">bound to the content of its files</text>
+<text x="990" y="1233" class="stage">Outcome</text>
+<rect x="990" y="1248" width="62" height="19" rx="9.5" fill="#E7F6EF" stroke="#B5E3CC" stroke-width="1"/>
+<text x="1021" y="1261.5" class="pill" text-anchor="middle" style="fill:#12805C">PASS</text>
+<text x="1060" y="1261.5" class="sm">the next step starts</text>
+<rect x="990" y="1285" width="62" height="19" rx="9.5" fill="#FDECE6" stroke="#F6C7B6" stroke-width="1"/>
+<text x="1021" y="1298.5" class="pill" text-anchor="middle" style="fill:#C4320A">FAIL</text>
+<text x="1060" y="1294" class="sm">findings go back to the work,</text>
+<text x="1060" y="1308" class="sm">up to max_attempts</text>
+<rect x="990" y="1322" width="62" height="19" rx="9.5" fill="#FDF3E1" stroke="#F2D7A6" stroke-width="1"/>
+<text x="1021" y="1335.5" class="pill" text-anchor="middle" style="fill:#B25E09">PENDING</text>
+<text x="1060" y="1331" class="sm">waits for factory approve,</text>
+<text x="1060" y="1345" class="sm">exit code 3</text>
+<path d="M1021,1362 V1372 a8,8 0 0 1 -8,8 H357 a8,8 0 0 1 -8,-8 V1365" fill="none" stroke="#C4320A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#a-red)" stroke-dasharray="5 4"/>
+<rect x="660" y="1370" width="190" height="20" rx="10" fill="#F5F6F8"/>
+<text x="755" y="1384" class="sm" text-anchor="middle" style="fill:#C4320A">findings, then a new attempt</text>
+<rect x="40" y="1406" width="390" height="66" rx="10" class="well"/>
+<text x="54" y="1427" class="cap">JOURNAL</text>
+<text x="54" y="1446" class="monos">.factory/runs/&lt;id&gt;/run.json</text>
+<text x="54" y="1461" class="monos">per attempt: system.md task.md report.md gate.json</text>
+<rect x="445" y="1406" width="390" height="66" rx="10" class="well"/>
+<text x="459" y="1427" class="cap">EXIT CODES</text>
+<text x="459" y="1446" class="sm">0 completed · 1 a gate or the run failed</text>
+<text x="459" y="1461" class="sm">2 configuration error · 3 waiting for approval</text>
+<rect x="850" y="1406" width="390" height="66" rx="10" class="well"/>
+<text x="864" y="1427" class="cap">MEASURED RUN, MODEL SONNET</text>
+<text x="864" y="1446" class="sm">one request: 2 use cases, 3 rules, a plan, tested Go code</text>
+<text x="864" y="1461" class="sm">5 agent sessions · $0.58 · no refused tool call</text>
+</svg>

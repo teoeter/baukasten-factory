@@ -1,0 +1,9 @@
+{"type": "system", "subtype": "init", "model": "claude-sonnet-5-5"}
+{"type": "assistant", "message": {"id": "msg_011Ci6s5g1G5bA7boPCRCJTK", "role": "assistant", "content": [{"type": "tool_use", "id": "toolu_01WbnACSK1q4HZz4z4PvaRwV", "name": "Read", "input": {"file_path": "/ws/hello.txt"}}]}, "parent_tool_use_id": null, "session_id": "s-live"}
+a line that is not JSON
+{"type": "rate_limit_event"}
+{"type": "user", "message": {"role": "user", "content": [{"type": "tool_result", "content": "ok"}]}, "parent_tool_use_id": null}
+{"type": "assistant", "message": {"id": "msg_011Ci6s5o8PTANXL1AtGqQXo", "role": "assistant", "content": [{"type": "tool_use", "id": "toolu_01F93hyERHeNUMoL6A42Te9x", "name": "Write", "input": {"file_path": "/ws/out.txt"}}]}, "parent_tool_use_id": null, "session_id": "s-live"}
+{"type": "user", "message": {"role": "user", "content": [{"type": "tool_result", "content": "ok"}]}, "parent_tool_use_id": null}
+{"type": "assistant", "message": {"id": "msg_011Ci6s5trRgF4UPP4dr6w1u", "role": "assistant", "content": [{"type": "text", "text": "I read `hello.txt`, which contains \"hello from the fixture\", and wrote it in upper case (\"HELLO FROM THE FIXTURE\") to `out.txt` in the same directory."}]}, "parent_tool_use_id": null, "session_id": "s-live"}
+{"type": "result", "subtype": "success", "is_error": false, "result": "I read `hello.txt`, which contains \"hello from the fixture\", and wrote it in upper case (\"HELLO FROM THE FIXTURE\") to `out.txt` in the same directory.", "session_id": "s-live", "total_cost_usd": 0.16, "num_turns": 3, "permission_denials": []}

@@ -1,0 +1,32 @@
+# How `factory produce` starts the agent of each step of this factory.
+# Specification: schemas/runner.schema.yaml (factory-runner/v1alpha1)
+#
+# A workspace that installs this package gets these settings. A runner.yaml
+# in the workspace replaces them.
+apiVersion: factory-runner/v1alpha1
+kind: Runner
+
+# Upper limit for all agent sessions of one run, in US dollars.
+budget_usd: 10
+
+# No agent gets these, also when a package asks for them. An agent may run
+# the Go toolchain that its package needs, but it does not install programs
+# on this machine.
+deny_tools: ["Bash(go install *)"]
+
+defaults:
+  model: sonnet
+  # An agent may read and edit files. A step gets a shell command only when
+  # the skill or instruction of a package needs it: see `tools` in the
+  # contract of go-tdd.
+  tools: [Read, Glob, Grep, Edit, Write]
+  max_attempts: 3
+  budget_usd: 2
+  timeout_minutes: 20
+
+steps:
+  # The steps that write and repair code take longer.
+  inner/implement:
+    budget_usd: 3
+  inner/verify:
+    budget_usd: 3

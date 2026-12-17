@@ -1,0 +1,21 @@
+  factory · go-factory                                run 20261217-064647-e1ad
+  Build a web application for a to-do list. It is an HTTP server with a main…
+
+  ✓ specify        2 checks ✓                         4 turns   $0.25      10s
+  ○ build
+  │ ✓ implement    no checks                          4 turns   $0.25      10s
+  │ ✗ verify       gate failed                        3 turns           1m 40s
+  ○ review
+
+  ✗ demo/go-test   validator
+
+    specs/a.md
+    ● format
+      line 3: not good
+
+  ✗ failed at inner/verify · $0.73
+    step inner/verify did not pass its gate in 3 attempt(s)
+    record  .factory/runs/20261217-064647-e1ad/011-inner-verify
+
+    next    repair the findings, then
+            factory produce --resume 20261217-064647-e1ad

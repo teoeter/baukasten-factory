@@ -1,0 +1,11 @@
+  factory · go-factory                                run 20261217-064647-e1ad
+  Build a web application for a to-do list. It is an HTTP server with a main…
+
+  ✓ specify        2 checks ✓                         4 turns   $0.25      10s
+  ◐ build          inner loop
+  │ ✓ implement    no checks                          4 turns   $0.25      10s
+  │ ⠋ verify       agent · attempt 2 of 3             3 turns           1m 30s
+  │   ⎿ Bash  go -C app test ./...
+  ○ review
+
+  ━━━━━━━━━╸──────────────  2 of 5 steps · $0.50 of $10.00 · 1m 50s

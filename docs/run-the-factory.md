@@ -1,0 +1,524 @@
+# Run the factory with its packages
+
+This guide shows how to run the software factory of this repository. The factory is a set of packages: `go-factory` defines the loops and steps, and four more packages add what the factory can do. You install the packages, look at what each one adds to each step, and run the gates.
+
+The same commands work for each factory package and each package that ships a [Federated Gate Contract](https://github.com/teoeter/baukasten/blob/main/docs/federated-gate-contracts.md).
+
+![The factory is built from five packages, assembled by the engine, and run step by step with claude -p](diagrams/software-factory-implementation.svg)
+
+Steps 1 to 7 run the gates on work that you or your own harness did. To let the factory do the work with agents, go to [Let the factory do the work](#let-the-factory-do-the-work).
+
+## What you need
+
+| Tool | Used for | Tested version |
+|---|---|---|
+| Go | Builds the engine and runs the validators of the packages | 1.25 |
+| [APM](https://github.com/microsoft/apm) | Installs the packages | 0.27.0 |
+| Claude Code CLI (`claude`), logged in | Runs the judges, and the agents of `factory produce`. Not necessary for validators | 2.1 |
+
+Run all commands from the root of the repository.
+
+## 1. Install the packages
+
+`apm.yml` names the packages of this factory:
+
+| Package | Adds |
+|---|---|
+| `go-factory` | The factory definition: the loops and steps, and the packages that each step requires. The repository has no `factory.yaml` of its own |
+| `spec-as-code` | The skill to write specs at `outer/specify`, and the checks of the specs |
+| `go-tdd` | Instructions to plan, implement and verify Go code in `app/`, the Go toolchain as their tools, and the checks of the plan and the code |
+| `code-review` | An instruction to review the change at `outer/review`, and a judge that gives a score to the code |
+| `sign-off` | An approval check at `outer/release`: a person must approve before the change is released |
+
+```sh
+apm install
+```
+
+APM does three things:
+
+- It copies each package to `apm_modules/`. The engine reads the factory definition, the contracts and the checks from there.
+- It writes `apm.lock.yaml`. The order of the packages in this file is the order in which the engine applies them.
+- It copies the skills and instructions of the packages to `.claude/skills/` and `.claude/rules/`. The engine does not read these copies.
+
+## 2. Build the engine
+
+```sh
+go build -o bin/factory ./cmd/factory
+```
+
+## 3. Validate the factory and the contracts
+
+```sh
+bin/factory validate
+```
+
+```
+factory go-factory (package go-factory) and 4 contract(s) are valid
+```
+
+The first line shows where the factory comes from. The engine uses the `factory.yaml` of the workspace if there is one. If there is none, it uses the `factory.yaml` of the installed package that contains one.
+
+The engine rejects a contract that has a wrong structure, that names a component it does not define, or that declares a skill the package does not contain. An `extends` entry that points to a step your factory does not have gives a warning, not an error.
+
+The engine also rejects an installation that is not complete:
+
+| Message | Cause |
+|---|---|
+| `package go-tdd requires package spec-as-code, which is not installed` | The contract of `go-tdd` names `spec-as-code` under `requires` |
+| `step outer/review requires package code-review, which is not installed` | The step names `code-review` under `requires` in `factory.yaml` |
+| `step outer/plan requires package go-tdd, which adds no blocking check to the gate of that step` | The package is installed, but all its checks at this gate have `on_fail: warn`, or it has none there |
+| `no factory: the workspace has no factory.yaml and no installed package ships one` | No package with a `factory.yaml` is installed |
+
+## 4. See what the packages add to each step
+
+```sh
+bin/factory plan
+```
+
+```
+outer/specify
+  loads skill spec-as-code/spec-as-code
+  1. spec-as-code/use-case-template  validator  block  go run ./checks/use-case-template
+  2. spec-as-code/rule-references  validator  block  go run ./checks/rule-references
+outer/plan
+  loads instruction go-tdd/go-tdd-plan
+  1. go-tdd/plan-coverage  validator  block  go run ./checks/plan-coverage
+inner/implement
+  loads instruction go-tdd/go-tdd-implement
+  needs tools Bash(go *), Bash(gofmt *)
+  no checks attached
+inner/verify
+  loads instruction go-tdd/go-tdd-verify
+  needs tools Bash(go *), Bash(gofmt *)
+  1. go-tdd/go-test  validator  block  go run ./checks/go-test
+  2. go-tdd/use-case-tests  validator  block  go run ./checks/use-case-tests
+  3. spec-as-code/use-case-template  validator  block  go run ./checks/use-case-template
+  4. spec-as-code/rule-references  validator  block  go run ./checks/rule-references
+inner/refine
+  no checks attached
+outer/build
+  1. go-tdd/go-test  validator  block  go run ./checks/go-test
+  2. go-tdd/use-case-tests  validator  block  go run ./checks/use-case-tests
+outer/review
+  loads instruction code-review/code-review
+  needs tools Bash(go *), Bash(gofmt *)
+  1. go-tdd/go-test  validator  block  go run ./checks/go-test
+  2. go-tdd/use-case-tests  validator  block  go run ./checks/use-case-tests
+  3. code-review/code-quality  judge  block  rubric checks/code-quality/rubric.md
+  4. spec-as-code/business-wording  judge  block  rubric checks/business-wording/rubric.md
+  5. spec-as-code/actor-consistency  judge  block  rubric checks/actor-consistency/rubric.md
+outer/release
+  1. sign-off/release-sign-off  approval  block  sign-off by a person
+outer/observe
+  no checks attached
+```
+
+The plan runs nothing. It shows each command that a gate will run on your machine, and each tool that a package asks for at a step. Read it before you run a gate with a package that you do not know.
+
+## 5. Get the brief of a step
+
+The brief is what the agent loads before it does the work of a step: the instructions and the skills that the packages give to this step.
+
+```sh
+bin/factory step --loop outer --step specify
+```
+
+```
+step outer/specify: 0 instruction(s), 1 skill(s)
+
+=== skill spec-as-code/spec-as-code (apm_modules/_local/spec-as-code/.apm/skills/spec-as-code)
+---
+name: spec-as-code
+...
+```
+
+Add `--json` to get the brief as data. Each entry has the package, the name, the path and the content.
+
+A brief also names the tools that the agent needs, if a skill or an instruction of the step declares them:
+
+```sh
+bin/factory step --loop inner --step implement
+```
+
+```
+step inner/implement: 1 instruction(s), 0 skill(s)
+tools the agent needs: Bash(go *), Bash(gofmt *)
+
+=== instruction go-tdd/go-tdd-implement (apm_modules/_local/go-tdd/.apm/instructions/go-tdd-implement.instructions.md)
+...
+```
+
+The `step` command does not start the agent. The harness that starts the agent gives it the content of the brief. The agent then writes the artifacts of the step. For `outer/specify`, the artifacts are the files in `specs/`. The command `factory produce` is such a harness: see [Let the factory do the work](#let-the-factory-do-the-work).
+
+## 6. Run the gate of a step
+
+```sh
+bin/factory gate --loop outer --step specify
+```
+
+```
+gate outer/specify: PASS
+  pass    spec-as-code/use-case-template (validator, block)
+  pass    spec-as-code/rule-references (validator, block)
+```
+
+If a use case does not have the "Postconditions" section and cites a business rule that does not exist, the same gate fails:
+
+```
+gate outer/specify: FAIL
+  fail    spec-as-code/use-case-template (validator, block)
+          specs/use-cases/UC-001-place-order.md [missing-section] Section "Postconditions" is missing.
+  fail    spec-as-code/rule-references (validator, block)
+          specs/use-cases/UC-001-place-order.md:34 [unknown-rule] BR-009 is cited here but no business rule file defines it.
+```
+
+Each finding shows the package, the check, the file and the rule. Give the findings to the agent, let it correct the files, and run the gate again.
+
+## 7. Run all gates
+
+```sh
+bin/factory run
+```
+
+The engine runs each gate in the order of the plan and stops after the first gate that fails. In a workspace that has specs and no plan, this is the gate `outer/plan`: its check finds no plan. The gate `outer/review` has three judges. Each judge is one call of `claude -p`, so the judges use your Claude account.
+
+A judge gives a score from 0 to 1. The check passes when the score is not less than the threshold in the contract. The score of a judge can change between two runs on the same files.
+
+## Let the factory do the work
+
+`factory produce` sends one change request through the factory. For each step, it starts an agent with `claude -p`, gives the agent the brief of the step, and runs the gate of the step. If the gate fails, the agent gets the findings and does the work again.
+
+The example workspace `examples/shop/` is a project that uses the factory. It contains one file that you write, `apm.yml`, which names the five packages. The factory definition and the settings of the runner come from the `go-factory` package.
+
+### Start a run
+
+```sh
+go build -o bin/factory ./cmd/factory
+cd examples/shop
+apm install
+../../bin/factory plan
+../../bin/factory produce "A library lends books to its members. A member can borrow a book that is available. A member can have at most three books on loan at the same time. A member returns a book, and it is available again."
+```
+
+A run uses your Claude account. The `runner.yaml` of the `go-factory` package sets an upper limit for the cost of one run.
+
+In a terminal, the run is shown as a live view: see [Watch a run](#watch-a-run). In a pipe, in a CI job and with `--progress plain`, the output is one line per event. This is that output for a run with this request. The findings of the judges are left out here:
+
+```
+run 20261217-062641-c8c1
+step outer/specify: agent started, attempt 1 of 3
+step outer/specify: agent finished: 12 turn(s), $0.23, 22s
+gate outer/specify: PASS
+  pass    spec-as-code/use-case-template (validator, block)
+  pass    spec-as-code/rule-references (validator, block)
+step outer/plan: agent started, attempt 1 of 3
+step outer/plan: agent finished: 6 turn(s), $0.08, 19s
+gate outer/plan: PASS
+  pass    go-tdd/plan-coverage (validator, block)
+step inner/implement: agent started, attempt 1 of 3
+step inner/implement: agent finished: 11 turn(s), $0.14, 2m27s
+gate inner/implement: PASS
+  no checks attached
+step inner/verify: agent started, attempt 1 of 3
+step inner/verify: agent finished: 5 turn(s), $0.05, 8s
+gate inner/verify: PASS
+  pass    go-tdd/go-test (validator, block)
+  pass    go-tdd/use-case-tests (validator, block)
+  pass    spec-as-code/use-case-template (validator, block)
+  pass    spec-as-code/rule-references (validator, block)
+step inner/refine: no guidance installed, no agent started
+gate inner/refine: PASS
+  no checks attached
+gate outer/build: PASS
+  pass    go-tdd/go-test (validator, block)
+  pass    go-tdd/use-case-tests (validator, block)
+step outer/review: agent started, attempt 1 of 3
+step outer/review: agent finished: 5 turn(s), $0.08, 11s
+gate outer/review: PASS
+  pass    go-tdd/go-test (validator, block)
+  pass    go-tdd/use-case-tests (validator, block)
+  pass    code-review/code-quality (judge, block) score 0.95
+  pass    spec-as-code/business-wording (judge, block) score 0.95
+  pass    spec-as-code/actor-consistency (judge, block) score 1.00
+step outer/release: no guidance installed, no agent started
+gate outer/release: PENDING
+  pending sign-off/release-sign-off (approval, block)
+          waiting for a person to approve 9 file(s)
+
+run 20261217-062641-c8c1: awaiting-approval
+  request: A library lends books to its members. ...
+  cost:    $0.58 in 5 agent session(s)
+  note:    gate outer/release waits for approval: run `factory approve`, then `factory produce --resume 20261217-062641-c8c1`
+```
+
+The run wrote two use cases, three business rules and one actor to `specs/`, one plan to `plans/`, and a Go module with tests to `app/`. It stops at `outer/release` with exit code 3, because the `sign-off` package asks for a person there.
+
+The agent of `outer/specify` had no shell. The agents of `inner/implement`, `inner/verify` and `outer/review` had `Bash(go *)` and `Bash(gofmt *)`, because their instructions declare these tools. No tool call was refused in this run.
+
+The cost and the time are from one run with the model `sonnet`. A different request, a different model or a gate that fails gives different numbers.
+
+### Watch a run
+
+In a terminal, `factory produce` shows the factory as a tree. Each step has a row. The row of the step that works shows what its agent does now, or which check of its gate runs.
+
+```
+  factory · go-factory                                run 20261217-064647-e1ad
+  Build a web application for a to-do list. It is an HTTP server with a main…
+
+  ✓ specify        2 checks ✓                        14 turns   $0.16      31s
+  ✓ plan           1 check ✓                          6 turns   $0.07      24s
+  ◐ build          inner loop
+  │ ✓ implement    no checks                         12 turns   $0.15      43s
+  │ ⠹ verify       agent                              3 turns              12s
+  │   ⎿ Bash  go -C app test ./...
+  │ ○ refine
+  ○ review
+  ○ release
+  ○ observe
+
+  ━━━━━━━━╸───────────────  3 of 9 steps · $0.38 of $10.00 · 1m 50s
+```
+
+| Sign | Meaning |
+|---|---|
+| `○` | The step has not started |
+| A spinner | An agent or a check works now |
+| `◐` | The loop of this step runs |
+| `✓` | The gate passed |
+| `✗` | The run failed here |
+| `⏸` | The gate waits for a person |
+| `■` | The run stopped here before its end |
+| `–` | The step was left out with `--from` |
+
+The turns, the cost and the time of a row are the sums of all attempts of the step. The footer shows the steps that are done, the cost of the run with its limit from `runner.yaml`, and the time.
+
+Some events stay on the screen above the view: a gate that failed, an agent session that failed, tool calls that were refused, and a loop that a gate sent back. A failed gate is shown in short, with the failed checks first and one line for each finding:
+
+```
+  ✗ gate outer/review failed · attempt 1 of 3 · findings go back to the agent
+
+    ✗ spec-as-code/business-wording  judge · 0.52, needs 0.80 · 8 findings
+        specs/use-cases/UC-003-see-all-tasks.md
+          Main flow step 2: "The shop shows all tasks on one page" uses "page…
+          "The shop shows all tasks" / "the shop tells the user that the list…
+        specs/actors/user.md
+          "`kind` is one of `person`, `organisation` or `system`." is a note…
+        specs/use-cases/UC-002-mark-task-done.md
+          Main flow step 1: "The user chooses an open task and says it is don…
+          "The shop marks the task as done" / "the shop tells the user" / "th…
+        specs/use-cases/UC-001-add-task.md
+          Main flow step 2: "checks that the description is acceptable" is va…
+        … 2 more in 1 file
+    ✓ code-review/code-quality       judge · 0.88, needs 0.75 · 8 notes
+    ✓ 3 more checks passed
+
+    all findings in full: factory status --findings
+```
+
+When the run ends, the tree stays on the screen with a block that says how the run ended and which command comes next. A run that failed at a gate also prints the findings of that gate in full.
+
+| To do this | Do this |
+|---|---|
+| Stop the run | Press Ctrl-C. The run is recorded as stopped, and you can continue it with `--resume` |
+| Get one line for each event in a terminal | Add `--progress plain` |
+| Get the live view where the command does not choose it, for example in a CI job with a terminal | Add `--progress live` |
+| Turn the colours off | Set the environment variable `NO_COLOR` |
+| Read all findings of a gate | Run `factory status --findings`. `--gate <loop/step>` names the gate |
+
+The command chooses the live view when its output is a terminal, `--json` is not set, `TERM` is set and is not `dumb`, `CI` is not set, and the locale is UTF-8.
+
+### What the runner does at each step
+
+1. **It resolves the brief.** If no package gives a skill or an instruction to the step, the runner starts no agent. The factory has no features of its own.
+2. **It decides the tools of the agent.** The agent gets the tools that `runner.yaml` gives to the step, and the tools that the skills and instructions of the step need. It does not get a tool that `deny_tools` names.
+3. **It starts the agent.** Each attempt is a new session. The agent sees the brief of this step, the checks of the gate, the change request, the reports of the earlier steps, and the findings of the last failed gate. It does not see `CLAUDE.md` or the skills and rules that APM copied to `.claude/`.
+4. **It compares the protected paths.** An agent must not change what judges its work. If one of these paths is different after the session, the run fails and does not try again: `apm_modules/`, `apm.lock.yaml`, `apm.yml`, `factory.yaml`, `runner.yaml`, `.factory/`, `.claude/`.
+5. **It runs the gate.** A gate that passes lets the run go to the next step.
+6. **A gate that fails sends its findings back to the work.** The work is done again, up to `max_attempts`. For a step that runs a loop, the work is the loop: if `outer/build` fails, the inner loop runs again and its agents get the findings of `outer/build`.
+
+If a gate fails at a step that has no agent, nothing can repair the result, and the run fails immediately. Thus attach a check to the gate of a step whose agent can repair what the check finds.
+
+This is a gate that sends a loop back to work, from a run with a different request. A person changed the code by hand so that the tests fail. The agent of `inner/implement` gets the findings of `outer/build` and repairs the code:
+
+```
+gate outer/build: FAIL
+  fail    go-tdd/go-test (validator, block)
+          app [go-test] `go test ./...` failed in app/: exit status 1
+--- FAIL: TestPointsFor (0.00s)
+    points_test.go:9: PointsFor(99)=9 want 0
+...
+loop inner: pass 2 of 3, sent back by gate outer/build
+step inner/implement: agent started, attempt 1 of 3
+step inner/implement: agent finished: 8 turn(s), $0.06, 14s
+...
+gate outer/build: PASS
+  pass    go-tdd/go-test (validator, block)
+  pass    go-tdd/use-case-tests (validator, block)
+```
+
+### Approve or reject
+
+An approval check holds its gate until a person decides. The gate is then `pending`: it did not pass and it did not fail.
+
+```sh
+../../bin/factory status
+../../bin/factory approve --by ana
+../../bin/factory produce --resume latest
+```
+
+```
+approved sign-off/release-sign-off at gate outer/release for ana: 9 file(s)
+continue with: factory produce --resume 20261217-062641-c8c1
+```
+
+```
+run 20261217-062641-c8c1
+gate outer/release: PASS
+  pass    sign-off/release-sign-off (approval, block)
+step outer/observe: no guidance installed, no agent started
+gate outer/observe: PASS
+  no checks attached
+
+run 20261217-062641-c8c1: completed
+  request: A library lends books to its members. ...
+  cost:    $0.58 in 5 agent session(s)
+
+  passed            outer/specify  (1 agent session(s))
+  passed            outer/plan  (1 agent session(s))
+  passed            inner/implement  (1 agent session(s))
+  passed            inner/verify  (1 agent session(s))
+  passed            inner/refine
+  passed            outer/build
+  passed            outer/review  (1 agent session(s))
+  passed            outer/release
+  passed            outer/observe
+```
+
+- `factory approve` without `--loop` and `--step` decides the gate that the latest run waits at. `--by` names the person. The default is your user name.
+- An approval is for the files as they are now. If a file changes after the approval, the gate asks again.
+- `factory approve --reject --reason "..."` records a rejection. The reason is a finding: it goes back to the agent of the step, if the step has one.
+- The runner asks for an approval only after all blocking validators and judges of the gate passed.
+- An agent cannot approve. Approvals are in `.factory/approvals/`, which is a protected path.
+
+To run the factory without a person, remove `sign-off` from `apm.yml` and run `apm install`.
+
+### Stop, continue and look at a run
+
+| Command | Does |
+|---|---|
+| `factory produce "<request>"` | Starts a run. `--request-file <file>` reads the request from a file |
+| `factory produce "<request>" --until outer/plan` | Stops after the gate of `outer/plan` passed |
+| `factory produce "<request>" --from outer/plan` | Starts at `outer/plan`. The steps before it do not run |
+| `factory produce --resume <run-id>` | Continues a run that is not completed. `latest` is the newest run |
+| `factory status [run-id]` | Shows each step of a run, the number of agent sessions, and the cost. In a terminal, it shows the tree of the live view |
+| `factory status --findings` | Prints all findings of the newest gate result that has findings. `--gate <loop/step>` prints the newest result of that gate |
+
+A run that continues does not do the steps again that passed. The first step that did not pass starts with its gate, because you can repair a file or give an approval between two runs. If the gate fails, the agent starts with a new count of attempts.
+
+Each run has a record in `.factory/runs/<run-id>/`:
+
+| File | Content |
+|---|---|
+| `run.json` | The state of the run: each step, each attempt with its duration, session ids, cost, and each tool call that was refused |
+| `<nnn>-<loop>-<step>/system.md` | The rules, the gate and the brief that the agent got |
+| `<nnn>-<loop>-<step>/task.md` | The task of this attempt, with the findings of the last failed gate |
+| `<nnn>-<loop>-<step>/report.md` | The last message of the agent |
+| `<nnn>-<loop>-<step>/gate.json` | The result of the gate |
+
+To see all that an agent did, use the session id from `run.json`: `claude --resume <session-id>`.
+
+### Settings: runner.yaml
+
+`runner.yaml` belongs to the team that operates the factory. It is not part of the FGC format. The runner reads the `runner.yaml` of the workspace. If the workspace has none and the factory comes from a package, the runner reads the `runner.yaml` of that package. Without the file, an agent can read and edit files and gets 3 attempts of 30 minutes each.
+
+These are the settings that the `go-factory` package ships:
+
+```yaml
+apiVersion: factory-runner/v1alpha1
+kind: Runner
+
+# Upper limit for all agent sessions of one run, in US dollars.
+budget_usd: 10
+
+# No agent gets these, also when a package asks for them.
+deny_tools: ["Bash(go install *)"]
+
+defaults:
+  model: sonnet
+  tools: [Read, Glob, Grep, Edit, Write]
+  max_attempts: 3
+  budget_usd: 2
+  timeout_minutes: 20
+
+steps:
+  inner/implement:
+    budget_usd: 3
+  inner/verify:
+    budget_usd: 3
+```
+
+The file does not give a shell to a step. The agents of `inner/implement`, `inner/verify` and `outer/review` get `Bash(go *)` and `Bash(gofmt *)` because the instructions of `go-tdd` and `code-review` declare these tools in their contracts. If you add a package, you do not change `runner.yaml`.
+
+| Field | Meaning |
+|---|---|
+| `budget_usd` at the top | Upper limit for one run. The run fails before it starts a session when the limit is reached |
+| `deny_tools` | Permission rules that no agent gets. A rule here wins over a tool in `tools` and over a tool that a package asks for. It also wins over a wider rule: with `Bash(go *)` allowed and `Bash(go install *)` denied, the agent cannot run `go install`. The runner shows a message when it denies a tool that a package asks for |
+| `defaults` | Settings for each step that does not set its own |
+| `steps.<loop>/<step>` | Settings for one step. A field that is set replaces the default. A step that the factory does not have is an error |
+| `tools` | The tools of the agent, as permission rules of Claude Code. The agent also gets the tools that the skills and instructions of its step need. The agent cannot ask a person, so each other tool call is refused |
+| `max_attempts` | How many times the work of the step is done. For a step that runs a loop: how many times the loop runs |
+| `budget_usd` in a step | Upper limit for one agent session |
+| `timeout_minutes` | Time limit for one agent session |
+
+To see which tools a package asks for, run `factory plan` before you run `factory produce`.
+
+> **Security:** an agent with a shell tool runs commands on your machine, and `go test` runs code that an agent wrote. A package that you install can give a shell tool to the agent of a step. The protected paths keep the gate safe, not the machine. Use a container or a virtual machine for requests that you do not trust.
+
+## Exit codes and flags
+
+| Exit code | Meaning |
+|---|---|
+| `0` | The gate passed. Warnings are possible |
+| `1` | A gate failed, or a run failed |
+| `2` | The configuration is wrong, for example a contract that is not valid |
+| `3` | A gate waits for the approval of a person |
+
+| Flag | Meaning | Default |
+|---|---|---|
+| `--workspace` | The root of the project, with `apm.lock.yaml` | Current directory |
+| `--factory` | The factory definition, relative to the workspace | `factory.yaml` of the workspace. If there is none, the one of the installed package that contains one |
+| `--json` | Machine-readable output | Off |
+| `--judge-timeout` | Time limit for one judge call | `3m` |
+| `--runner` | The settings of `factory produce`, relative to the workspace. The file is optional | `runner.yaml` of the workspace. If there is none, the one of the package that contains the factory |
+| `--progress` | How `factory produce` shows a run: `auto`, `live` or `plain` | `auto`: the live view in a terminal, lines everywhere else |
+
+In a CI pipeline, run `bin/factory gate` or `bin/factory run` and use the exit code. Use `--json` to keep the report.
+
+## After you change a package
+
+The engine reads packages from `apm_modules/` only. If you change files in `packages/`, for example the steps in `packages/go-factory/factory.yaml`, install again:
+
+```sh
+apm install
+bin/factory validate
+```
+
+## Add or remove a package
+
+1. Add the package to `dependencies` in `apm.yml`, or remove it.
+2. Run `apm install`.
+3. Run `bin/factory validate`, then `bin/factory plan`.
+
+The plan shows a new package at each step that it extends, with the tools that it asks for. You do not change the factory or the engine. If you remove a package that a step or a different package requires, `factory validate` names it.
+
+## Use a different factory
+
+A factory is a package with a `factory.yaml`. To use a different one, install that package in place of `go-factory`. To change the factory for one project only, put a `factory.yaml` into the project: the engine then uses this file, and `factory validate` shows a warning for the factory package that is not used.
+
+## Related documents
+
+- [Pattern and format reference](https://github.com/teoeter/baukasten/blob/main/docs/federated-gate-contracts.md)
+- [Contract schema](../schemas/contract.schema.yaml)
+- [Factory schema](../schemas/factory.schema.yaml)
+- [Runner settings schema](../schemas/runner.schema.yaml)
+- [Baukasten: the pattern and the format](https://github.com/teoeter/baukasten)

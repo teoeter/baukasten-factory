@@ -1,0 +1,98 @@
+  ✗ spec-as-code/business-wording   judge · 0.52, needs 0.80
+
+    specs/use-cases/UC-003-see-all-tasks.md
+    ● 1. No implementation terms
+      Main flow step 2: "The shop shows all tasks on one page" uses "page", a
+      user interface element. A business reader would expect the intent only,
+      e.g. "shows all tasks together, in the order they were added".
+    ● 4. One vocabulary
+      "The shop shows all tasks" / "the shop tells the user that the list is
+      empty": "the shop" again stands in for the to-do list. The thing itself
+      is called "the to-do list" in the precondition and "the list" in the
+      steps. Expected a single name throughout.
+
+    specs/actors/user.md
+    ● 1. No implementation terms
+      "`kind` is one of `person`, `organisation` or `system`." is a note about
+      the file's own data field and its allowed values, not a statement about
+      the actor. A business reader cannot agree or disagree with it; it should
+      be removed, leaving only the description of the user.
+
+    specs/use-cases/UC-002-mark-task-done.md
+    ● 2. Steps state intent and response
+      Main flow step 1: "The user chooses an open task and says it is done"
+      bundles two actions (choosing and declaring done). Expected one action
+      per step, e.g. "The user says which open task is done."
+    ● 4. One vocabulary
+      "The shop marks the task as done" / "the shop tells the user" / "the
+      shop leaves it as done": the same undefined "shop" is used for what the
+      other files call the to-do list. In addition, the user "says it is done"
+      here, while BR-002 says "the user marks it as done" and step 2 has the
+      shop doing the marking. Expected one term for the act and one name for
+      who performs it.
+
+    specs/use-cases/UC-001-add-task.md
+    ● 3. Statements can be agreed or disagreed with
+      Main flow step 2: "checks that the description is acceptable" is vague.
+      "Acceptable" cannot be checked against a real case; expected the
+      concrete condition from BR-001, e.g. "checks that the description
+      contains at least one character other than blank space".
+      Precondition "The to-do list is available to the user" (also in UC-003)
+      does not say what "available" means, so it cannot be judged true or
+      false for a real case. Expected a checkable state, e.g. "The user has a
+      to-do list."
+    ● 4. One vocabulary
+      Steps 2–4 and flow 2a name "the shop" as the responding party, but the
+      domain is a to-do list and no "shop" is defined in the actors or
+      anywhere else. The reader cannot tell whether "the shop" and "the to-do
+      list" are the same thing. Expected one consistent name, e.g. "the to-do
+      list".
+
+  ✓ code-review/code-quality   judge · 0.88, needs 0.75
+
+    app/http_test.go
+    ● 2. The tests show the behaviour
+      TestHTTPPageListsAll checks states with `strings.Count(body, "done") < 1
+      || strings.Count(body, "open") < 2`. Every open task's row already
+      contains "done" twice (the form action `/tasks/{id}/done` and the button
+      label), so the check passes even if beta were rendered as open. UC-003
+      step 3 and BR-003 expect the test to assert that beta's own row shows
+      done and that alpha's and gamma's rows show open.
+      UC-002 alternative flow 1b (task already done, continue at step 3) has
+      no test through the HTTP handler. Only `List.MarkDone` is tested twice
+      in list_test.go. A second `POST /tasks/1/done` should be shown to
+      redirect again with the page still showing the task as done.
+      TestHTTPMarkDoneNotFound runs against an empty list, so the "changes
+      nothing" part of UC-002 1a cannot be observed at the HTTP level. The use
+      case expects a list with an open task that is still shown as open after
+      the 404.
+    ● 3. A person can read it
+      In TestHTTPMarkDone, `if a.ID != 1 || w.Code != http.StatusSeeOther ||
+      w.Header().Get("Location") != "/"` mixes a setup precondition (the
+      hard-coded id in `/tasks/1/done`) with the outcome, and the failure
+      message prints only the code. A reader would expect the path to be built
+      from `a.ID` and the assertion to cover only the redirect.
+
+    app/list_test.go
+    ● 2. The tests show the behaviour
+      TestAddOneCharacter only checks `err != nil` for `Add(" x ")`. UC-001
+      names the outcome (the task is on the list and open, per BR-001 and
+      BR-002), but the test never looks at the returned task or at `Tasks()`.
+      It would pass if Add returned nil and stored nothing.
+
+    app/http.go
+    ● 3. A person can read it
+      `if err != nil || l.MarkDone(id) != nil` hides the state-changing step
+      of UC-002 ("the shop marks the task as done") inside a boolean
+      condition. The reader has to work out that the main flow's mutation
+      happens as a side effect of the short-circuit. A separate `if err :=
+      l.MarkDone(id); err != nil` would read like the use case.
+      In the template, an open task renders as `open` followed by `<button
+      type="submit">done</button>`. The state word and the action label are
+      the same word, so a row for an open task reads "open done". A reader
+      (and the tests' substring checks) cannot tell state from action; a label
+      such as "Mark as done" would follow UC-002's wording.
+      NewHandler holds the page renderer and the handlers for all three use
+      cases as anonymous closures in one function. A reader looking for
+      UC-001, UC-002 or UC-003 has to scan route strings rather than find
+      named functions such as addTask, markTaskDone and seeAllTasks.

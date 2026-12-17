@@ -1,0 +1,11 @@
+  factory · go-factory                                run 20261217-064647-e1ad
+  Build a web application for a to-do list. It is an HTTP server with a main…
+
+  ✓ specify        2 checks ✓                         4 turns   $0.25      10s
+  ✓ build          no checks
+  │ ✓ implement    no checks                          4 turns   $0.25      10s
+  │ ✓ verify       nothing installed                  3 turns           1m 40s
+  ✓ review         nothing installed
+
+  ✓ completed   5 steps · 2 agent sessions · $0.73 · 2m 00s
+    record  .factory/runs/20261217-064647-e1ad

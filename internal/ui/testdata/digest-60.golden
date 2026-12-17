@@ -1,0 +1,21 @@
+  ✗ gate outer/review failed · attempt 1 of 3 · findings
+    go back to the agent
+
+    ✗ spec-as-code/business-wording
+      judge · 0.52, needs 0.80 · 8 findings
+        specs/use-cases/UC-003-see-all-tasks.md
+          Main flow step 2: "The shop shows all tasks on…
+          "The shop shows all tasks" / "the shop tells th…
+        specs/actors/user.md
+          "`kind` is one of `person`, `organisation` or `…
+        specs/use-cases/UC-002-mark-task-done.md
+          Main flow step 1: "The user chooses an open tas…
+          "The shop marks the task as done" / "the shop t…
+        specs/use-cases/UC-001-add-task.md
+          Main flow step 2: "checks that the description…
+        … 2 more in 1 file
+    ✓ code-review/code-quality
+      judge · 0.88, needs 0.75 · 8 notes
+    ✓ 3 more checks passed
+
+    all findings in full: factory status --findings

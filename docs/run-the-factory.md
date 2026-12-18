@@ -191,9 +191,9 @@ components:
     run: checks/format
 ```
 
-`only: changed` keeps, of the selected files, those that differ from the commit the run started from, and the files that commit does not have. `factory gate` has no run, so you give the commit with `--base <commit>`. Without a commit, every file counts as changed.
+`only: changed` keeps, of the selected files, those that differ from a base commit, and new files not yet committed (untracked, not ignored). `factory gate` and `factory run` take the current commit of the workspace as the base. `--base <commit>` on either command picks another one. A workspace without git, or without a commit, has no base: every file then counts as changed.
 
-`context: [request, diff]` hands the check the text of the change request and the diff of its files against that commit. A validator gets them as the JSON keys `request`, `base` and `changed`. A judge gets the sections `# Change request` and `# Diff` in its prompt. `factory gate` has no request of its own: give it with `--request-file <file>`, or `-` for stdin. A check that asks for the request is skipped when there is none.
+`context: [request, diff]` hands the check the text of the change request and the diff of its files against that commit. A validator gets them as the JSON keys `request`, `base` and `changed`. A judge gets the sections `# Change request` and `# Diff` in its prompt. `factory gate` and `factory run` take the request with `--request-file <file>`, or `-` for stdin. A check that asks for the request is skipped when there is none. The gate looks at `only` and `on_empty` first, and skips for the missing request only after that.
 
 `on_empty: skip` now takes effect. When no file is left, also after `only: changed`, the check is skipped when the contract says `on_empty: skip` and fails when it says `fail`.
 

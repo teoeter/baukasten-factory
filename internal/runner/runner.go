@@ -191,7 +191,13 @@ func (e *execution) step(addr factory.Address, def factory.Step, rework string) 
 					findings = "The previous agent session ended before it finished its work: " + attempt.Agent.Error
 					continue
 				case actionFailed:
-					findings = actionFindings(attempt.Actions[len(attempt.Actions)-1])
+					rec := attempt.Actions[len(attempt.Actions)-1]
+					if st.Attempts >= settings.MaxAttempts {
+						// The work is not done, so a resumed run does the
+						// agent and the actions again.
+						return false, e.fail(st, journal.ReasonGate, fmt.Sprintf("step %s: action %s/%s still failed after %d attempt(s)", addr, rec.Package, rec.Action, st.Attempts))
+					}
+					findings = actionFindings(rec)
 					continue
 				case nothing, acted:
 					// Without an agent nothing can repair what the gate finds.

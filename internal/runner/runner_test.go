@@ -1010,6 +1010,38 @@ func TestAFailedActionUsesUpAnAttempt(t *testing.T) {
 	if len(fx.agent.tasks) != 2 {
 		t.Errorf("%d sessions, want 2", len(fx.agent.tasks))
 	}
+	if want := "step outer/specify: action demo/fix still failed after 2 attempt(s)"; !strings.Contains(fx.run.Message, want) {
+		t.Errorf("message = %q, want %q", fx.run.Message, want)
+	}
+	for _, a := range fx.attemptsAt(specify) {
+		if a.Gate != nil {
+			t.Errorf("attempt %d ran the gate, want no gate after a failed action", a.Seq)
+		}
+	}
+}
+
+func TestARunThatGaveUpOnAFailedActionRunsTheAgentAndTheActionAgainWhenResumed(t *testing.T) {
+	fx := setup(t, withAction(specify, runTrue), passing)
+	actions := &fakeActions{do: failingAction("cannot tidy the spec")}
+	fx.runner.Actions = actions
+	fx.start(Options{})
+	if fx.run.Status != journal.Failed || fx.run.Reason != journal.ReasonGate {
+		t.Fatalf("status = %s, reason = %s; want failed at the gate", fx.run.Status, fx.run.Reason)
+	}
+	sessions, runs := len(fx.agent.tasks), len(actions.reqs)
+
+	actions.do = nil
+	fx.start(Options{})
+
+	if fx.run.Status != journal.Completed {
+		t.Fatalf("status = %s (%s), want completed", fx.run.Status, fx.run.Message)
+	}
+	if got := fx.agent.steps(); len(fx.agent.tasks) != sessions+2 || !strings.HasSuffix(got, "outer/specify inner/implement") {
+		t.Errorf("agents worked on %q; want a new session at specify, then implement", got)
+	}
+	if len(actions.reqs) != runs+1 {
+		t.Errorf("the action ran %d time(s) after the resume, want 1", len(actions.reqs)-runs)
+	}
 }
 
 func TestAFailedActionAtAStepWithoutAnAgentFailsTheRun(t *testing.T) {

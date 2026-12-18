@@ -71,8 +71,25 @@ func Plan(w io.Writer, b *step.Brief, p gate.Plan) {
 		return
 	}
 	for i, c := range p.Checks {
-		fmt.Fprintf(w, "  %d. %s/%s  %s  %s  %s\n", i+1, c.Package, c.ID, c.Check.Type, c.OnFail, how(c))
+		fmt.Fprintf(w, "  %d. %s/%s  %s  %s  %s\n", i+1, c.Package, c.ID, c.Check.Type, c.OnFail, how(c)+reads(c))
 	}
+}
+
+// reads says what of the change a check looks at.
+func reads(c gate.PlannedCheck) string {
+	var out string
+	if c.Check.Only == contract.OnlyChanged {
+		out += "  only changed files"
+	}
+	switch request, diff := c.Check.Wants(contract.ContextRequest), c.Check.Wants(contract.ContextDiff); {
+	case request && diff:
+		out += "  reads the request and the diff"
+	case request:
+		out += "  reads the request"
+	case diff:
+		out += "  reads the diff"
+	}
+	return out
 }
 
 // how describes what running the check does: the validator's command, the
@@ -91,11 +108,13 @@ func how(c gate.PlannedCheck) string {
 }
 
 type planCheckView struct {
-	Package string `json:"package"`
-	Check   string `json:"check"`
-	Type    string `json:"type"`
-	OnFail  string `json:"on_fail"`
-	How     string `json:"how"`
+	Package string   `json:"package"`
+	Check   string   `json:"check"`
+	Type    string   `json:"type"`
+	OnFail  string   `json:"on_fail"`
+	How     string   `json:"how"`
+	Only    string   `json:"only,omitempty"`
+	Context []string `json:"context,omitempty"`
 }
 
 type primitiveView struct {
@@ -125,7 +144,7 @@ func PlanView(b *step.Brief, p gate.Plan) any {
 		Checks:       []planCheckView{},
 	}
 	for _, c := range p.Checks {
-		view.Checks = append(view.Checks, planCheckView{Package: c.Package, Check: c.ID, Type: c.Check.Type, OnFail: c.OnFail, How: how(c)})
+		view.Checks = append(view.Checks, planCheckView{Package: c.Package, Check: c.ID, Type: c.Check.Type, OnFail: c.OnFail, How: how(c), Only: c.Check.Only, Context: c.Check.Context})
 	}
 	return view
 }

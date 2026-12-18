@@ -427,3 +427,52 @@ func TestTheWorkbenchOpensOnlyForAPersonAtATerminal(t *testing.T) {
 		}
 	}
 }
+
+// readingJudge counts its calls.
+type readingJudge struct{ calls *int }
+
+func (j readingJudge) Evaluate(context.Context, check.JudgeRequest) (check.JudgeVerdict, error) {
+	*j.calls++
+	return check.JudgeVerdict{Score: 1}, nil
+}
+
+// workspaceWhoseJudgeReads is a workspace whose judge reads the request and
+// looks only at changed files.
+func workspaceWhoseJudgeReads(t *testing.T) string {
+	t.Helper()
+	ws := workspace(t, passing)
+	rewriteContract(t, ws, "      rubric: rubric.md\n", "      rubric: rubric.md\n    only: changed\n    context: [request]\n")
+	return ws
+}
+
+func TestGateSkipsAJudgeThatReadsTheRequestWhenNoneIsGiven(t *testing.T) {
+	calls := 0
+	code, stdout, _ := run(workspaceWhoseJudgeReads(t), readingJudge{&calls}, "gate", "--loop", "outer", "--step", "review")
+
+	if code != 0 || calls != 0 || !strings.Contains(stdout, "skipped demo/wording") {
+		t.Errorf("code=%d calls=%d, want exit 0 and a skipped judge:\n%s", code, calls, stdout)
+	}
+}
+
+func TestGateGivesTheRequestFileToAJudgeThatReadsIt(t *testing.T) {
+	ws := workspaceWhoseJudgeReads(t)
+	request := filepath.Join(t.TempDir(), "request.md")
+	if err := os.WriteFile(request, []byte("Customers can cancel an order.\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	calls := 0
+
+	code, stdout, _ := run(ws, readingJudge{&calls}, "gate", "--loop", "outer", "--step", "review", "--request-file", request)
+
+	if code != 0 || calls != 1 || !strings.Contains(stdout, "gate outer/review: PASS") {
+		t.Errorf("code=%d calls=%d, want exit 0 and one judge call:\n%s", code, calls, stdout)
+	}
+}
+
+func TestPlanShowsWhatACheckReadsOfTheChange(t *testing.T) {
+	code, stdout, _ := run(workspaceWhoseJudgeReads(t), nil, "plan")
+
+	if code != 0 || !strings.Contains(stdout, "only changed files") || !strings.Contains(stdout, "reads the request") {
+		t.Errorf("code=%d, want the plan to say what the judge reads:\n%s", code, stdout)
+	}
+}

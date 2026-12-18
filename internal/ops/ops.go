@@ -111,6 +111,18 @@ func (s *Session) Plan() ([]StepPlan, error) {
 	return plan, nil
 }
 
+// Change loads what a run changed: the files that differ from base and the
+// request that asked for it. An empty base means the commit of the
+// workspace, as Origin reads it; without git it stays empty and every file
+// counts as changed.
+func (s *Session) Change(request, base string) (*gate.Change, error) {
+	if base == "" {
+		start, _ := Origin(s.Workspace)
+		base = start.Commit
+	}
+	return gate.LoadChange(s.Workspace, strings.TrimSpace(request), base)
+}
+
 // Address parses a step written as loop/step, as the flag of that name
 // takes it. An empty value means the flag is not set.
 func (s *Session) Address(flag, value string) (*factory.Address, error) {

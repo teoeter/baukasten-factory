@@ -273,3 +273,20 @@ func TestAddressParsesAStepOfTheFactory(t *testing.T) {
 		}
 	}
 }
+
+func TestChangeComparesWithTheCommitOfTheWorkspaceByDefault(t *testing.T) {
+	ws := factorytest.Workspace(t, factorytest.Passing)
+	factorytest.Write(t, ws, "specs/a.md", "# A\n")
+	factorytest.Write(t, ws, "specs/b.md", "# B\n")
+	factorytest.Commit(t, ws)
+	factorytest.Write(t, ws, "specs/a.md", "# A changed\n")
+
+	change, err := open(t, ws).Change("", "")
+
+	if err != nil || change.Base == "" {
+		t.Fatalf("change %+v, err %v; want a base", change, err)
+	}
+	if got := change.Touched([]string{"specs/a.md", "specs/b.md"}); len(got) != 1 || got[0] != "specs/a.md" {
+		t.Errorf("touched %v, want specs/a.md only", got)
+	}
+}

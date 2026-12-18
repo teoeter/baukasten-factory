@@ -249,6 +249,7 @@ func (a App) stepCmd(opts *options) *cobra.Command {
 
 func (a App) gateCmd(opts *options) *cobra.Command {
 	var addr factory.Address
+	var requestFile, base string
 	cmd := &cobra.Command{
 		Use:   "gate",
 		Short: "Run the checks attached to one gate",
@@ -261,7 +262,11 @@ func (a App) gateCmd(opts *options) *cobra.Command {
 			if !s.Factory.Has(addr) {
 				return fmt.Errorf("this factory has no gate %s", addr)
 			}
-			result := gate.Run(cmd.Context(), s.Workspace, gate.Resolve(addr, s.Packages), a.runners(opts))
+			plan := gate.Resolve(addr, s.Packages)
+			if plan.Change, err = a.change(s, requestFile, base); err != nil {
+				return err
+			}
+			result := gate.Run(cmd.Context(), s.Workspace, plan, a.runners(opts))
 			if opts.json {
 				if err := report.JSON(a.Stdout, result); err != nil {
 					return err
@@ -274,13 +279,15 @@ func (a App) gateCmd(opts *options) *cobra.Command {
 	}
 	cmd.Flags().StringVar(&addr.Loop, "loop", "", "loop id of the gate")
 	cmd.Flags().StringVar(&addr.Step, "step", "", "step id of the gate")
+	addChangeFlags(cmd, &requestFile, &base)
 	_ = cmd.MarkFlagRequired("loop")
 	_ = cmd.MarkFlagRequired("step")
 	return cmd
 }
 
 func (a App) runCmd(opts *options) *cobra.Command {
-	return &cobra.Command{
+	var requestFile, base string
+	cmd := &cobra.Command{
 		Use:   "run",
 		Short: "Run every gate in factory order, stopping after the first that fails",
 		Args:  cobra.NoArgs,
@@ -289,11 +296,17 @@ func (a App) runCmd(opts *options) *cobra.Command {
 			if err != nil {
 				return err
 			}
+			change, err := a.change(s, requestFile, base)
+			if err != nil {
+				return err
+			}
 			runners := a.runners(opts)
 			results := []gate.Result{}
 			var stopped error
 			for _, addr := range s.Factory.Walk() {
-				result := gate.Run(cmd.Context(), s.Workspace, gate.Resolve(addr, s.Packages), runners)
+				plan := gate.Resolve(addr, s.Packages)
+				plan.Change = change
+				result := gate.Run(cmd.Context(), s.Workspace, plan, runners)
 				results = append(results, result)
 				if !opts.json {
 					report.Text(a.Stdout, result)
@@ -310,6 +323,35 @@ func (a App) runCmd(opts *options) *cobra.Command {
 			return stopped
 		},
 	}
+	addChangeFlags(cmd, &requestFile, &base)
+	return cmd
+}
+
+func addChangeFlags(cmd *cobra.Command, requestFile, base *string) {
+	cmd.Flags().StringVar(requestFile, "request-file", "", "read the change request from this file, for checks that read it; a dash reads stdin")
+	cmd.Flags().StringVar(base, "base", "", "the commit the changed files are compared with (default: the commit of the workspace)")
+}
+
+// change loads what the gates look at: the request in the file, or on stdin
+// for a dash, and the files that differ from base.
+func (a App) change(s *ops.Session, requestFile, base string) (*gate.Change, error) {
+	var request string
+	switch requestFile {
+	case "":
+	case "-":
+		raw, err := io.ReadAll(os.Stdin)
+		if err != nil {
+			return nil, err
+		}
+		request = string(raw)
+	default:
+		raw, err := os.ReadFile(requestFile)
+		if err != nil {
+			return nil, err
+		}
+		request = string(raw)
+	}
+	return s.Change(request, base)
 }
 
 // verdict turns a gate result into the error that sets the exit code: none

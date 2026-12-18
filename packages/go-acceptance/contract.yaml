@@ -1,0 +1,59 @@
+# Federated Gate Contract for the go-acceptance package.
+# Specification: schemas/contract.schema.yaml (fgc/v1alpha1)
+apiVersion: fgc/v1alpha1
+kind: Contract
+package: go-acceptance
+
+# The scenarios are written from the use cases of spec-as-code and call the
+# exported names that the plan of go-tdd fixes. The go-test check of go-tdd
+# is what runs them.
+requires: [spec-as-code, go-tdd]
+
+components:
+  acceptance-write:
+    type: instruction
+    description: How to write acceptance scenarios from the use cases, before the code of the change exists.
+    tools: ["Bash(gofmt *)"]
+
+  acceptance-respect:
+    type: instruction
+    description: How to work with the acceptance scenarios that were written before the code.
+
+  scenario-form:
+    type: validator
+    description: Every scenario is a formatted black-box test that imports the product only, and the step changed no other code.
+    artifacts: ["app/**/*.go"]
+    run:
+      exec: [go, run, ./checks/scenario-form]
+
+  scenario-coverage:
+    type: validator
+    description: Every flow of every changed use case has a scenario.
+    artifacts: ["specs/use-cases/*.md", "app/acceptance/*_test.go"]
+    run:
+      exec: [go, run, ./checks/scenario-coverage]
+
+  scenario-fidelity:
+    type: judge
+    description: A scenario checks what its flow says, would fail for wrong code, and checks nothing the specs leave open.
+    artifacts: ["specs/use-cases/*.md", "specs/business-rules/*.md", "plans/*.md", "app/acceptance/*_test.go"]
+    judge:
+      rubric: checks/scenario-fidelity/rubric.md
+      threshold: 0.8
+
+extends:
+  # The scenarios step comes after the plan and before the code. A workspace
+  # with no Go file yet has nothing for scenario-form to read.
+  - loop: outer
+    step: scenarios
+    with: [acceptance-write, scenario-form, scenario-coverage, scenario-fidelity]
+    on_empty: skip
+
+  # The agents that write and repair the code are told what the scenarios
+  # are. The runner settings of the factory keep them from changing them.
+  - loop: inner
+    step: implement
+    with: [acceptance-respect]
+  - loop: inner
+    step: verify
+    with: [acceptance-respect]

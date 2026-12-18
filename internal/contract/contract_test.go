@@ -155,6 +155,27 @@ func TestLoadTheSpecAsCodeContract(t *testing.T) {
 	}
 }
 
+func TestLoadTheGoAcceptanceContract(t *testing.T) {
+	c, err := Load("../../packages/go-acceptance/contract.yaml")
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+
+	if c.Package != "go-acceptance" || len(c.Components) != 5 || len(c.Extends) != 3 {
+		t.Fatalf("package=%s components=%d extends=%d, want go-acceptance 5 3", c.Package, len(c.Components), len(c.Extends))
+	}
+	scenarios := c.Extends[0]
+	if scenarios.Loop != "outer" || scenarios.Step != "scenarios" || strings.Join(scenarios.With, ",") != "acceptance-write,scenario-form,scenario-coverage,scenario-fidelity" {
+		t.Errorf("first entry of extends = %+v, want outer/scenarios with the instruction, the two validators and the judge", scenarios)
+	}
+	if c.Components["acceptance-respect"].Type != TypeInstruction {
+		t.Errorf("acceptance-respect is a %q, want an instruction", c.Components["acceptance-respect"].Type)
+	}
+	if got := c.Components["scenario-coverage"].Run.Exec; strings.Join(got, " ") != "go run ./checks/scenario-coverage" {
+		t.Errorf("exec = %v", got)
+	}
+}
+
 func TestLoadTheGoSecurityContract(t *testing.T) {
 	c, err := Load("../../packages/go-security/contract.yaml")
 	if err != nil {

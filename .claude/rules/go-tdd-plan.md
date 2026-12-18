@@ -15,7 +15,7 @@ Use these sections, in this order:
 
 1. `# PLAN-<nnn> <title>` and one paragraph on what the change adds.
 2. `## Use cases`: every use case this plan covers, one per line, by id: `- UC-001 Place an order`.
-3. `## Design`: the Go packages, types and functions the change needs, a line or two each. Name the file each one lives in.
+3. `## Design`: the module path of `app/go.mod` (`app` for a new module), and the Go packages, types and functions the change needs, a line or two each. Name the file each one lives in.
 4. `## Tasks`: a numbered list. Each task is small enough to implement and test on its own. It names the files it touches and cites the use case ids it implements.
 5. `## Tests`: for every use case, the behaviour a test must show. Take it from the main flow, from each alternative flow and from each business rule the use case cites.
 

@@ -93,7 +93,7 @@ func TestLoadTheFactoryOfThePackage(t *testing.T) {
 		t.Fatalf("Load: %v", err)
 	}
 
-	want := "outer/specify outer/plan inner/implement inner/verify inner/refine outer/build outer/review outer/release outer/observe"
+	want := "outer/specify outer/plan outer/scenarios inner/implement inner/verify inner/refine outer/build outer/review outer/release outer/observe"
 	if got := walk(f); got != want {
 		t.Errorf("Walk = %s\nwant   %s", got, want)
 	}

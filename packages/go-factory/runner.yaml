@@ -34,18 +34,23 @@ defaults:
   timeout_minutes: 20
 
 steps:
+  # The agent that writes the scenarios works from the specs and the plan.
+  outer/scenarios:
+    protect: [specs/, plans/]
   # The steps that write and repair code take longer. They build what the
   # specs and the plan say, so their agents cannot change these files.
+  # The acceptance scenarios were written before the code. The agents that
+  # write and review the code cannot change them.
   inner/implement:
     budget_usd: 3
-    protect: [specs/, plans/]
+    protect: [specs/, plans/, app/acceptance/]
   inner/verify:
     budget_usd: 3
-    protect: [specs/, plans/]
+    protect: [specs/, plans/, app/acceptance/]
   inner/refine:
-    protect: [specs/, plans/]
+    protect: [specs/, plans/, app/acceptance/]
   # The gate of the review also judges the wording of the specs, and only the
   # agent of this step can repair what these judges find. So the specs stay
   # open here.
   outer/review:
-    protect: [plans/]
+    protect: [plans/, app/acceptance/]

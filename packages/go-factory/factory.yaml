@@ -22,6 +22,11 @@ loops:
       - id: plan
         description: Plan how the code gets from where it is to what the specification says.
         requires: [go-tdd]
+      # No package is required here. Install `go-acceptance` and an agent
+      # writes the acceptance scenarios of the change before the code. Leave
+      # it out and the step does nothing.
+      - id: scenarios
+        description: Write the acceptance scenarios of the change.
       - id: build
         description: Build the change. Runs the inner loop.
         loop: inner

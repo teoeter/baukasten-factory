@@ -10,6 +10,7 @@ import (
 
 	"github.com/teoeter/baukasten-factory/internal/factorytest"
 	"github.com/teoeter/baukasten-factory/internal/intent"
+	"github.com/teoeter/baukasten-factory/internal/journal"
 )
 
 func TestSaveIntentWritesTheFileNamedAfterTheDayAndTheTitle(t *testing.T) {
@@ -132,5 +133,65 @@ func TestTheEngineAsksItsAnalyst(t *testing.T) {
 	}
 	if _, err := e.Draft(context.Background(), "  "); err == nil || analyst.Calls() != 2 {
 		t.Errorf("a draft from nothing: %v after %d call(s)", err, analyst.Calls())
+	}
+}
+
+func TestAnIntentThatIsAFileStartsTheRunFromIt(t *testing.T) {
+	ws := factorytest.Workspace(t, factorytest.Passing)
+	s := open(t, ws)
+	file, _ := s.SaveIntent(factorytest.Intent, "intents/a/intent.md", now)
+
+	for _, value := range []string{file, filepath.Join(ws, file)} {
+		run, err := s.StartIntent(value, false, now)
+		if err != nil {
+			t.Fatalf("StartIntent(%q): %v", value, err)
+		}
+		if run.Request != strings.TrimSpace(factorytest.Intent) || run.RequestFile != file {
+			t.Errorf("StartIntent(%q): request %q from %q", value, run.Request, run.RequestFile)
+		}
+	}
+}
+
+func TestAnIntentThatIsTextIsTheRequest(t *testing.T) {
+	s := open(t, factorytest.Workspace(t, factorytest.Passing))
+
+	run, err := s.StartIntent("Customers can cancel an order.", false, now)
+
+	if err != nil || run.Request != "Customers can cancel an order." || run.RequestFile != "" {
+		t.Errorf("run %+v, %v", run, err)
+	}
+}
+
+func TestAnIntentThatLooksLikeAMissingFileIsRefused(t *testing.T) {
+	ws := factorytest.Workspace(t, factorytest.Passing)
+	s := open(t, ws)
+
+	for _, value := range []string{"intents/x/intent.md", "notes.md", "request.txt"} {
+		_, err := s.StartIntent(value, false, now)
+		want := "no file " + value + ": give the path of an intent, or the request as text"
+		if err == nil || err.Error() != want {
+			t.Errorf("StartIntent(%q) error = %v, want %q", value, err, want)
+		}
+	}
+	if runs, _ := journal.All(ws); len(runs) != 0 {
+		t.Errorf("%d run(s) recorded, want none", len(runs))
+	}
+}
+
+func TestAnIntentOfOneWordIsText(t *testing.T) {
+	s := open(t, factorytest.Workspace(t, factorytest.Passing))
+
+	run, err := s.StartIntent("Refactor", false, now)
+
+	if err != nil || run.Request != "Refactor" {
+		t.Errorf("run %+v, %v", run, err)
+	}
+}
+
+func TestAnEmptyIntentIsRefused(t *testing.T) {
+	s := open(t, factorytest.Workspace(t, factorytest.Passing))
+
+	if _, err := s.StartIntent("  ", false, now); err == nil {
+		t.Error("a run started from an empty intent")
 	}
 }

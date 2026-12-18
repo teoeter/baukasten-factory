@@ -9,10 +9,12 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/teoeter/baukasten-factory/internal/agent"
+	"github.com/teoeter/baukasten-factory/internal/journal"
 )
 
 // writingAgent does what the specify step's agent would: it writes a spec.
@@ -497,6 +499,53 @@ func TestSummaryPrintsTheLatestRun(t *testing.T) {
 	for _, want := range []string{"## Request\n\nCustomers can cancel an order.", "## What changed", "## Checks"} {
 		if !strings.Contains(stdout, want) {
 			t.Errorf("summary lacks %q:\n%s", want, stdout)
+		}
+	}
+}
+
+func TestProduceTakesAnIntentThatIsAPathOrAText(t *testing.T) {
+	ws := workspace(t, passing)
+	if err := os.MkdirAll(filepath.Join(ws, "intents", "a"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(ws, "intents", "a", "intent.md"), []byte("# Cancel an order\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, value := range []string{"intents/a/intent.md", "Customers can cancel an order."} {
+		code, stdout, stderr := produce(ws, &writingAgent{}, "produce", "--intent", value, "--allow-dirty")
+		if code != 0 {
+			t.Fatalf("--intent %q: code=%d stdout=%q stderr=%q", value, code, stdout, stderr)
+		}
+	}
+
+	runs, err := journal.All(ws)
+	if err != nil || len(runs) != 2 {
+		t.Fatalf("runs %v, err %v; want two", runs, err)
+	}
+	files := []string{runs[0].RequestFile, runs[1].RequestFile}
+	slices.Sort(files)
+	if files[0] != "" || files[1] != "intents/a/intent.md" {
+		t.Errorf("request files %q, want one empty and one intents/a/intent.md", files)
+	}
+	for _, r := range runs {
+		if r.Status != journal.Completed {
+			t.Errorf("run %s is %s", r.ID, r.Status)
+		}
+	}
+}
+
+func TestProduceRefusesAnIntentBesideARequest(t *testing.T) {
+	ws := workspace(t, passing)
+
+	for _, args := range [][]string{
+		{"produce", "--intent", "x", "y"},
+		{"produce", "--intent", "x", "--request-file", "f"},
+		{"produce", "--intent", "x", "--resume", "latest"},
+	} {
+		code, _, stderr := produce(ws, &writingAgent{}, args...)
+		if code != 2 || !strings.Contains(stderr, "--intent takes the place of the request: give one of them") {
+			t.Errorf("%v: code=%d stderr=%q", args, code, stderr)
 		}
 	}
 }

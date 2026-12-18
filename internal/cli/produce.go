@@ -31,7 +31,7 @@ import (
 const latest = ops.Latest
 
 func (a App) produceCmd(opts *options) *cobra.Command {
-	var requestFile, resume, from, until, mode string
+	var requestFile, resume, from, until, mode, intent string
 	var allowDirty bool
 	cmd := &cobra.Command{
 		Use:   "produce [request]",
@@ -66,8 +66,16 @@ func (a App) produceCmd(opts *options) *cobra.Command {
 				return err
 			}
 
+			if intent != "" && (len(args) > 0 || requestFile != "" || resume != "") {
+				return errors.New("--intent takes the place of the request: give one of them")
+			}
+
 			var run *journal.Run
-			if resume != "" {
+			if intent != "" {
+				if run, err = s.StartIntent(intent, allowDirty, time.Now()); err != nil {
+					return err
+				}
+			} else if resume != "" {
 				if len(args) > 0 || requestFile != "" || from != "" {
 					return errors.New("--resume continues a run: it takes no request and no --from")
 				}
@@ -133,6 +141,7 @@ func (a App) produceCmd(opts *options) *cobra.Command {
 		},
 	}
 	cmd.Flags().StringVar(&requestFile, "request-file", "", "read the change request from this file, such as an intent (see `factory intent`); a dash reads stdin")
+	cmd.Flags().StringVar(&intent, "intent", "", "the change request as one value: the path of an intent file, or the request as text")
 	cmd.Flags().StringVar(&resume, "resume", "", "continue the run with this id, or `latest`")
 	cmd.Flags().StringVar(&from, "from", "", "start at this step, as loop/step; earlier steps are skipped")
 	cmd.Flags().StringVar(&until, "until", "", "stop after the gate of this step passed, as loop/step")

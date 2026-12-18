@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/teoeter/baukasten-factory/internal/check"
 	judgecli "github.com/teoeter/baukasten-factory/internal/check/claudecli"
@@ -77,6 +78,37 @@ func (s *Session) StartFrom(file string, allowDirty bool, now time.Time) (*journ
 		rel = "" // outside the workspace
 	}
 	return s.start(string(raw), filepath.ToSlash(rel), allowDirty, now)
+}
+
+// StartIntent records a new run from one value that is the path of a file
+// or the request as text. A file that exists, taken from the workspace or as
+// an absolute path, is the request. A value that looks like a path, with no
+// white space and either a slash or the end .md or .txt, and has no file is
+// refused: a mistyped path must not become the request. Anything else is the
+// request itself.
+func (s *Session) StartIntent(value string, allowDirty bool, now time.Time) (*journal.Run, error) {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return s.Start(value, allowDirty, now)
+	}
+	path := value
+	if !filepath.IsAbs(path) {
+		path = filepath.Join(s.Workspace, filepath.FromSlash(path))
+	}
+	if info, err := os.Stat(path); err == nil && info.Mode().IsRegular() {
+		return s.StartFrom(path, allowDirty, now)
+	}
+	if looksLikePath(value) {
+		return nil, fmt.Errorf("no file %s: give the path of an intent, or the request as text", value)
+	}
+	return s.Start(value, allowDirty, now)
+}
+
+func looksLikePath(value string) bool {
+	if strings.ContainsFunc(value, unicode.IsSpace) {
+		return false
+	}
+	return strings.Contains(value, "/") || strings.HasSuffix(value, ".md") || strings.HasSuffix(value, ".txt")
 }
 
 // Review asks the judge how good an intent is to build from: what the rules

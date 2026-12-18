@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"crypto/sha256"
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
@@ -13,6 +14,10 @@ import (
 	"syscall"
 	"time"
 )
+
+// errSlowBuild says that the build of a mutant did not finish in time. The
+// mutant was not tried: neither the code nor the tests said anything.
+var errSlowBuild = errors.New("the build did not finish in time")
 
 // Verdict is what the tests said about one mutant.
 type Verdict int
@@ -85,7 +90,7 @@ func Try(ctx context.Context, copyDir string, m Mutant, original []byte, limit t
 		return 0, ctx.Err()
 	}
 	if tctx.Err() != nil {
-		return 0, fmt.Errorf("the build did not finish in %s", limit)
+		return 0, fmt.Errorf("%w: %s", errSlowBuild, limit)
 	}
 	if err != nil {
 		return 0, err

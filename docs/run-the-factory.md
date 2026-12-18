@@ -109,6 +109,7 @@ outer/build
   1. go-tdd/go-test  validator  block  go run ./checks/go-test
   2. go-tdd/use-case-tests  validator  block  go run ./checks/use-case-tests
   3. go-tdd/test-integrity  validator  block  go run ./checks/test-integrity
+  4. go-tdd/mutation  validator  block  go run ./checks/mutation
 outer/review
   loads instruction code-review/code-review
   needs tools Bash(go *), Bash(gofmt *)
@@ -339,6 +340,7 @@ gate outer/build: PASS
   pass    go-tdd/go-test (validator, block)
   pass    go-tdd/use-case-tests (validator, block)
   pass    go-tdd/test-integrity (validator, block)
+  pass    go-tdd/mutation (validator, block)
 step outer/review: agent started, attempt 1 of 3
 step outer/review: agent finished: 5 turn(s), $0.08, 11s
 gate outer/review: PASS
@@ -447,6 +449,8 @@ The command chooses the live view when its output is a terminal, `--json` is not
 
 At `outer/scenarios`, a separate agent writes the acceptance scenarios from the specs and the plan, before any code of the change exists. A scenario is a Go test in `app/acceptance/`, named `TestUC<nnn>_Main` or `TestUC<nnn>_Alt<id>` for a flow of a use case. In the steps that write code, `app/acceptance/` is protected, so the agents that write and review the code cannot change the scenarios. The check `go-tdd/go-test` runs them at every gate from `inner/verify` on. When a scenario is wrong, the code cannot pass it. The run then fails with the reason `gate` after the attempts of the inner loop are used up. The person repairs the scenario by hand and runs `factory produce --resume latest`.
 
+At `outer/build`, the check `go-tdd/mutation` tests the tests. It makes mutants of the code: copies of a file with one small wrong change, such as `<` that becomes `<=`, a negated condition, or a removed statement. It runs the build and the tests on each mutant in a copy of `app/`, so the files of the workspace never change. A mutant is killed when the tests fail, and survives when they pass. The check reads only the Go files that the change touched, and not the tests or the scenarios in `app/acceptance/`. It tries at most 40 mutants, gives each 30 seconds, and starts no new one after 10 minutes. When fewer than 70 percent of the tried mutants are killed, the gate fails. Each surviving mutant is then reported with its file, its line and the change, and the agents of the inner loop get these findings: a test is missing that fails for that code.
+
 If a gate fails at a step that has no agent, nothing can repair the result, and the run fails immediately. Thus attach a check to the gate of a step whose agent can repair what the check finds.
 
 This is a gate that sends a loop back to work, from a run with a different request. A person changed the code by hand so that the tests fail. The agent of `inner/implement` gets the findings of `outer/build` and repairs the code:
@@ -466,6 +470,7 @@ gate outer/build: PASS
   pass    go-tdd/go-test (validator, block)
   pass    go-tdd/use-case-tests (validator, block)
   pass    go-tdd/test-integrity (validator, block)
+  pass    go-tdd/mutation (validator, block)
 ```
 
 ### Approve or reject

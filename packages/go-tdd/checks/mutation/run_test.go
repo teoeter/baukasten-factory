@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -262,8 +263,8 @@ func TestCopyModuleKeepsTheModeOfEachFile(t *testing.T) {
 func TestABuildThatRunsOutOfTimeIsAnErrorNotInvalid(t *testing.T) {
 	dir := module(t, calcTest)
 	_, err := Try(context.Background(), dir, mutantOf(t, "`>` becomes `>=`"), []byte(calcSrc), time.Nanosecond)
-	if err == nil {
-		t.Fatal("want an error")
+	if !errors.Is(err, errSlowBuild) {
+		t.Fatalf("err = %v, want errSlowBuild", err)
 	}
 	assertOriginalBack(t, dir)
 }

@@ -11,8 +11,17 @@ budget_usd: 10
 
 # No agent gets these, also when a package asks for them. An agent may run
 # the Go toolchain that its package needs, but it does not install programs
-# on this machine.
-deny_tools: ["Bash(go install *)"]
+# on this machine, and it does not change the Go settings of the user: these
+# are outside the workspace, and the checks of the gates run with them. The
+# second form of each rule covers a flag before the command, as in
+# `go -C app install`.
+deny_tools:
+  - "Bash(go install *)"
+  - "Bash(go * install *)"
+  - "Bash(go env -w *)"
+  - "Bash(go * env -w *)"
+  - "Bash(go env -u *)"
+  - "Bash(go * env -u *)"
 
 defaults:
   model: sonnet
@@ -25,8 +34,18 @@ defaults:
   timeout_minutes: 20
 
 steps:
-  # The steps that write and repair code take longer.
+  # The steps that write and repair code take longer. They build what the
+  # specs and the plan say, so their agents cannot change these files.
   inner/implement:
     budget_usd: 3
+    protect: [specs/, plans/]
   inner/verify:
     budget_usd: 3
+    protect: [specs/, plans/]
+  inner/refine:
+    protect: [specs/, plans/]
+  # The gate of the review also judges the wording of the specs, and only the
+  # agent of this step can repair what these judges find. So the specs stay
+  # open here.
+  outer/review:
+    protect: [plans/]

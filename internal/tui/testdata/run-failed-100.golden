@@ -1,0 +1,30 @@
+  factory › demo › 20261218-120000-xxxx                                                      ~/001
+
+  Customers can cancel an order.
+
+  ✓ specify        no checks                            │   inner/verify
+  ○ build                                               │   gate failed
+  │ ✓ implement    nothing installed                    │ 
+❯ │ ✗ verify       gate failed                          │   ✗ gate failed
+  ○ review                                              │ 
+                                                        │   ✗ demo/format   validator
+                                                        │ 
+                                                        │     specs/a.md
+                                                        │     ● missing-section
+                                                        │       line 2: Section missing.
+
+
+
+
+
+
+
+
+
+
+  ✗ failed at inner/verify · $0.25
+    gate inner/verify failed and no installed package gives guidance to this step, so no agent
+    can repair it
+    record  .factory/runs/20261218-120000-xxxx/003-inner-verify
+
+  ↑↓ step · enter details · r continue · esc back · ? help · q quit

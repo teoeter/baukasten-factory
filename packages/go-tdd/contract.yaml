@@ -37,7 +37,7 @@ components:
 
   go-test:
     type: validator
-    description: The code in app/ passes go vet and go test.
+    description: The code in app/ is formatted, uses the standard library only, and passes go vet and go test.
     artifacts: ["app/**/*.go", "app/go.mod"]
     run:
       exec: [go, run, ./checks/go-test]
@@ -49,6 +49,15 @@ components:
     artifacts: ["specs/use-cases/*.md", "app/**/*_test.go"]
     run:
       exec: [go, run, ./checks/use-case-tests]
+
+  # The instructions say never to delete, skip or weaken a test. This check
+  # holds the agent to it: an instruction alone is not enforced.
+  test-integrity:
+    type: validator
+    description: No test is skipped, kept out of the build or empty, and no test of the last commit is gone.
+    artifacts: ["app/**/*_test.go"]
+    run:
+      exec: [go, run, ./checks/test-integrity]
 
 # Which steps this package extends, and with which components.
 extends:
@@ -68,16 +77,16 @@ extends:
   # them again, so the agent's word is not what counts.
   - loop: inner
     step: verify
-    with: [go-tdd-verify, go-test, use-case-tests]
+    with: [go-tdd-verify, go-test, use-case-tests, test-integrity]
 
   # The gate after the inner loop. A failure here sends the whole loop back
   # to work with the findings.
   - loop: outer
     step: build
-    with: [go-test, use-case-tests]
+    with: [go-test, use-case-tests, test-integrity]
 
   # A review can change code. Its gate runs the tests again, so a repair
   # made there cannot break what the build gate accepted.
   - loop: outer
     step: review
-    with: [go-test, use-case-tests]
+    with: [go-test, use-case-tests, test-integrity]

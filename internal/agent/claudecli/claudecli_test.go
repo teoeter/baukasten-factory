@@ -239,3 +239,19 @@ func TestAStreamWithoutAResultIsAnError(t *testing.T) {
 		t.Errorf("err = %v, want one that says the output is not a result", err)
 	}
 }
+
+func TestRunNamesTheModelsTheSessionUsed(t *testing.T) {
+	reported := `{"type":"result","subtype":"success","is_error":false,"result":"Done.","session_id":"s-1","modelUsage":{"claude-sonnet-5-5":{"costUSD":0.2},"claude-haiku-5-5":{"costUSD":0.01}}}`
+	silent := `{"type":"result","subtype":"success","is_error":false,"result":"Done.","session_id":"s-1"}`
+	asked := task()
+	asked.Model = "sonnet"
+
+	a, _ := stub(reported, nil)
+	if got, err := a.Run(context.Background(), asked); err != nil || got.Model != "claude-haiku-5-5, claude-sonnet-5-5" {
+		t.Errorf("model = %q, err = %v; want the models the CLI reports, sorted", got.Model, err)
+	}
+	a, _ = stub(silent, nil)
+	if got, err := a.Run(context.Background(), asked); err != nil || got.Model != "sonnet" {
+		t.Errorf("model = %q, err = %v; want the model that was asked for when the CLI names none", got.Model, err)
+	}
+}

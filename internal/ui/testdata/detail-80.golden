@@ -1,0 +1,12 @@
+  inner/verify
+  agent · 4 turns · $0.25 · 10s
+
+  ✗ gate failed · attempt 1 of 3
+
+  ✗ demo/go-test   validator
+
+    specs/a.md
+    ● format
+      line 3: not good
+
+  ✓ demo/use-case-tests   validator

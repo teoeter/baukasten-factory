@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" viewBox="0 0 1072 1228" width="1072" height="1228" role="img" aria-labelledby="wb-title wb-desc">
+  <title id="wb-title">The workbench: how a person gives the intent of a new run</title>
+  <desc id="wb-desc">Two screens of the workbench. The first asks how to say what the factory should build, with five ways: write or paste an intent from a template, paste a Jira ticket that Claude sorts into the sections, a wizard with one section at a time, an interview in which Claude asks one question at a time, and just a sentence. Below the menu it says what the chosen way does and costs, and what an intent is: five sections, Problem, Proposed outcome, Affected users and systems, Constraints and Open questions. The second screen is the review of an intent called Cancel an order. The rules pass the title and author and four sections, and fail Constraints, which says only TBD. Below is the text of the intent. The footer names the keys: edit, review by Claude, save, go on to start, back, help and quit.</desc>
+  <defs>
+    <filter id="shadow" x="-3%" y="-6%" width="106%" height="116%"><feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#010409" flood-opacity="0.25"/></filter>
+    <style>
+      text { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", "DejaVu Sans Mono", monospace; font-size: 14px; white-space: pre; }
+      .bar { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 12.5px; fill: #8b949e; }
+    </style>
+  </defs>
+  <g transform="translate(12 12)">
+  <rect width="1048" height="508" rx="10" fill="#0d1117" stroke="#30363d" filter="url(#shadow)"/>
+  <path d="M0 34h1048" stroke="#21262d"/>
+  <circle cx="20" cy="17.0" r="5.5" fill="#f85149" fill-opacity=".85"/>
+  <circle cx="38" cy="17.0" r="5.5" fill="#d29922" fill-opacity=".85"/>
+  <circle cx="56" cy="17.0" r="5.5" fill="#3fb950" fill-opacity=".85"/>
+  <text x="524" y="21.5" text-anchor="middle" class="bar">factory — New run: how to give the intent</text>
+  <text x="36.8" y="62" textLength="58.8" fill="#f0f6fc" font-weight="700">factory</text>
+  <text x="104.0" y="62" textLength="184.8" fill="#c9d1d9">› go-factory › New run</text>
+  <text x="734.0" y="62" textLength="277.2" fill="#8b949e">~/baukasten-factory/examples/shop</text>
+  <text x="36.8" y="102" textLength="445.2" fill="#f0f6fc" font-weight="700">How do you want to say what the factory should build?</text>
+  <text x="36.8" y="142" textLength="8.4" fill="#56d4dd">❯</text>
+  <text x="53.6" y="142" textLength="8.4" fill="#8b949e">1</text>
+  <text x="78.8" y="142" textLength="117.6" fill="#f0f6fc" font-weight="700">Write or paste</text>
+  <text x="230.0" y="142" textLength="520.8" fill="#8b949e">the template of an intent, with a line of guidance per section</text>
+  <text x="53.6" y="162" textLength="8.4" fill="#8b949e">2</text>
+  <text x="78.8" y="162" textLength="109.2" fill="#c9d1d9">From a ticket</text>
+  <text x="230.0" y="162" textLength="512.4" fill="#8b949e">paste a Jira ticket · Claude sorts it and shows what it lacks</text>
+  <text x="53.6" y="182" textLength="8.4" fill="#8b949e">3</text>
+  <text x="78.8" y="182" textLength="50.4" fill="#c9d1d9">Wizard</text>
+  <text x="230.0" y="182" textLength="487.2" fill="#8b949e">one section at a time, each with a question and an example</text>
+  <text x="53.6" y="202" textLength="8.4" fill="#8b949e">4</text>
+  <text x="78.8" y="202" textLength="67.2" fill="#c9d1d9">Grill me</text>
+  <text x="230.0" y="202" textLength="504.0" fill="#8b949e">Claude asks one question at a time until the intent is clear</text>
+  <text x="53.6" y="222" textLength="8.4" fill="#8b949e">5</text>
+  <text x="78.8" y="222" textLength="126.0" fill="#c9d1d9">Just a sentence</text>
+  <text x="230.0" y="222" textLength="445.2" fill="#8b949e">a short request without an intent, for a small change</text>
+  <text x="36.8" y="262" textLength="764.4" fill="#c9d1d9">You get the five headings with a line of guidance under each. Write below them, or paste an</text>
+  <text x="36.8" y="282" textLength="747.6" fill="#c9d1d9">intent you have: it takes the place of the template. ctrl+o opens your editor. This costs</text>
+  <text x="36.8" y="302" textLength="67.2" fill="#c9d1d9">nothing.</text>
+  <text x="36.8" y="342" textLength="142.8" fill="#f0f6fc" font-weight="700">What an intent is</text>
+  <text x="36.8" y="362" textLength="764.4" fill="#8b949e">An intent says what should change and why, before anyone decides how. It has five sections:</text>
+  <text x="36.8" y="382" textLength="798.0" fill="#8b949e">Problem, Proposed outcome, Affected users and systems, Constraints, Open questions. You own it:</text>
+  <text x="36.8" y="402" textLength="806.4" fill="#8b949e">it is saved below intents/, no agent may change it, and the first step of the factory writes the</text>
+  <text x="36.8" y="422" textLength="184.8" fill="#8b949e">specification from it.</text>
+  <text x="36.8" y="482" textLength="428.4" fill="#8b949e">↑↓ move · enter choose · esc back · ? help · q quit</text>
+  </g>
+  <g transform="translate(12 548)">
+  <rect width="1048" height="668" rx="10" fill="#0d1117" stroke="#30363d" filter="url(#shadow)"/>
+  <path d="M0 34h1048" stroke="#21262d"/>
+  <circle cx="20" cy="17.0" r="5.5" fill="#f85149" fill-opacity=".85"/>
+  <circle cx="38" cy="17.0" r="5.5" fill="#d29922" fill-opacity=".85"/>
+  <circle cx="56" cy="17.0" r="5.5" fill="#3fb950" fill-opacity=".85"/>
+  <text x="524" y="21.5" text-anchor="middle" class="bar">factory — Review: what the rules say about the intent</text>
+  <text x="36.8" y="62" textLength="58.8" fill="#f0f6fc" font-weight="700">factory</text>
+  <text x="104.0" y="62" textLength="260.4" fill="#c9d1d9">› go-factory › New run › Review</text>
+  <text x="734.0" y="62" textLength="277.2" fill="#8b949e">~/baukasten-factory/examples/shop</text>
+  <text x="36.8" y="102" textLength="126.0" fill="#f0f6fc" font-weight="700">Cancel an order</text>
+  <text x="935.6" y="102" textLength="75.6" fill="#8b949e">not saved</text>
+  <text x="36.8" y="142" textLength="8.4" fill="#3fb950">✓</text>
+  <text x="53.6" y="142" textLength="134.4" fill="#c9d1d9">Title and author</text>
+  <text x="36.8" y="162" textLength="8.4" fill="#3fb950">✓</text>
+  <text x="53.6" y="162" textLength="58.8" fill="#c9d1d9">Problem</text>
+  <text x="36.8" y="182" textLength="8.4" fill="#3fb950">✓</text>
+  <text x="53.6" y="182" textLength="134.4" fill="#c9d1d9">Proposed outcome</text>
+  <text x="36.8" y="202" textLength="8.4" fill="#3fb950">✓</text>
+  <text x="53.6" y="202" textLength="218.4" fill="#c9d1d9">Affected users and systems</text>
+  <text x="36.8" y="222" textLength="8.4" fill="#f85149">✗</text>
+  <text x="53.6" y="222" textLength="92.4" fill="#f0f6fc" font-weight="700">Constraints</text>
+  <text x="70.4" y="242" textLength="714.0" fill="#c9d1d9">"TBD" says nothing. What must hold: rules, deadlines, and what must not change. Write</text>
+  <text x="70.4" y="262" textLength="218.4" fill="#c9d1d9">"None." if there are none.</text>
+  <text x="36.8" y="282" textLength="8.4" fill="#3fb950">✓</text>
+  <text x="53.6" y="282" textLength="117.6" fill="#c9d1d9">Open questions</text>
+  <text x="36.8" y="322" textLength="218.4" fill="#f85149">✗ the rules have 1 finding</text>
+  <text x="263.6" y="322" textLength="235.2" fill="#8b949e">· e to write what is missing</text>
+  <text x="36.8" y="362" textLength="109.2" fill="#8b949e">── the intent</text>
+  <text x="36.8" y="382" textLength="210.0" fill="#c9d1d9"># Intent: Cancel an order</text>
+  <text x="36.8" y="402" textLength="226.8" fill="#c9d1d9">Author: ana. Status: draft.</text>
+  <text x="36.8" y="442" textLength="84.0" fill="#c9d1d9">## Problem</text>
+  <text x="36.8" y="462" textLength="772.8" fill="#c9d1d9">Customers cannot cancel an order themselves. They call the service desk, which cancels it by</text>
+  <text x="36.8" y="482" textLength="260.4" fill="#c9d1d9">hand: about forty calls a week.</text>
+  <text x="36.8" y="522" textLength="159.6" fill="#c9d1d9">## Proposed outcome</text>
+  <text x="36.8" y="542" textLength="789.6" fill="#c9d1d9">A customer cancels an order in the shop and sees at once that it is cancelled. The calls about</text>
+  <text x="36.8" y="562" textLength="134.4" fill="#c9d1d9">cancelling stop.</text>
+  <text x="36.8" y="602" textLength="159.6" fill="#8b949e">lines 1 to 25 of 33</text>
+  <text x="36.8" y="642" textLength="739.2" fill="#8b949e">e edit · r review by Claude · s save · enter go on to start · esc back · ? help · q quit</text>
+  </g>
+</svg>

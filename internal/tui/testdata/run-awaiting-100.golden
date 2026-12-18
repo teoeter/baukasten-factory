@@ -1,0 +1,30 @@
+  factory › demo › 20261218-110000-xxxx                                                      ~/001
+
+  Customers can cancel an order.
+
+  ✓ specify        no checks                            │   outer/review
+  ✓ build          no checks                            │   waits for approval
+  │ ✓ implement    nothing installed                    │ 
+  │ ✓ verify       1 check ✓                            │   ⏸ gate waits for approval
+❯ ⏸ review         waits for approval                   │ 
+                                                        │   ⏸ demo/sign   approval · waits for a…
+                                                        │ 
+                                                        │       waiting for a person to approve 2
+                                                        │       file(s)
+                                                        │ 
+                                                        │   ✓ demo/wording   judge · 0.90, needs…
+                                                        │ 
+                                                        │   files that the approval covers
+                                                        │     specs/a.md
+                                                        │     specs/b.md
+
+
+
+
+
+
+
+  ⏸ waits for approval at outer/review · $0.25 so far
+    demo/sign · waiting for a person to approve 2 file(s)
+
+  ↑↓ step · enter details · a approve · x reject · o files · esc back · ? help · q quit

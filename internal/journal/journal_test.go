@@ -123,3 +123,21 @@ func TestWriteFileStaysInsideTheRun(t *testing.T) {
 		t.Error("a path outside the run was accepted")
 	}
 }
+
+func TestAllReadsEveryRunOldestFirst(t *testing.T) {
+	ws := t.TempDir()
+	if runs, err := All(ws); err != nil || len(runs) != 0 {
+		t.Fatalf("a workspace without runs: %d run(s), err %v", len(runs), err)
+	}
+	for _, hour := range []int{9, 7, 8} {
+		if _, err := Create(ws, "request", nil, at(hour)); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	runs, err := All(ws)
+
+	if err != nil || len(runs) != 3 || !runs[0].StartedAt.Equal(at(7)) || !runs[2].StartedAt.Equal(at(9)) {
+		t.Errorf("runs = %v, err = %v; want three, oldest first", runs, err)
+	}
+}

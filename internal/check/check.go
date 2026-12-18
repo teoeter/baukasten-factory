@@ -57,7 +57,9 @@ type Outcome struct {
 	Pending  bool
 	Score    *float64
 	Findings []Finding
-	Err      error
+	// Model names the model that judged. Only a judge sets it.
+	Model string
+	Err   error
 }
 
 // Runner runs one kind of check.

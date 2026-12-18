@@ -2,24 +2,25 @@
 package cli
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"io"
-	"path/filepath"
-	"slices"
+	"os"
 	"time"
 
 	"github.com/spf13/cobra"
 
 	"github.com/teoeter/baukasten-factory/internal/agent"
-	"github.com/teoeter/baukasten-factory/internal/apm"
-	"github.com/teoeter/baukasten-factory/internal/assembly"
 	"github.com/teoeter/baukasten-factory/internal/check"
-	"github.com/teoeter/baukasten-factory/internal/check/claudecli"
 	"github.com/teoeter/baukasten-factory/internal/factory"
 	"github.com/teoeter/baukasten-factory/internal/gate"
+	"github.com/teoeter/baukasten-factory/internal/intent"
+	"github.com/teoeter/baukasten-factory/internal/ops"
 	"github.com/teoeter/baukasten-factory/internal/report"
 	"github.com/teoeter/baukasten-factory/internal/step"
+	"github.com/teoeter/baukasten-factory/internal/tui"
+	"github.com/teoeter/baukasten-factory/internal/ui"
 )
 
 // Exit codes.
@@ -42,6 +43,8 @@ type App struct {
 	Stderr io.Writer
 	Judge  check.Judge
 	Agent  agent.Agent
+	// Analyst overrides the backend that helps to write an intent.
+	Analyst intent.Analyst
 }
 
 type options struct {
@@ -52,23 +55,26 @@ type options struct {
 	runnerFile   string
 }
 
-// session is a validated workspace: its factory, from the workspace or from
-// the package that ships it, and its installed contracts.
-type session struct {
-	workspace string
-	factory   *factory.Factory
-	packages  []apm.Package
-	assembly  *assembly.Assembly
-}
-
 // Run executes the command line and returns the process exit code.
 func (a App) Run(args []string) int {
 	opts := &options{}
 	root := &cobra.Command{
-		Use:           "factory",
-		Short:         "Resolve what each step of a software factory loads and run its gates, from Federated Gate Contracts",
+		Use:   "factory",
+		Short: "Resolve what each step of a software factory loads and run its gates, from Federated Gate Contracts",
+		Long: "Resolve what each step of a software factory loads and run its gates, from Federated Gate Contracts.\n\n" +
+			"Without a command, a person at a terminal gets the workbench: the factory as a full-screen program\n" +
+			"with a menu (see `factory ui`). A pipe and a CI job get this help. Every command works without a\n" +
+			"terminal, prints JSON with --json, and says how it ended with its exit code.",
 		SilenceUsage:  true,
 		SilenceErrors: true,
+		Args:          cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			_, stdout := terminal(a.Stdout)
+			if interactive(isTerminalFile(os.Stdin), stdout, opts.json, os.Getenv) {
+				return a.workbench(opts)
+			}
+			return cmd.Help()
+		},
 	}
 	root.SetOut(a.Stdout)
 	root.SetErr(a.Stderr)
@@ -83,7 +89,7 @@ func (a App) Run(args []string) int {
 	flags.StringVar(&opts.runnerFile, "runner", "", "runner settings for produce, relative to the workspace (default: runner.yaml of the workspace, else of the package that ships the factory; the file is optional)")
 
 	root.AddCommand(a.validateCmd(opts), a.planCmd(opts), a.stepCmd(opts), a.gateCmd(opts), a.runCmd(opts))
-	root.AddCommand(a.produceCmd(opts), a.approveCmd(opts), a.statusCmd(opts))
+	root.AddCommand(a.produceCmd(opts), a.approveCmd(opts), a.statusCmd(opts), a.statsCmd(opts), a.intentCmd(opts), a.uiCmd(opts))
 
 	err := root.Execute()
 	switch {
@@ -99,34 +105,66 @@ func (a App) Run(args []string) int {
 	}
 }
 
-func load(opts *options) (*session, error) {
-	workspace, err := filepath.Abs(opts.workspace)
-	if err != nil {
-		return nil, err
-	}
-	a, err := assembly.Load(workspace, opts.factoryFile)
-	if err != nil {
-		return nil, err
-	}
-	return &session{workspace: workspace, factory: a.Factory, packages: a.Packages, assembly: a}, nil
+// load opens the workspace that the flags name.
+func load(opts *options) (*ops.Session, error) {
+	return ops.Open(opts.workspace, opts.factoryFile)
 }
 
 // warn prints what the installed contracts ask for that this factory will
 // not do. None of it is an error.
-func (a App) warn(s *session) {
-	warnings := append(slices.Clone(s.assembly.Notes), gate.UnknownAddresses(s.factory, s.packages)...)
-	warnings = append(warnings, step.Warnings(s.factory, s.packages)...)
-	for _, warning := range warnings {
+func (a App) warn(s *ops.Session) {
+	for _, warning := range s.Warnings() {
 		fmt.Fprintln(a.Stderr, "warning:", warning)
 	}
 }
 
-func (a App) runners(opts *options) gate.Runners {
-	judge := a.Judge
-	if judge == nil {
-		judge = claudecli.Judge{Timeout: opts.judgeTimeout}
+// engine is the backends of this command: the ones of the App, or the
+// Claude CLI.
+func (a App) engine(opts *options) ops.Engine {
+	return ops.Engine{Judge: a.Judge, Agent: a.Agent, Analyst: a.Analyst, JudgeTimeout: opts.judgeTimeout}
+}
+
+func (a App) runners(opts *options) gate.Runners { return a.engine(opts).Runners() }
+
+func (a App) uiCmd(opts *options) *cobra.Command {
+	return &cobra.Command{
+		Use:   "ui",
+		Short: "Open the workbench: the factory as a full-screen program with a menu, for a person at a terminal",
+		Long: "Open the workbench: the factory as a full-screen program for a person at a terminal. From its menu\n" +
+			"you start a run and watch it, approve or reject at a gate, read the findings, look at earlier runs,\n" +
+			"and see what each package adds to each step.\n\n" +
+			"The workbench does nothing that the commands cannot do: press c on a screen to see the command a\n" +
+			"pipeline would use. It needs a terminal. `factory` without a command opens it too.",
+		Args: cobra.NoArgs,
+		RunE: func(*cobra.Command, []string) error {
+			return a.workbench(opts)
+		},
 	}
-	return gate.Runners{Validator: check.ValidatorRunner{}, Judge: check.JudgeRunner{Judge: judge}, Approval: check.ApprovalRunner{}}
+}
+
+// workbench shows the factory as a full-screen program until the person
+// leaves it.
+func (a App) workbench(opts *options) error {
+	tty, isTerminal := terminal(a.Stdout)
+	switch {
+	case opts.json:
+		return errors.New("the workbench is for a person and prints no JSON: use the commands, such as `factory status --json`")
+	case !isTerminal || !isTerminalFile(os.Stdin):
+		return errors.New("the workbench needs a terminal: in a pipeline use the commands, such as `factory produce` and `factory approve`")
+	}
+	farewell, err := tui.Run(tui.Options{
+		Workspace:   opts.workspace,
+		FactoryFile: opts.factoryFile,
+		RunnerFile:  opts.runnerFile,
+		Engine:      a.engine(opts),
+		By:          cmp.Or(os.Getenv("USER"), "unknown"),
+		Styles:      ui.Colours(),
+		Tick:        100 * time.Millisecond,
+	}, os.Stdin, tty)
+	if farewell != "" {
+		fmt.Fprintln(a.Stdout, farewell)
+	}
+	return err
 }
 
 func (a App) validateCmd(opts *options) *cobra.Command {
@@ -140,7 +178,7 @@ func (a App) validateCmd(opts *options) *cobra.Command {
 				return err
 			}
 			a.warn(s)
-			fmt.Fprintf(a.Stdout, "factory %s (%s) and %d contract(s) are valid\n", s.factory.Name, s.assembly.Origin(), len(s.packages))
+			fmt.Fprintf(a.Stdout, "factory %s (%s) and %d contract(s) are valid\n", s.Factory.Name, s.Assembly.Origin(), len(s.Packages))
 			return nil
 		},
 	}
@@ -157,18 +195,17 @@ func (a App) planCmd(opts *options) *cobra.Command {
 				return err
 			}
 			a.warn(s)
+			plan, err := s.Plan()
+			if err != nil {
+				return err
+			}
 			views := []any{}
-			for _, addr := range s.factory.Walk() {
-				brief, err := step.Resolve(s.factory, s.workspace, s.packages, addr)
-				if err != nil {
-					return err
-				}
-				plan := gate.Resolve(addr, s.packages)
+			for _, p := range plan {
 				if opts.json {
-					views = append(views, report.PlanView(brief, plan))
+					views = append(views, report.PlanView(p.Brief, p.Gate))
 					continue
 				}
-				report.Plan(a.Stdout, brief, plan)
+				report.Plan(a.Stdout, p.Brief, p.Gate)
 			}
 			if opts.json {
 				return report.JSON(a.Stdout, views)
@@ -189,10 +226,10 @@ func (a App) stepCmd(opts *options) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			if !s.factory.Has(addr) {
+			if !s.Factory.Has(addr) {
 				return fmt.Errorf("this factory has no step %s", addr)
 			}
-			brief, err := step.Resolve(s.factory, s.workspace, s.packages, addr)
+			brief, err := step.Resolve(s.Factory, s.Workspace, s.Packages, addr)
 			if err != nil {
 				return err
 			}
@@ -221,10 +258,10 @@ func (a App) gateCmd(opts *options) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			if !s.factory.Has(addr) {
+			if !s.Factory.Has(addr) {
 				return fmt.Errorf("this factory has no gate %s", addr)
 			}
-			result := gate.Run(cmd.Context(), s.workspace, gate.Resolve(addr, s.packages), a.runners(opts))
+			result := gate.Run(cmd.Context(), s.Workspace, gate.Resolve(addr, s.Packages), a.runners(opts))
 			if opts.json {
 				if err := report.JSON(a.Stdout, result); err != nil {
 					return err
@@ -255,8 +292,8 @@ func (a App) runCmd(opts *options) *cobra.Command {
 			runners := a.runners(opts)
 			results := []gate.Result{}
 			var stopped error
-			for _, addr := range s.factory.Walk() {
-				result := gate.Run(cmd.Context(), s.workspace, gate.Resolve(addr, s.packages), runners)
+			for _, addr := range s.Factory.Walk() {
+				result := gate.Run(cmd.Context(), s.Workspace, gate.Resolve(addr, s.Packages), runners)
 				results = append(results, result)
 				if !opts.json {
 					report.Text(a.Stdout, result)

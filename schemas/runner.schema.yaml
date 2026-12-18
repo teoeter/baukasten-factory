@@ -7,6 +7,7 @@
 #
 # Checked by the host because a schema cannot express it:
 #   1. Every key under steps names a step of the factory, as <loop>/<step>.
+#   2. Every path under protect stays inside the workspace.
 #
 # The host reads runner.yaml from the workspace. When the workspace has none
 # and the factory comes from a package, it reads the runner.yaml of that
@@ -94,3 +95,19 @@ $defs:
         type: integer
         minimum: 1
         default: 30
+      protect:
+        description: >-
+          Workspace paths that the agent of the step must not change, beside
+          the paths of the factory itself, which no agent may change. A
+          trailing slash marks a directory, which is protected with
+          everything below it. The agent gets no tool to edit these paths,
+          and the host compares them before and after the session: a
+          difference fails the run. Use it for what an instruction says not
+          to touch, for example the specifications in the steps that write
+          code. A list on a step replaces the default list as a whole.
+        type: array
+        minItems: 1
+        uniqueItems: true
+        items:
+          type: string
+          minLength: 1

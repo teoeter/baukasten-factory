@@ -364,3 +364,66 @@ func TestFactoryFlagAcceptsAnAbsolutePath(t *testing.T) {
 		t.Errorf("code=%d stderr=%q, want the factory read from its absolute path", code, stderr)
 	}
 }
+
+func TestTheWorkbenchNeedsATerminal(t *testing.T) {
+	code, stdout, stderr := run(workspace(t, passing), nil, "ui")
+
+	if code != 2 || stdout != "" || !strings.Contains(stderr, "needs a terminal") || !strings.Contains(stderr, "factory produce") {
+		t.Errorf("code=%d stdout=%q stderr=%q; want exit 2 and a pointer to the commands for a pipeline", code, stdout, stderr)
+	}
+}
+
+func TestWithoutACommandAndWithoutATerminalTheHelpIsPrinted(t *testing.T) {
+	code, stdout, stderr := run(workspace(t, passing), nil)
+
+	if code != 0 || stderr != "" || !strings.Contains(stdout, "Usage:") || !strings.Contains(stdout, "produce") {
+		t.Errorf("code=%d stdout=%q stderr=%q; want the help and exit 0", code, stdout, stderr)
+	}
+	if !strings.Contains(stdout, "\n  ui ") {
+		t.Errorf("the help does not list the ui command:\n%s", stdout)
+	}
+}
+
+func TestAnUnknownCommandIsStillAnError(t *testing.T) {
+	code, _, stderr := run(workspace(t, passing), nil, "prodcue")
+
+	if code != 2 || !strings.Contains(stderr, `unknown command "prodcue"`) {
+		t.Errorf("code=%d stderr=%q; want exit 2 that names the command", code, stderr)
+	}
+}
+
+func TestTheWorkbenchOpensOnlyForAPersonAtATerminal(t *testing.T) {
+	env := func(pairs ...string) func(string) string {
+		return func(name string) string {
+			for i := 0; i+1 < len(pairs); i += 2 {
+				if pairs[i] == name {
+					return pairs[i+1]
+				}
+			}
+			return ""
+		}
+	}
+	person := env("TERM", "xterm-256color", "LANG", "en_US.UTF-8")
+
+	cases := []struct {
+		name          string
+		stdin, stdout bool
+		json          bool
+		getenv        func(string) string
+		want          bool
+	}{
+		{"a person at a terminal", true, true, false, person, true},
+		{"output into a pipe", true, false, false, person, false},
+		{"input from a pipe", false, true, false, person, false},
+		{"--json", true, true, true, person, false},
+		{"a CI job", true, true, false, env("TERM", "xterm", "LANG", "en_US.UTF-8", "CI", "true"), false},
+		{"a dumb terminal", true, true, false, env("TERM", "dumb", "LANG", "en_US.UTF-8"), false},
+		{"no TERM", true, true, false, env("LANG", "en_US.UTF-8"), false},
+		{"a locale without UTF-8", true, true, false, env("TERM", "xterm", "LANG", "C"), false},
+	}
+	for _, c := range cases {
+		if got := interactive(c.stdin, c.stdout, c.json, c.getenv); got != c.want {
+			t.Errorf("%s: interactive=%v, want %v", c.name, got, c.want)
+		}
+	}
+}

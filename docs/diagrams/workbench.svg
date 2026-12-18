@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" viewBox="0 0 1072 968" width="1072" height="968" role="img" aria-labelledby="wb-title wb-desc">
+  <title id="wb-title">The workbench: the factory as a full-screen program in a terminal</title>
+  <desc id="wb-desc">Two screens of the workbench. The home screen says that the factory is valid, with four packages and a budget of ten dollars per run. Its menu has four entries: review and approve a run that waits at outer/release, new run, runs, and factory. The run screen shows the steps of a run as a tree: specify, plan, build with implement, verify and refine, and review passed; release waits for approval; observe is to do. Beside the tree is the detail of the selected step: the gate waits for the approval sign-off/release-sign-off, and the files that the approval covers are listed. The footer names the keys: approve, reject, files, details, back, help and quit.</desc>
+  <defs>
+    <filter id="shadow" x="-3%" y="-6%" width="106%" height="116%"><feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#010409" flood-opacity="0.25"/></filter>
+    <style>
+      text { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", "DejaVu Sans Mono", monospace; font-size: 14px; white-space: pre; }
+      .bar { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 12.5px; fill: #8b949e; }
+    </style>
+  </defs>
+  <g transform="translate(12 12)">
+  <rect width="1048" height="308" rx="10" fill="#0d1117" stroke="#30363d" filter="url(#shadow)"/>
+  <path d="M0 34h1048" stroke="#21262d"/>
+  <circle cx="20" cy="17.0" r="5.5" fill="#f85149" fill-opacity=".85"/>
+  <circle cx="38" cy="17.0" r="5.5" fill="#d29922" fill-opacity=".85"/>
+  <circle cx="56" cy="17.0" r="5.5" fill="#3fb950" fill-opacity=".85"/>
+  <text x="524" y="21.5" text-anchor="middle" class="bar">factory: the menu</text>
+  <text x="36.8" y="62" textLength="58.8" fill="#f0f6fc" font-weight="700">factory</text>
+  <text x="104.0" y="62" textLength="100.8" fill="#c9d1d9">› go-factory</text>
+  <text x="734.0" y="62" textLength="277.2" fill="#8b949e">~/baukasten-factory/examples/shop</text>
+  <text x="36.8" y="102" textLength="8.4" fill="#3fb950">✓</text>
+  <text x="53.6" y="102" textLength="352.8" fill="#c9d1d9">valid · 4 packages · budget $10.00 per run</text>
+  <text x="431.6" y="102" textLength="151.2" fill="#8b949e">package go-factory</text>
+  <text x="36.8" y="142" textLength="8.4" fill="#56d4dd">❯</text>
+  <text x="53.6" y="142" textLength="151.2" fill="#f0f6fc" font-weight="700">Review and approve</text>
+  <text x="230.0" y="142" textLength="436.8" fill="#8b949e">20261217-072918-3b35 waits at outer/release · 1d ago</text>
+  <text x="53.6" y="162" textLength="58.8" fill="#c9d1d9">New run</text>
+  <text x="230.0" y="162" textLength="344.4" fill="#8b949e">send a change request through the factory</text>
+  <text x="53.6" y="182" textLength="33.6" fill="#c9d1d9">Runs</text>
+  <text x="230.0" y="182" textLength="319.2" fill="#8b949e">2 runs · the newest waits for approval</text>
+  <text x="53.6" y="202" textLength="58.8" fill="#c9d1d9">Factory</text>
+  <text x="230.0" y="202" textLength="336.0" fill="#8b949e">9 steps · what each package adds to them</text>
+  <text x="36.8" y="282" textLength="411.6" fill="#8b949e">↑↓ move · enter open · r reload · ? help · q quit</text>
+  </g>
+  <g transform="translate(12 348)">
+  <rect width="1048" height="608" rx="10" fill="#0d1117" stroke="#30363d" filter="url(#shadow)"/>
+  <path d="M0 34h1048" stroke="#21262d"/>
+  <circle cx="20" cy="17.0" r="5.5" fill="#f85149" fill-opacity=".85"/>
+  <circle cx="38" cy="17.0" r="5.5" fill="#d29922" fill-opacity=".85"/>
+  <circle cx="56" cy="17.0" r="5.5" fill="#3fb950" fill-opacity=".85"/>
+  <text x="524" y="21.5" text-anchor="middle" class="bar">factory: a run that waits for approval</text>
+  <text x="36.8" y="62" textLength="58.8" fill="#f0f6fc" font-weight="700">factory</text>
+  <text x="104.0" y="62" textLength="294.0" fill="#c9d1d9">› go-factory › 20261217-072918-3b35</text>
+  <text x="734.0" y="62" textLength="277.2" fill="#8b949e">~/baukasten-factory/examples/shop</text>
+  <text x="36.8" y="102" textLength="764.4" fill="#8b949e">Build a web application for a to-do list. It is an HTTP server with a main program. A user…</text>
+  <text x="36.8" y="142" textLength="8.4" fill="#3fb950">✓</text>
+  <text x="53.6" y="142" textLength="58.8" fill="#c9d1d9">specify</text>
+  <text x="179.6" y="142" textLength="84.0" fill="#8b949e">2 checks ✓</text>
+  <text x="389.6" y="142" textLength="42.0" fill="#8b949e">$0.05</text>
+  <text x="482.0" y="142" textLength="25.2" fill="#8b949e">12s</text>
+  <text x="532.4" y="142" textLength="8.4" fill="#8b949e">│</text>
+  <text x="566.0" y="142" textLength="109.2" fill="#f0f6fc" font-weight="700">outer/release</text>
+  <text x="36.8" y="162" textLength="8.4" fill="#3fb950">✓</text>
+  <text x="53.6" y="162" textLength="33.6" fill="#c9d1d9">plan</text>
+  <text x="179.6" y="162" textLength="75.6" fill="#8b949e">1 check ✓</text>
+  <text x="389.6" y="162" textLength="42.0" fill="#8b949e">$0.04</text>
+  <text x="490.4" y="162" textLength="16.8" fill="#8b949e">7s</text>
+  <text x="532.4" y="162" textLength="8.4" fill="#8b949e">│</text>
+  <text x="566.0" y="162" textLength="151.2" fill="#8b949e">waits for approval</text>
+  <text x="36.8" y="182" textLength="8.4" fill="#3fb950">✓</text>
+  <text x="53.6" y="182" textLength="42.0" fill="#c9d1d9">build</text>
+  <text x="179.6" y="182" textLength="84.0" fill="#8b949e">2 checks ✓</text>
+  <text x="532.4" y="182" textLength="8.4" fill="#8b949e">│</text>
+  <text x="36.8" y="202" textLength="8.4" fill="#8b949e">│</text>
+  <text x="53.6" y="202" textLength="8.4" fill="#3fb950">✓</text>
+  <text x="70.4" y="202" textLength="75.6" fill="#c9d1d9">implement</text>
+  <text x="179.6" y="202" textLength="75.6" fill="#8b949e">no checks</text>
+  <text x="389.6" y="202" textLength="42.0" fill="#8b949e">$0.06</text>
+  <text x="482.0" y="202" textLength="25.2" fill="#8b949e">15s</text>
+  <text x="532.4" y="202" textLength="8.4" fill="#8b949e">│</text>
+  <text x="566.0" y="202" textLength="210.0" fill="#d29922" font-weight="700">⏸︎ gate waits for approval</text>
+  <text x="36.8" y="222" textLength="8.4" fill="#8b949e">│</text>
+  <text x="53.6" y="222" textLength="8.4" fill="#3fb950">✓</text>
+  <text x="70.4" y="222" textLength="50.4" fill="#c9d1d9">verify</text>
+  <text x="179.6" y="222" textLength="84.0" fill="#8b949e">4 checks ✓</text>
+  <text x="389.6" y="222" textLength="42.0" fill="#8b949e">$0.05</text>
+  <text x="490.4" y="222" textLength="16.8" fill="#8b949e">9s</text>
+  <text x="532.4" y="222" textLength="8.4" fill="#8b949e">│</text>
+  <text x="36.8" y="242" textLength="84.0" fill="#8b949e">│ ✓ refine</text>
+  <text x="179.6" y="242" textLength="142.8" fill="#8b949e">nothing installed</text>
+  <text x="532.4" y="242" textLength="8.4" fill="#8b949e">│</text>
+  <text x="566.0" y="242" textLength="8.4" fill="#d29922">⏸︎</text>
+  <text x="582.8" y="242" textLength="210.0" fill="#f0f6fc" font-weight="700">sign-off/release-sign-off</text>
+  <text x="818.0" y="242" textLength="193.2" fill="#8b949e">approval · waits for a…</text>
+  <text x="36.8" y="262" textLength="8.4" fill="#3fb950">✓</text>
+  <text x="53.6" y="262" textLength="50.4" fill="#c9d1d9">review</text>
+  <text x="179.6" y="262" textLength="84.0" fill="#8b949e">5 checks ✓</text>
+  <text x="389.6" y="262" textLength="42.0" fill="#8b949e">$0.07</text>
+  <text x="456.8" y="262" textLength="50.4" fill="#8b949e">1m 50s</text>
+  <text x="532.4" y="262" textLength="8.4" fill="#8b949e">│</text>
+  <text x="20.0" y="282" textLength="8.4" fill="#56d4dd" font-weight="700">❯</text>
+  <text x="36.8" y="282" textLength="8.4" fill="#d29922">⏸︎</text>
+  <text x="53.6" y="282" textLength="58.8" fill="#f0f6fc" font-weight="700">release</text>
+  <text x="179.6" y="282" textLength="151.2" fill="#d29922">waits for approval</text>
+  <text x="532.4" y="282" textLength="8.4" fill="#8b949e">│</text>
+  <text x="599.6" y="282" textLength="352.8" fill="#c9d1d9">waiting for a person to approve 14 file(s)</text>
+  <text x="36.8" y="302" textLength="75.6" fill="#8b949e">○ observe</text>
+  <text x="532.4" y="302" textLength="8.4" fill="#8b949e">│</text>
+  <text x="532.4" y="322" textLength="8.4" fill="#8b949e">│</text>
+  <text x="566.0" y="322" textLength="252.0" fill="#8b949e">files that the approval covers</text>
+  <text x="532.4" y="342" textLength="8.4" fill="#8b949e">│</text>
+  <text x="582.8" y="342" textLength="168.0" fill="#c9d1d9">app/cmd/todo/main.go</text>
+  <text x="532.4" y="362" textLength="8.4" fill="#8b949e">│</text>
+  <text x="582.8" y="362" textLength="92.4" fill="#c9d1d9">app/http.go</text>
+  <text x="532.4" y="382" textLength="8.4" fill="#8b949e">│</text>
+  <text x="582.8" y="382" textLength="134.4" fill="#c9d1d9">app/http_test.go</text>
+  <text x="532.4" y="402" textLength="8.4" fill="#8b949e">│</text>
+  <text x="582.8" y="402" textLength="92.4" fill="#c9d1d9">app/list.go</text>
+  <text x="532.4" y="422" textLength="8.4" fill="#8b949e">│</text>
+  <text x="582.8" y="422" textLength="134.4" fill="#c9d1d9">app/list_test.go</text>
+  <text x="532.4" y="442" textLength="8.4" fill="#8b949e">│</text>
+  <text x="582.8" y="442" textLength="252.0" fill="#c9d1d9">plans/PLAN-001-todo-web-app.md</text>
+  <text x="532.4" y="462" textLength="8.4" fill="#8b949e">│</text>
+  <text x="582.8" y="462" textLength="168.0" fill="#c9d1d9">specs/actors/user.md</text>
+  <text x="532.4" y="482" textLength="8.4" fill="#8b949e">│</text>
+  <text x="566.0" y="482" textLength="260.4" fill="#8b949e">… 7 lines more: enter shows all</text>
+  <text x="36.8" y="522" textLength="436.8" fill="#d29922" font-weight="700">⏸︎ waits for approval at outer/release · $0.27 so far</text>
+  <text x="53.6" y="542" textLength="588.0" fill="#8b949e">sign-off/release-sign-off · waiting for a person to approve 14 file(s)</text>
+  <text x="36.8" y="582" textLength="714.0" fill="#8b949e">↑↓ step · enter details · a approve · x reject · o files · esc back · ? help · q quit</text>
+  </g>
+</svg>

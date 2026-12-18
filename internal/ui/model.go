@@ -119,8 +119,53 @@ type Model struct {
 	// Base is the directory that paths are shown relative to. Empty means
 	// they are shown as they are.
 	Base string
+	// Selected is the step that the cursor of a person is on. Nil means the
+	// view has no cursor.
+	Selected *factory.Address
+	// Gates is every gate result of the run, oldest first.
+	Gates []GateRun
 
-	halted bool // the view was closed before the run ended
+	reports map[factory.Address]string // the last message of the agent of a step
+	halted  bool                       // the view was closed before the run ended
+}
+
+// GateRun is one result of a gate of the run.
+type GateRun struct {
+	Addr factory.Address
+	// Attempt counts how often the work of the step was done when the gate
+	// ran, and MaxAttempts is its limit. Both are zero where the record
+	// does not say.
+	Attempt     int
+	MaxAttempts int
+	Result      gate.Result
+}
+
+// LastGate is the newest gate result of the step at addr, or nil.
+func (m *Model) LastGate(addr factory.Address) *GateRun {
+	for i := len(m.Gates) - 1; i >= 0; i-- {
+		if m.Gates[i].Addr == addr {
+			return &m.Gates[i]
+		}
+	}
+	return nil
+}
+
+// Over reports whether the run came to an end, or the view of it did.
+func (m *Model) Over() bool { return m.over() }
+
+// load takes the gate results and the reports of a record of the run.
+func (m *Model) load(run progress.RunState) {
+	m.Gates, m.reports = nil, map[factory.Address]string{}
+	for _, a := range run.Attempts {
+		if a.Gate != nil {
+			m.Gates = append(m.Gates, GateRun{Addr: factory.Address{Loop: a.Loop, Step: a.Step}, Attempt: a.Attempt, Result: *a.Gate})
+		}
+	}
+	for _, s := range run.Steps {
+		if s.Report != "" {
+			m.reports[s.Address()] = s.Report
+		}
+	}
 }
 
 // Halt stops the view of a run that did not come to an end: the runner
@@ -227,6 +272,7 @@ func (m *Model) Apply(event progress.Event, now time.Time) {
 		row.Checks = nil
 		row.Tries, row.MaxAttempts = e.Attempt, e.MaxAttempts
 		row.count(e.Result)
+		m.Gates = append(m.Gates, GateRun{Addr: e.Addr, Attempt: e.Attempt, MaxAttempts: e.MaxAttempts, Result: e.Result})
 		switch {
 		case e.Result.Status == gate.StatusPass:
 			row.Phase = Passed
@@ -293,8 +339,10 @@ func (m *Model) start(e progress.RunStarted, now time.Time) {
 		CostUSD:   e.Run.CostUSD,
 		Started:   now,
 		Base:      m.Base,
+		Selected:  m.Selected,
 	}
 	m.layout(e.Tree, 0)
+	m.load(e.Run)
 
 	for _, a := range e.Run.Attempts {
 		row := m.Row(factory.Address{Loop: a.Loop, Step: a.Step})
@@ -350,6 +398,14 @@ func (m *Model) restart(addr factory.Address) {
 // every row ends.
 func (m *Model) finish(run progress.RunState, now time.Time) {
 	m.Final, m.CostUSD, m.Stopping = &run, run.CostUSD, false
+	if m.reports == nil {
+		m.reports = map[factory.Address]string{}
+	}
+	for _, step := range run.Steps {
+		if step.Report != "" {
+			m.reports[step.Address()] = step.Report
+		}
+	}
 	for i := range m.Rows {
 		m.Rows[i].end(now)
 		m.Rows[i].Checks = nil

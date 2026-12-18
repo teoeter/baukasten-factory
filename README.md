@@ -1,70 +1,105 @@
 # Baukasten Factory
 
-**A software factory for Go that is built from federated packages. The factory defines the steps. Five installed packages add all that it does.**
+**Build your software factory from packages. One team defines the steps. Other teams add the components.**
 
-This repository is a working factory. It contains an engine, five packages and an example project. The packages are plug-ins: each one names the steps of the factory that it extends, and the engine applies it there. No package is wired into the engine, and the factory itself is one of the packages.
+Baukasten Factory is a modular agentic software factory that is defined completely as code. It is the test of a pattern, [Federated Gate Contracts](https://github.com/teoeter/baukasten): each package declares where it takes part in the factory, so the team that runs the factory does not need to know the internal structure of each package. *Baukasten* is the German word for a construction kit.
 
-The packages use [Federated Gate Contracts (FGC)](https://github.com/teoeter/baukasten) to tell the factory which steps they extend. The pattern and the file format are in the [Baukasten](https://github.com/teoeter/baukasten) repository. This repository shows them at work.
+> **Status:** an experiment. Early draft, format version `fgc/v1alpha1`. The format and the engine can change. If you think that the pattern goes in the wrong direction, [open an issue](https://github.com/teoeter/baukasten-factory/issues).
 
-> **Status:** early draft, format version `fgc/v1alpha1`. The format and the engine can change.
+## The problem
+
+In an enterprise, one team runs the agentic software factory. Many other teams own the knowledge that the factory must apply:
+
+- security rules
+- architecture standards
+- the pipeline
+- specification templates
+
+Skills and hooks give a package its capabilities. But they do not give a portable contract at the level of the factory: a description of when these capabilities must take part in the factory lifecycle. Without that contract, the factory team must know each package and connect it to the factory. That approach does not scale in an enterprise.
+
+## The idea: the package declares its integration points
+
+A software factory sends a change request through fixed steps: specify, plan, build, review, release. At each step, an agent does the work and a gate checks the result. If the gate fails, the agent gets the findings and does the work again.
+
+With Federated Gate Contracts, the author of a package declares the steps that the package extends. This is a part of the contract of the [`spec-as-code`](packages/spec-as-code/contract.yaml) package:
+
+```yaml
+extends:
+  - loop: outer
+    step: specify
+    with: [spec-as-code, use-case-template, rule-references]
+    on_fail: block
+```
+
+The author of the factory writes only the steps, and the names of the packages that a step requires. This is a part of the [factory definition](packages/go-factory/factory.yaml):
+
+```yaml
+loops:
+  outer:
+    steps:
+      - id: specify
+        requires: [spec-as-code]
+```
+
+Thus the steps and their content have different owners:
+
+- **The factory defines the steps.** One file, `factory.yaml`, contains the loops, the steps, and one gate after each step.
+- **The packages add the components.** A package names the steps that it extends. It adds skills and instructions for the agent, and checks for the gate.
+- **The engine has no features of its own.** It reads the files and runs the steps. A step without a package starts no agent.
+
+A package cannot add, remove, or reorder steps. The team that operates the factory controls its shape, and the other teams control its content.
 
 ![The factory is built from five packages, assembled by the engine, and run step by step with claude -p](docs/diagrams/software-factory-implementation.svg)
 
-## What the factory does
+## The factory as code
 
-You give the factory one change request. The factory sends the request through its steps: specify, plan, build, review, release. At each step, an agent does the work, and a gate checks the result. If the gate fails, the agent gets the findings and does the work again.
+Each part of the factory is a file with an owner, a review and a version:
 
-The engine has no features of its own. A step without a package starts no agent, and a gate without a package has no checks. Each skill, instruction, validator, judge and approval comes from an installed package.
+| File | Owner | Content |
+|---|---|---|
+| `factory.yaml` | The team that operates the factory | The loops, the steps, and the packages that each step requires |
+| `contract.yaml` | The team that owns the package | The components of the package, and the steps that they extend |
+| `apm.yml` | The project | The packages that the project installs |
+| `apm.lock.yaml` | APM | The installed version of each package |
 
-## The packages
+The packages are [APM](https://github.com/microsoft/apm) packages. APM is the open-source Agent Package Manager from Microsoft. Its lockfile makes sure that two installations of the same project give the same factory.
+
+The contracts use the [Federated Gate Contracts (FGC)](https://github.com/teoeter/baukasten) format. That repository defines the pattern and the file format.
+
+## The example: a factory for Go
+
+This repository contains the engine (the `factory` command) and an example factory for Go. In a terminal, the engine is a full-screen program, the workbench. The first picture shows its home screen and a run that waits for approval. The second picture shows how you say what the factory builds, and the review of an intent. Both are from the example workspace [`examples/shop`](examples/shop).
+
+![The workbench in a terminal. The home screen says that the factory is valid and has a menu: review and approve, new run, runs, factory. The run screen shows the steps of a run as a tree, and beside it the gate that waits for approval with the files that the approval covers](docs/diagrams/workbench.svg)
+
+![The workbench asks how to say what the factory should build: write or paste an intent, from a ticket, a wizard, an interview with Claude, or just a sentence. The review screen says for each section of an intent whether it meets the rules, and shows the text of the intent](docs/diagrams/workbench-intent.svg)
+
+The example factory is built from five packages:
 
 | Package | Extends | With |
 |---|---|---|
-| [`go-factory`](packages/go-factory) | No step. It defines the steps | The factory definition and the settings of the runner |
-| [`spec-as-code`](packages/spec-as-code) | `outer/specify`, `inner/verify`, `outer/review` | A skill to write specifications, validators for their structure, judges for their wording |
-| [`go-tdd`](packages/go-tdd) | `outer/plan`, `inner/implement`, `inner/verify`, `outer/build`, `outer/review` | Instructions to plan, implement and verify, with the Go toolchain as their tools. Validators that run the tests |
-| [`code-review`](packages/code-review) | `outer/review` | An instruction to review the change and a judge that gives a score to the code |
+| [`go-factory`](packages/go-factory) | No step. It defines the steps | The factory definition |
+| [`spec-as-code`](packages/spec-as-code) | `outer/specify`, `inner/verify`, `outer/review` | A skill to write specifications, and checks for their structure and wording |
+| [`go-tdd`](packages/go-tdd) | `outer/plan`, `inner/implement`, `inner/verify`, `outer/build`, `outer/review` | Instructions to plan, implement and verify. Validators that run the tests |
+| [`code-review`](packages/code-review) | `outer/review` | An instruction to review the change, and a judge that gives a score to the code |
 | [`sign-off`](packages/sign-off) | `outer/release` | The approval of a person |
-
-A project installs the factory and the packages with [APM](https://github.com/microsoft/apm), the Agent Package Manager. The project has no `factory.yaml` of its own:
-
-```yaml
-# apm.yml
-dependencies:
-  apm:
-  - ./packages/go-factory     # the loops and steps
-  - ./packages/spec-as-code   # writes the specifications and checks them
-  - ./packages/go-tdd         # plans, implements and verifies the code
-  - ./packages/code-review    # reviews the change as a whole
-  - ./packages/sign-off       # asks a person before release
-```
 
 Each package is a unit that you can add or remove:
 
-- A team that wants no person in the loop does not install `sign-off`. The release gate then has no approval, and the factory runs to the end.
-- A team with security rules adds its own package, for example with checks at `outer/review`. The factory and the engine do not change.
-- The factory names the packages that it cannot work without. If you remove `go-tdd`, the engine reports a configuration error, because three steps require it.
+- To run without a person in the loop, do not install `sign-off`.
+- To add security rules, install your own package with checks at `outer/review`. The factory and the engine do not change.
+- If you remove a package that a step requires, the engine reports a configuration error.
 
 ## Quick start
 
-| Tool | Used for | Tested version |
-|---|---|---|
-| Go | Builds the engine and runs the validators of the packages | 1.25 |
-| [APM](https://github.com/microsoft/apm) | Installs the packages | 0.27.0 |
-| Claude Code CLI (`claude`), logged in | Runs the judges, and the agents of `factory produce`. Not necessary for validators | 2.1 |
-
-Run these commands from the root of the repository:
+You need Go and APM. Run these commands from the root of the repository:
 
 ```sh
-apm install                                  # copies the packages to apm_modules/
+apm install                                  # installs the packages
 go build -o bin/factory ./cmd/factory        # builds the engine
 bin/factory validate                         # checks the factory and the contracts
 bin/factory plan                             # shows what each package adds to each step
 bin/factory gate --loop outer --step specify # runs the gate of one step
-```
-
-```
-factory go-factory (package go-factory) and 4 contract(s) are valid
 ```
 
 ```
@@ -73,38 +108,16 @@ gate outer/specify: PASS
   pass    spec-as-code/rule-references (validator, block)
 ```
 
-The gate checks the sample specifications in [`specs/`](specs). These commands use no model: the validators are Go programs from the packages.
+The gate checks the sample specifications in [`specs/`](specs).
 
 ## Let the factory do the work
 
-`factory produce` sends one change request through the factory. For each step, it starts an agent with `claude -p`, gives the agent the brief of the step, and runs the gate of the step. A run uses your Claude account. The `runner.yaml` of the `go-factory` package sets an upper limit for the cost of one run.
-
-The example workspace [`examples/shop/`](examples/shop) is a project that uses the factory. You write one file there, `apm.yml`, which names the five packages. The specifications, the plan and the Go code in that directory are the result of a run with the request below.
+`factory produce` sends one change request through the factory. It starts an agent for each step, and then runs the gate of the step. A run needs the Claude Code CLI (`claude`) and uses your Claude account. The factory sets an upper limit for the cost of one run.
 
 ```sh
 cd examples/shop
 apm install
 ../../bin/factory produce "Build a web application for a to-do list. It is an HTTP server with a main program. A user can add a task, mark a task as done, and see all tasks on one HTML page."
-```
-
-In a terminal, the run is shown as a live view:
-
-```
-  factory · go-factory                                run 20261217-064647-e1ad
-  Build a web application for a to-do list. It is an HTTP server with a main…
-
-  ✓ specify        2 checks ✓                        14 turns   $0.16      31s
-  ✓ plan           1 check ✓                          6 turns   $0.07      24s
-  ◐ build          inner loop
-  │ ✓ implement    no checks                         12 turns   $0.15      43s
-  │ ⠹ verify       agent                              3 turns              12s
-  │   ⎿ Bash  go -C app test ./...
-  │ ○ refine
-  ○ review
-  ○ release
-  ○ observe
-
-  ━━━━━━━━╸───────────────  3 of 9 steps · $0.38 of $10.00 · 1m 50s
 ```
 
 The run stops at `outer/release`, because the `sign-off` package asks for a person there:
@@ -114,43 +127,67 @@ The run stops at `outer/release`, because the `sign-off` package asks for a pers
 ../../bin/factory produce --resume latest
 ```
 
-The full guide is [Run the factory with its packages](docs/run-the-factory.md). It shows each command, the record of a run, and the settings of the runner.
+### Say what to build: the intent
 
-## The engine
+A sentence is enough for a small change. For other changes, write an intent: a file that says what changes and why, before a person or an agent decides how. The format is the `intent.md` of Anthropic's [AI-native SDLC playbook](https://academy.claude.com/courses/ai-native-sdlc-playbook/capture-intent):
 
-The engine is the `factory` command. It reads the factory definition and the contracts of the installed packages from `apm_modules/`, in the order of `apm.lock.yaml`.
+```markdown
+# Intent: Cancel an order
+Author: ana. Status: draft.
 
-| Command | Does |
-|---|---|
-| `factory validate` | Checks `factory.yaml` and each installed contract |
-| `factory plan` | Shows what each step loads and which checks run at its gate. It runs nothing |
-| `factory step` | Prints the brief of one step: the instructions and skills, with their content |
-| `factory gate` | Runs the checks of one gate |
-| `factory run` | Runs each gate in the order of the factory. It stops after the first gate that fails |
-| `factory produce` | Sends a change request through the factory, with an agent for each step |
-| `factory approve` | Records the approval or the rejection of a person for one gate |
-| `factory status` | Shows where a run stands |
+## Problem
+## Proposed outcome
+## Affected users and systems
+## Constraints
+## Open questions
+```
 
-In a CI pipeline, run `bin/factory gate` or `bin/factory run` and use the exit code: `0` passed, `1` failed, `2` wrong configuration, `3` waits for the approval of a person.
+You own the intent. It is saved below `intents/`, no agent can change it, and the first step of the factory writes the specification from it.
 
-## What is in this repository
+```sh
+../../bin/factory intent new "Cancel an order"             # writes the template and prints its file
+../../bin/factory intent lint intents/<folder>/intent.md   # checks the rules: exit code 1 with findings
+../../bin/factory produce --request-file intents/<folder>/intent.md
+```
 
-| Path | Content |
-|---|---|
-| [`cmd/`](cmd), [`internal/`](internal) | The engine, written in Go |
-| [`packages/`](packages) | The five packages. Each one has an `apm.yml`, and a `contract.yaml` or a `factory.yaml` |
-| [`apm.yml`](apm.yml), [`apm.lock.yaml`](apm.lock.yaml) | The packages that this workspace installs, and their order |
-| [`specs/`](specs) | Sample specifications in the templates of `spec-as-code` |
-| [`examples/shop/`](examples/shop) | An example project that uses the factory |
-| [`schemas/`](schemas) | The schemas that the engine checks the files against |
-| [`.claude/`](.claude) | The skills and rules that APM copied from the packages. The engine does not read these copies |
-| [`docs/`](docs) | The guide to run the factory |
+`factory intent lint --review` also asks Claude what rules cannot check, for example if the problem is a problem and not a solution. `factory intent draft <file>` asks Claude to write an intent from a ticket.
 
-The schemas of `contract.yaml` and `factory.yaml` are copies. Their source is the [Baukasten](https://github.com/teoeter/baukasten/tree/main/schemas) repository, which defines the format. The schema of `runner.yaml` belongs to this engine and is not part of the format.
+### In a terminal: the workbench
+
+`factory` without a command opens the workbench: the factory as a full-screen program with a menu. You give the intent, watch the steps, read the findings of a gate, and approve or reject, without a command for each step.
+
+`New run` offers five ways to say what the factory builds:
+
+| Way | What you do | Cost |
+|---|---|---|
+| Write or paste | Fill in the template, or paste an intent that you have | None |
+| From a ticket | Paste a Jira ticket. Claude sorts it into the sections, and the review shows what the ticket does not say | One call of Claude |
+| Wizard | Answer one question for each section. Each question has an example | None |
+| Grill me | Answer the questions of Claude, one at a time, until the intent is clear | One call for each question, 12 at most |
+| Just a sentence | Write a short request without an intent | None |
+
+The first four ways end on a review screen. It shows for each section if the intent meets the rules, and it starts the run.
+
+```sh
+cd examples/shop
+../../bin/factory
+```
+
+Press `?` to see the keys of a screen, and `c` to see the command that a pipeline uses for the same task.
+
+### In a pipeline: the commands
+
+Each command works without a terminal, prints JSON with `--json`, and reports its result as an exit code: 0 passed or completed, 1 failed, 2 configuration error, 3 waiting for approval. In a pipe or a CI job, `factory` never opens the workbench.
+
+```sh
+bin/factory produce --request-file request.md --json > run.json
+```
+
+The guide [Run the factory with its packages](docs/run-the-factory.md) shows each command, the workbench, and the tested versions of the tools.
 
 ## Write your own package
 
-A package is a directory with an `apm.yml` and a `contract.yaml`. The contract names the components of the package and the steps that they extend:
+A package is a directory with an `apm.yml` and a `contract.yaml`. The contract names the components of the package and the steps that they extend. This is the contract of the [`sign-off`](packages/sign-off/contract.yaml) package:
 
 ```yaml
 apiVersion: fgc/v1alpha1
@@ -169,7 +206,7 @@ extends:
     with: [release-sign-off]
 ```
 
-This is the contract of the [`sign-off`](packages/sign-off/contract.yaml) package. To add a package to the factory:
+To add a package to the factory:
 
 1. Add the package to `dependencies` in `apm.yml`.
 2. Run `apm install`.
@@ -177,13 +214,11 @@ This is the contract of the [`sign-off`](packages/sign-off/contract.yaml) packag
 
 The plan shows the new package at each step that it extends. For the fields of a contract and the rules of a gate, see the [format reference](https://github.com/teoeter/baukasten/blob/main/docs/federated-gate-contracts.md).
 
-> **Security:** a validator is a command from an installed package, and it runs on your machine. An agent with a shell tool also runs commands on your machine, and `go test` runs code that an agent wrote. Install only packages that you trust, and use a container or a virtual machine for requests that you do not trust.
+> **Security:** validators and agents run commands on your machine. Install only packages that you trust. Use a container or a virtual machine for requests that you do not trust.
 
-## Learn more
+## Architecture
 
-- [Run the factory with its packages](docs/run-the-factory.md)
-- [Baukasten: the pattern and the format](https://github.com/teoeter/baukasten)
-- [Format reference](https://github.com/teoeter/baukasten/blob/main/docs/federated-gate-contracts.md)
+![The architecture of the factory: five packages define and extend the steps, the engine assembles the factory and runs it, and each step has an agent and a gate](docs/diagrams/software-factory-architecture.svg)
 
 ## License
 

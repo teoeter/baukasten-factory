@@ -1,0 +1,30 @@
+  factory › demo › New run                                                                   ~/001
+
+  How do you want to say what the factory should build?
+
+  ❯ 1  Write or paste    the template of an intent, with a line of guidance per section
+    2  From a ticket     paste a Jira ticket · Claude sorts it and shows what it lacks
+    3  Wizard            one section at a time, each with a question and an example
+    4  Grill me          Claude asks one question at a time until the intent is clear
+    5  Just a sentence   a short request without an intent, for a small change
+
+  You get the five headings with a line of guidance under each. Write below them, or paste an
+  intent you have: it takes the place of the template. ctrl+o opens your editor. This costs
+  nothing.
+
+  What an intent is
+  An intent says what should change and why, before anyone decides how. It has five sections:
+  Problem, Proposed outcome, Affected users and systems, Constraints, Open questions. You own it:
+  it is saved below intents/, no agent may change it, and the first step of the factory writes the
+  specification from it.
+
+
+
+
+
+
+
+
+
+
+  ↑↓ move · enter choose · esc back · ? help · q quit

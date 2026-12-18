@@ -45,6 +45,9 @@ bin/
 # Runs and approvals that `factory produce` and `factory approve` record in a workspace
 .factory/
 
+# Workspaces and summaries of the evals: go test -tags eval ./evals
+evals/results/
+
 # Working notes: kept in the working copy, not published
 PLAN.md
 docs/superpowers/

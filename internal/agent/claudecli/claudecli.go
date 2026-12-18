@@ -11,9 +11,11 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -44,6 +46,8 @@ type cliResult struct {
 	TotalCostUSD      float64  `json:"total_cost_usd"`
 	NumTurns          int      `json:"num_turns"`
 	PermissionDenials []denial `json:"permission_denials"`
+	// ModelUsage has one entry per model that the session used.
+	ModelUsage map[string]json.RawMessage `json:"modelUsage"`
 }
 
 // denial is one tool call the session's permission rules refused.
@@ -219,6 +223,7 @@ func (a Agent) Run(ctx context.Context, task agent.Task) (agent.Result, error) {
 	result := agent.Result{
 		SessionID: parsed.SessionID,
 		Report:    parsed.Result,
+		Model:     cmp.Or(strings.Join(slices.Sorted(maps.Keys(parsed.ModelUsage)), ", "), task.Model),
 		CostUSD:   parsed.TotalCostUSD,
 		Turns:     parsed.NumTurns,
 		Duration:  duration,

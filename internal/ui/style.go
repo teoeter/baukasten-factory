@@ -18,6 +18,7 @@ const (
 	glyphSkipped = "–"
 	glyphAction  = "⎿"
 	glyphBullet  = "●"
+	glyphCursor  = "❯"
 	barDone      = "━"
 	barHead      = "╸"
 	barRest      = "─"
@@ -54,6 +55,14 @@ func Colours() Styles {
 
 // paint is a function that colours a piece of text. Nil leaves it as it is.
 type paint func(string) string
+
+// On colours text with the paint.
+func (p paint) On(text string) string {
+	if p == nil {
+		return text
+	}
+	return p(text)
+}
 
 func (s Styles) with(style lipgloss.Style) paint {
 	if s.plain {

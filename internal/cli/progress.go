@@ -43,6 +43,15 @@ func liveView(mode string, isTerminal, json bool, getenv func(string) string) (b
 	return false, fmt.Errorf("--progress %q is not a mode: use auto, live or plain", mode)
 }
 
+// interactive decides whether the factory command without a subcommand
+// opens the workbench. It does so only for a person: with a terminal on
+// both ends that can show it, and not in a CI job or with --json. A
+// pipeline never gets a program that waits for keys.
+func interactive(stdin, stdout, json bool, getenv func(string) string) bool {
+	live, _ := liveView(progressAuto, stdout, json, getenv)
+	return live && stdin
+}
+
 // terminal returns the file behind w when w is a terminal.
 func terminal(w io.Writer) (*os.File, bool) {
 	file, ok := w.(*os.File)

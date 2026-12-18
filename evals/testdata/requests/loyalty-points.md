@@ -1,0 +1,1 @@
+A shop gives loyalty points to its customers. A customer earns one point for each full 10 euros of a purchase. A purchase below 100 euros earns no points. A customer can spend points on a later purchase: each point takes 1 euro off the price, and the price cannot go below zero.

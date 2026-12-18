@@ -1,0 +1,3 @@
+name: git-release
+version: 0.1.0
+description: Commit a finished change on a branch of its own, with a summary of the run and trailers that say which run, which packages and which models it came from. A pipeline hands the branch to a person as a merge request. Extends a software factory's release step with an action through a Federated Gate Contract.

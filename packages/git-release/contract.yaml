@@ -1,0 +1,19 @@
+# Federated Gate Contract for the git-release package.
+# Specification: schemas/contract.schema.yaml (fgc/v1alpha1)
+apiVersion: fgc/v1alpha1
+kind: Contract
+package: git-release
+
+components:
+  # The release step has no agent. This program is its work: what it does is
+  # the same every time, so no model is asked to do it.
+  commit-change:
+    type: action
+    description: Commits the change on the branch factory/<run id>, with the summary of the run and trailers that say where it came from.
+    run:
+      exec: [go, run, ./actions/commit-change]
+
+extends:
+  - loop: outer
+    step: release
+    with: [commit-change]

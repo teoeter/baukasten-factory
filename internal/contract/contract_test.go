@@ -155,6 +155,28 @@ func TestLoadTheSpecAsCodeContract(t *testing.T) {
 	}
 }
 
+func TestLoadTheGitReleaseContract(t *testing.T) {
+	c, err := Load("../../packages/git-release/contract.yaml")
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+
+	if c.Package != "git-release" || len(c.Components) != 1 || len(c.Extends) != 1 {
+		t.Fatalf("package=%s components=%d extends=%d, want git-release 1 1", c.Package, len(c.Components), len(c.Extends))
+	}
+	commit := c.Components["commit-change"]
+	if !commit.IsAction() {
+		t.Errorf("commit-change is a %q, want an action", commit.Type)
+	}
+	if commit.Run == nil || strings.Join(commit.Run.Exec, " ") != "go run ./actions/commit-change" {
+		t.Errorf("run = %+v, want go run ./actions/commit-change", commit.Run)
+	}
+	release := c.Extends[0]
+	if release.Loop != "outer" || release.Step != "release" || strings.Join(release.With, ",") != "commit-change" {
+		t.Errorf("extends = %+v, want outer/release with commit-change", release)
+	}
+}
+
 func TestParseRejectsComponentsWithFieldsOfAnotherType(t *testing.T) {
 	cases := map[string][2]string{
 		"a skill with artifacts":          {"  writer:\n    type: skill\n", "  writer:\n    type: skill\n    artifacts: [\"specs/*.md\"]\n"},

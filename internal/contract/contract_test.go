@@ -140,12 +140,12 @@ func TestLoadTheSpecAsCodeContract(t *testing.T) {
 		t.Fatalf("Load: %v", err)
 	}
 
-	if c.Package != "spec-as-code" || len(c.Components) != 5 || len(c.Extends) != 3 {
-		t.Fatalf("package=%s components=%d extends=%d, want spec-as-code 5 3", c.Package, len(c.Components), len(c.Extends))
+	if c.Package != "spec-as-code" || len(c.Components) != 6 || len(c.Extends) != 3 {
+		t.Fatalf("package=%s components=%d extends=%d, want spec-as-code 6 3", c.Package, len(c.Components), len(c.Extends))
 	}
 	specify := c.Extends[0]
-	if specify.Loop != "outer" || specify.Step != "specify" || strings.Join(specify.With, ",") != "spec-as-code,use-case-template,rule-references" {
-		t.Errorf("first entry of extends = %+v, want outer/specify with the skill and the two validators", specify)
+	if specify.Loop != "outer" || specify.Step != "specify" || strings.Join(specify.With, ",") != "spec-as-code,use-case-template,rule-references,intent-coverage" {
+		t.Errorf("first entry of extends = %+v, want outer/specify with the skill, the two validators and the judge", specify)
 	}
 	if c.Components["spec-as-code"].Type != TypeSkill {
 		t.Errorf("spec-as-code is a %q, want a skill", c.Components["spec-as-code"].Type)

@@ -41,13 +41,25 @@ components:
       rubric: checks/actor-consistency/rubric.md
       threshold: 0.8
 
+  # The request is the word of a person. This judge reads it beside the specs
+  # that the change wrote, at the one step where a gap is still cheap.
+  intent-coverage:
+    type: judge
+    description: The specs say what the change request asks for, and nothing else.
+    artifacts: ["specs/**/*.md"]
+    only: changed
+    context: [request]
+    judge:
+      rubric: checks/intent-coverage/rubric.md
+      threshold: 0.8
+
 # Which steps this package extends, and with which components.
 extends:
   # The specify step writes the specs. Its agent gets the skill before the
   # work starts, and the step's gate checks the structure of the result.
   - loop: outer
     step: specify
-    with: [spec-as-code, use-case-template, rule-references]
+    with: [spec-as-code, use-case-template, rule-references, intent-coverage]
     on_fail: block
 
   # Fast, deterministic checks run every time the inner loop verifies its work.

@@ -28,6 +28,11 @@ components:
     description: How to verify the code against the specs and repair it.
     tools: ["Bash(go *)", "Bash(gofmt *)"]
 
+  go-tdd-refine:
+    type: instruction
+    description: How to simplify the code of a change without changing what it does.
+    tools: ["Bash(go *)", "Bash(gofmt *)"]
+
   plan-coverage:
     type: validator
     description: Every use case is named in at least one plan.
@@ -78,6 +83,12 @@ extends:
   - loop: inner
     step: verify
     with: [go-tdd-verify, go-test, use-case-tests, test-integrity]
+
+  # The refine step simplifies code that passes. Its gate runs the tests
+  # again, so the agent that broke something is the one that repairs it.
+  - loop: inner
+    step: refine
+    with: [go-tdd-refine, go-test, test-integrity]
 
   # The gate after the inner loop. A failure here sends the whole loop back
   # to work with the findings.

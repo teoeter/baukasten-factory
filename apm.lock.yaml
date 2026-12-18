@@ -1,5 +1,5 @@
 lockfile_version: '1'
-generated_at: '2026-12-18T22:43:13.175701+00:00'
+generated_at: '2026-12-18T22:44:37.918967+00:00'
 apm_version: 0.27.0
 dependencies:
 - repo_url: _local/code-review
@@ -25,10 +25,12 @@ dependencies:
   deployed_files:
   - .claude/rules/go-tdd-implement.md
   - .claude/rules/go-tdd-plan.md
+  - .claude/rules/go-tdd-refine.md
   - .claude/rules/go-tdd-verify.md
   deployed_file_hashes:
     .claude/rules/go-tdd-implement.md: sha256:df727ed4ea550f3b20704c9b444b63d755b27bc0b85e1300a86ac8cd4b79a3ea
     .claude/rules/go-tdd-plan.md: sha256:884780879e6cc291d71ef18ea7d0d7757e8b13cb46231446014373e8f183e837
+    .claude/rules/go-tdd-refine.md: sha256:6fc655cc1f1edc11aa0249399541f0ebfd8bf6e86cc28c3ed827f2c5b1c3b1a0
     .claude/rules/go-tdd-verify.md: sha256:0c41f148ee543c255f97bb8fe8f4c44e4bb478bae20c343cc10199b65f195e75
   source: local
   local_path: ./packages/go-tdd
@@ -83,6 +85,15 @@ deployments:
   - ./packages/go-tdd
   active_owner: ./packages/go-tdd
   content_hash: sha256:884780879e6cc291d71ef18ea7d0d7757e8b13cb46231446014373e8f183e837
+- kind: project-relative
+  target: claude
+  value: .claude/rules/go-tdd-refine.md
+  runtime: null
+  scope: project
+  owners:
+  - ./packages/go-tdd
+  active_owner: ./packages/go-tdd
+  content_hash: sha256:6fc655cc1f1edc11aa0249399541f0ebfd8bf6e86cc28c3ed827f2c5b1c3b1a0
 - kind: project-relative
   target: claude
   value: .claude/rules/go-tdd-verify.md

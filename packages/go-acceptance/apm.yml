@@ -1,0 +1,3 @@
+name: go-acceptance
+version: 0.1.0
+description: Write acceptance scenarios from the specifications before the code, and keep the builder from changing them. Extends a software factory's scenarios, implement and verify steps with instructions, two validators and a judge through a Federated Gate Contract.

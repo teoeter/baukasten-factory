@@ -111,3 +111,43 @@ func TestValidatorFailsClosed(t *testing.T) {
 		})
 	}
 }
+
+func TestTheValidatorIsSentWhatTheGateKnowsAboutTheChange(t *testing.T) {
+	run := func(t *testing.T, change ChangeContext) map[string]any {
+		t.Helper()
+		s := validatorSpec(t, 5, sh(`cat > seen.json; echo "{\"pass\":true,\"findings\":[]}"`)...)
+		req := validatorRequestFor(s)
+		req.Change = change
+		if out := (ValidatorRunner{}).Run(context.Background(), req); out.Err != nil {
+			t.Fatalf("Run: %v", out.Err)
+		}
+		raw, err := os.ReadFile(filepath.Join(s.PackageDir, "seen.json"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var got map[string]any
+		if err := json.Unmarshal(raw, &got); err != nil {
+			t.Fatalf("request is not JSON: %v", err)
+		}
+		return got
+	}
+
+	t.Run("with a change", func(t *testing.T) {
+		got := run(t, ChangeContext{Request: "Cancel an order", Base: "abc123", Changed: []string{"specs/b.md"}})
+		if got["request"] != "Cancel an order" || got["base"] != "abc123" {
+			t.Errorf("request = %v, base = %v", got["request"], got["base"])
+		}
+		changed, _ := got["changed"].([]any)
+		if len(changed) != 1 || changed[0] != "specs/b.md" {
+			t.Errorf("changed = %v", got["changed"])
+		}
+	})
+	t.Run("without a change", func(t *testing.T) {
+		got := run(t, ChangeContext{})
+		for _, k := range []string{"request", "base", "changed"} {
+			if _, ok := got[k]; ok {
+				t.Errorf("key %q is present, want it left out", k)
+			}
+		}
+	})
+}

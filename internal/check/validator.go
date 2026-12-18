@@ -21,6 +21,12 @@ type validatorRequest struct {
 	Step      string   `json:"step"`
 	Workspace string   `json:"workspace"`
 	Artifacts []string `json:"artifacts"`
+	// What the host knows about the change. Request is set only for a
+	// check that asks for it. Without Base there is nothing to compare
+	// with, and Changed says nothing.
+	Request string   `json:"request,omitempty"`
+	Base    string   `json:"base,omitempty"`
+	Changed []string `json:"changed,omitempty"`
 }
 
 // validatorVerdict uses a pointer for Pass so that a reply without the field
@@ -48,6 +54,9 @@ func (ValidatorRunner) Run(ctx context.Context, req Request) Outcome {
 		Step:      req.Step,
 		Workspace: req.Workspace,
 		Artifacts: req.Artifacts,
+		Request:   req.Change.Request,
+		Base:      req.Change.Base,
+		Changed:   req.Change.Changed,
 	})
 	if err != nil {
 		return Outcome{Err: err}

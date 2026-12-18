@@ -73,7 +73,10 @@ func act(req protocol.Request) ([]protocol.Finding, error) {
 		return nil, nil
 	}
 	if r.Origin != nil && r.Origin.Commit != "" && current != branch {
-		head, _ := g("rev-parse", "HEAD")
+		head, err := g("rev-parse", "HEAD")
+		if err != nil {
+			return fail("git rev-parse failed: " + err.Error())
+		}
 		if head != r.Origin.Commit {
 			return fail(fmt.Sprintf("The branch moved since the run started (from %s to %s). Commit the change by hand, or start the run again from the new commit.", short(r.Origin.Commit), short(head)))
 		}
@@ -126,10 +129,12 @@ func act(req protocol.Request) ([]protocol.Finding, error) {
 func message(r run, dir string) string {
 	request := strings.TrimSpace(r.Request)
 	first, rest, _ := strings.Cut(request, "\n")
-	if subject := []rune(strings.TrimSpace(first)); len(subject) > 72 {
-		first = strings.TrimSpace(string(subject[:72]))
+	first = title(first)
+	parts := []string{first}
+	if subject := []rune(first); len(subject) > 72 {
+		// The subject is cut, so the body starts with the whole line.
+		parts = []string{strings.TrimSpace(string(subject[:72])), first}
 	}
-	parts := []string{strings.TrimSpace(first)}
 	if rest = strings.TrimSpace(rest); rest != "" {
 		parts = append(parts, rest)
 	}
@@ -145,12 +150,21 @@ func message(r run, dir string) string {
 	}
 	add("Factory-Request-File", r.RequestFile)
 	if o := r.Origin; o != nil {
-		add("Factory-Engine", o.Engine)
+		if o.Engine != "unknown" {
+			add("Factory-Engine", o.Engine)
+		}
 		add("Factory-Lock", o.Lock)
 	}
 	add("Factory-Models", strings.Join(models(r), ", "))
 	parts = append(parts, strings.Join(trailers, "\n"))
 	return strings.Join(parts, "\n\n") + "\n"
+}
+
+// title is the first line of a request without the marks of a Markdown
+// heading and without the "Intent: " that an intent's heading starts with.
+func title(line string) string {
+	line = strings.TrimLeft(strings.TrimSpace(line), "# ")
+	return strings.TrimSpace(strings.TrimPrefix(line, "Intent: "))
 }
 
 // models are the models of the agent sessions, each once, sorted.
@@ -173,27 +187,28 @@ func models(r run) []string {
 // summary is summary.md of the run from "## Checks" to its end. The request
 // and what changed are left out: the message says the first and the commit
 // the second. A run whose checks have not run yet has no "## Checks": then
-// the summary starts at the first section after "## What changed". Empty
-// when there is no summary.
+// the summary starts at the first section after "## What changed". Both are
+// looked for after "## What changed" only, so a heading in the request does
+// not move the cut. Empty when there is no summary.
 func summary(dir string) string {
 	raw, err := os.ReadFile(filepath.Join(dir, "summary.md"))
 	if err != nil {
 		return ""
 	}
 	lines := strings.Split(string(raw), "\n")
-	start := slices.Index(lines, "## Checks")
+	changed := slices.Index(lines, "## What changed")
+	if changed < 0 {
+		return ""
+	}
+	after := lines[changed+1:]
+	start := slices.Index(after, "## Checks")
 	if start < 0 {
-		if changed := slices.Index(lines, "## What changed"); changed >= 0 {
-			start = slices.IndexFunc(lines[changed+1:], func(l string) bool { return strings.HasPrefix(l, "## ") })
-			if start >= 0 {
-				start += changed + 1
-			}
-		}
+		start = slices.IndexFunc(after, func(l string) bool { return strings.HasPrefix(l, "## ") })
 	}
 	if start < 0 {
 		return ""
 	}
-	return strings.TrimSpace(strings.Join(lines[start:], "\n"))
+	return strings.TrimSpace(strings.Join(after[start:], "\n"))
 }
 
 // gitIn returns a function that runs git in dir. Its error is the last line

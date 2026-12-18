@@ -39,6 +39,9 @@ func write(t *testing.T, path, content string) {
 // records of the factory are in .gitignore.
 func repo(t *testing.T, ignore bool) string {
 	t.Helper()
+	// The developer's own git config must not change what the tests see.
+	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
+	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
 	ws := t.TempDir()
 	git(t, ws, "init", "--quiet", "--initial-branch=main")
 	git(t, ws, "config", "user.name", "test")
@@ -175,8 +178,43 @@ func TestALongRequestIsCutInTheSubjectAndKeptInTheBody(t *testing.T) {
 	if n := len([]rune(subject)); n > 72 || !strings.HasPrefix(first, subject) {
 		t.Errorf("subject = %q (%d characters), want the start of the first line, at most 72 characters", subject, n)
 	}
+	if !strings.HasPrefix(body, "\n"+strings.TrimSpace(first)+"\n\n") {
+		t.Errorf("body =\n%s\nwant the whole first line as its first paragraph", body)
+	}
 	if !strings.Contains(body, "# Why\nShoppers cannot find what they look for.") {
 		t.Errorf("body =\n%s\nwant the other lines of the request, # included", body)
+	}
+}
+
+func TestTheSubjectOfAnIntentIsItsTitle(t *testing.T) {
+	ws := repo(t, true)
+	run := fullRun(t, ws)
+	run["request"] = "# Intent: search box\n\n## Goal\nShoppers find products by name.\n"
+	req := request(t, ws, run)
+	change(t, ws)
+
+	done(t, req)
+
+	msg := lastMessage(t, ws)
+	if subject, _, _ := strings.Cut(msg, "\n"); subject != "search box" {
+		t.Errorf("subject = %q, want the title of the intent", subject)
+	}
+	if !strings.Contains(msg, "## Goal\nShoppers find products by name.") {
+		t.Errorf("message =\n%s\nwant the rest of the intent in the body", msg)
+	}
+}
+
+func TestAnUnknownEngineIsNotATrailer(t *testing.T) {
+	ws := repo(t, true)
+	run := fullRun(t, ws)
+	run["origin"].(map[string]any)["engine"] = "unknown"
+	req := request(t, ws, run)
+	change(t, ws)
+
+	done(t, req)
+
+	if got := trailers(t, ws); strings.Contains(got, "Factory-Engine") {
+		t.Errorf("trailers = %q, want no Factory-Engine", got)
 	}
 }
 
@@ -241,6 +279,28 @@ func TestASummaryWithoutChecksKeepsTheSectionsAfterWhatChanged(t *testing.T) {
 	}
 	if strings.Contains(msg, "## Request") || strings.Contains(msg, "## What changed") {
 		t.Errorf("message =\n%s\nwant it without the request and what changed", msg)
+	}
+}
+
+func TestAHeadingInTheRequestDoesNotMoveTheCutOfTheSummary(t *testing.T) {
+	ws := repo(t, true)
+	run := fullRun(t, ws)
+	run["request"] = "Add a search box\n\n## Checks\nThe secret word is pelican."
+	delete(run, "request_file")
+	req := request(t, ws, run)
+	write(t, filepath.Join(req.Run.Dir, "summary.md"), strings.Join([]string{
+		"## Request", "", "Add a search box", "", "## Checks", "The secret word is pelican.", "",
+		"## What changed", "", "    app.txt | 2 +-", "",
+		"## Checks", "", "| Step | Check | Kind | Result |", "|---|---|---|---|", "| outer/build | go-tdd/go-test | validator | pass |", "",
+		"Cost: $0.12 in 2 agent sessions. Run `" + runID + "`.", "",
+	}, "\n"))
+	change(t, ws)
+
+	done(t, req)
+
+	msg := lastMessage(t, ws)
+	if strings.Count(msg, "The secret word is pelican.") != 1 || strings.Contains(msg, "## What changed") || !strings.Contains(msg, "| outer/build | go-tdd/go-test | validator | pass |") {
+		t.Errorf("message =\n%s\nwant the request once and the summary from the Checks after What changed", msg)
 	}
 }
 

@@ -193,6 +193,18 @@ func (e *execution) step(addr factory.Address, def factory.Step, rework string) 
 		}
 		attempt.Attempt = st.Attempts
 
+		// The files change during a run, so the change is loaded anew for
+		// every gate.
+		base := ""
+		if e.run.Origin != nil {
+			base = e.run.Origin.Commit
+		}
+		change, err := gate.LoadChange(e.Workspace, e.run.Request, base)
+		if err != nil {
+			return false, err
+		}
+		plan.Change = change
+
 		e.emit(progress.GateStarted{Addr: addr, Checks: plan.Checks})
 		result := gate.RunObserved(e.ctx, e.Workspace, plan, e.Runners, checkEvents{e, addr})
 		if e.ctx.Err() != nil {

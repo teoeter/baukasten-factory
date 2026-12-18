@@ -2,8 +2,10 @@ package runner
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -15,6 +17,7 @@ import (
 	"github.com/teoeter/baukasten-factory/internal/check"
 	"github.com/teoeter/baukasten-factory/internal/contract"
 	"github.com/teoeter/baukasten-factory/internal/factory"
+	"github.com/teoeter/baukasten-factory/internal/factorytest"
 	"github.com/teoeter/baukasten-factory/internal/gate"
 	"github.com/teoeter/baukasten-factory/internal/guard"
 	"github.com/teoeter/baukasten-factory/internal/journal"
@@ -762,5 +765,86 @@ func TestTheModelOfEverySessionIsRecorded(t *testing.T) {
 	}
 	if !slices.Equal(models, []string{"claude-sonnet-5-5", ""}) {
 		t.Errorf("models = %q, want the model each session reported", models)
+	}
+}
+
+// seenRun runs the shared test factory with a validator that keeps the
+// request it was given in seen.json, and returns that request. With commit
+// the workspace is committed first, and the run starts from that commit,
+// which is returned as head.
+func seenRun(t *testing.T, commit bool) (seen map[string]any, head string) {
+	t.Helper()
+	ws := factorytest.Workspace(t, factorytest.Passing)
+	factorytest.Install(t, ws, strings.Replace(factorytest.ContractYAML,
+		`    run:
+      exec: [sh, -c, "cat >/dev/null; cat verdict.json"]`,
+		`    context: [request]
+    run:
+      exec: [sh, -c, "cat > seen.json; cat verdict.json"]`, 1))
+
+	f, err := factory.Parse([]byte(factorytest.FactoryYAML))
+	if err != nil {
+		t.Fatal(err)
+	}
+	packages, err := apm.Discover(ws)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := &Runner{
+		Workspace: ws,
+		Factory:   f,
+		Packages:  packages,
+		Config:    runcfg.Default(),
+		Agent:     &factorytest.Agent{},
+		Runners:   gate.Runners{Validator: check.ValidatorRunner{}, Judge: check.JudgeRunner{Judge: factorytest.Judge{Score: 1}}, Approval: check.ApprovalRunner{}},
+		Protected: guard.Protected,
+	}
+	run, err := journal.Create(ws, "Customers can cancel an order.", f.Walk(), time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if commit {
+		factorytest.Commit(t, ws)
+		out, err := exec.Command("git", "-C", ws, "rev-parse", "HEAD").Output()
+		if err != nil {
+			t.Fatal(err)
+		}
+		head = strings.TrimSpace(string(out))
+		run.Origin = &journal.Origin{Commit: head}
+	}
+
+	if err := r.Run(context.Background(), run, Options{}); err != nil {
+		t.Fatal(err)
+	}
+	raw, err := os.ReadFile(filepath.Join(ws, "apm_modules", "_local", "demo", "seen.json"))
+	if err != nil {
+		t.Fatalf("the validator kept no request: %v (run %s: %s)", err, run.Status, run.Message)
+	}
+	if err := json.Unmarshal(raw, &seen); err != nil {
+		t.Fatal(err)
+	}
+	return seen, head
+}
+
+func TestAGateIsToldTheRequestAndTheFilesTheRunChanged(t *testing.T) {
+	seen, head := seenRun(t, true)
+
+	if seen["base"] != head {
+		t.Errorf("base = %v, want the commit the run started from, %s", seen["base"], head)
+	}
+	if seen["request"] != "Customers can cancel an order." {
+		t.Errorf("request = %v, want the request of the run", seen["request"])
+	}
+	changed, _ := seen["changed"].([]any)
+	if !slices.Contains(changed, any("specs/b.md")) || slices.Contains(changed, any("specs/a.md")) {
+		t.Errorf("changed = %v, want specs/b.md, which the agent wrote, and not specs/a.md", changed)
+	}
+}
+
+func TestAGateOfARunWithoutACommitTreatsEveryFileAsChanged(t *testing.T) {
+	seen, _ := seenRun(t, false)
+
+	if _, ok := seen["base"]; ok {
+		t.Errorf("base = %v, want none for a run without a commit", seen["base"])
 	}
 }

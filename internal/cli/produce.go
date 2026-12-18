@@ -15,27 +15,20 @@ import (
 	"github.com/charmbracelet/colorprofile"
 	"github.com/spf13/cobra"
 
-	agentcli "github.com/teoeter/baukasten-factory/internal/agent/claudecli"
 	"github.com/teoeter/baukasten-factory/internal/check"
-	"github.com/teoeter/baukasten-factory/internal/contract"
 	"github.com/teoeter/baukasten-factory/internal/factory"
 	"github.com/teoeter/baukasten-factory/internal/gate"
-	"github.com/teoeter/baukasten-factory/internal/guard"
 	"github.com/teoeter/baukasten-factory/internal/journal"
+	"github.com/teoeter/baukasten-factory/internal/ops"
 	"github.com/teoeter/baukasten-factory/internal/progress"
 	"github.com/teoeter/baukasten-factory/internal/report"
-	"github.com/teoeter/baukasten-factory/internal/runcfg"
 	"github.com/teoeter/baukasten-factory/internal/runner"
 	"github.com/teoeter/baukasten-factory/internal/stats"
 	"github.com/teoeter/baukasten-factory/internal/ui"
 )
 
 // latest is what --resume takes in place of a run id to mean the newest run.
-const latest = "latest"
-
-// defaultRunnerFile is the name of the runner settings at the root of a
-// workspace or of the package that ships the factory.
-const defaultRunnerFile = "runner.yaml"
+const latest = ops.Latest
 
 func (a App) produceCmd(opts *options) *cobra.Command {
 	var requestFile, resume, from, until, mode string
@@ -60,16 +53,15 @@ func (a App) produceCmd(opts *options) *cobra.Command {
 				return err
 			}
 			a.warn(s)
-			runnerFile := runnerSettings(s, opts)
-			cfg, err := runcfg.Load(runnerFile, s.factory)
+			r, err := s.Runner(a.engine(opts), opts.runnerFile, nil)
 			if err != nil {
 				return err
 			}
-			fromAddr, err := address(s.factory, "from", from)
+			fromAddr, err := s.Address("from", from)
 			if err != nil {
 				return err
 			}
-			untilAddr, err := address(s.factory, "until", until)
+			untilAddr, err := s.Address("until", until)
 			if err != nil {
 				return err
 			}
@@ -79,10 +71,10 @@ func (a App) produceCmd(opts *options) *cobra.Command {
 				if len(args) > 0 || requestFile != "" || from != "" {
 					return errors.New("--resume continues a run: it takes no request and no --from")
 				}
-				if run, err = loadRun(s.workspace, resume); err != nil {
+				if run, err = ops.LoadRun(s.Workspace, resume); err != nil {
 					return err
 				}
-				if run.Status == journal.Completed {
+				if !ops.Resumable(run) {
 					return fmt.Errorf("run %s is completed: there is nothing to resume", run.ID)
 				}
 			} else {
@@ -90,16 +82,7 @@ func (a App) produceCmd(opts *options) *cobra.Command {
 				if err != nil {
 					return err
 				}
-				start, changed := origin(s.workspace)
-				if len(changed) > 0 && !allowDirty {
-					return fmt.Errorf("the workspace has %d file(s) with changes that are not committed, for example %s. "+
-						"The run could not tell its own changes from these. Commit them, or start the run with --allow-dirty", len(changed), changed[0])
-				}
-				if run, err = journal.Create(s.workspace, request, s.factory.Walk(), time.Now()); err != nil {
-					return err
-				}
-				run.Origin = &start
-				if err := run.Save(); err != nil {
+				if run, err = s.Start(request, allowDirty, time.Now()); err != nil {
 					return err
 				}
 			}
@@ -111,20 +94,7 @@ func (a App) produceCmd(opts *options) *cobra.Command {
 				progress = a.Stderr
 			}
 
-			worker := a.Agent
-			if worker == nil {
-				worker = agentcli.Agent{}
-			}
-			r := &runner.Runner{
-				Workspace: s.workspace,
-				Factory:   s.factory,
-				Packages:  s.packages,
-				Config:    cfg,
-				Agent:     worker,
-				Runners:   a.runners(opts),
-				Protected: protected(s.workspace, s.assembly.FactoryFile, runnerFile),
-				Events:    report.Lines{W: progress},
-			}
+			r.Events = report.Lines{W: progress}
 			ctx, stop := signal.NotifyContext(cmd.Context(), os.Interrupt)
 			defer stop()
 			var view *ui.Live
@@ -198,54 +168,27 @@ func (a App) approveCmd(opts *options) *cobra.Command {
 			var waiting *journal.Run
 			switch {
 			case addr.Loop == "" && addr.Step == "":
-				if waiting, err = journal.Latest(s.workspace); err != nil {
+				if waiting, err = journal.Latest(s.Workspace); err != nil {
 					return err
 				}
-				at := slices.IndexFunc(waiting.Steps, func(st *journal.Step) bool { return st.Status == journal.StepAwaiting })
-				if at < 0 {
+				var found bool
+				if addr, found = ops.Waiting(waiting); !found {
 					return fmt.Errorf("run %s does not wait for an approval: name the gate with --loop and --step", waiting.ID)
 				}
-				addr = waiting.Steps[at].Address()
 			case addr.Loop == "" || addr.Step == "":
 				return errors.New("name the gate with both --loop and --step")
 			}
-			if !s.factory.Has(addr) {
-				return fmt.Errorf("this factory has no gate %s", addr)
-			}
 
-			decision, verb := check.Approved, "approved"
+			verb := "approved"
 			if reject {
-				decision, verb = check.Rejected, "rejected"
+				verb = "rejected"
 			}
-			recorded := 0
-			for _, pc := range gate.Resolve(addr, s.packages).Checks {
-				name := pc.Package + "/" + pc.ID
-				if pc.Check.Type != contract.TypeApproval || (only != "" && only != name) {
-					continue
-				}
-				artifacts, err := gate.Artifacts(s.workspace, pc.Check.Artifacts)
-				if err != nil {
-					return err
-				}
-				if len(artifacts) == 0 {
-					return fmt.Errorf("%s has nothing to decide on: no file matches %s", name, strings.Join(pc.Check.Artifacts, ", "))
-				}
-				digest, err := check.ArtifactDigest(s.workspace, artifacts)
-				if err != nil {
-					return err
-				}
-				decided := check.Approval{Decision: decision, Digest: digest, By: by, At: time.Now().UTC(), Reason: reason}
-				if err := check.SaveApproval(s.workspace, addr.Loop, addr.Step, pc.Package, pc.ID, decided); err != nil {
-					return err
-				}
-				fmt.Fprintf(a.Stdout, "%s %s at gate %s for %s: %d file(s)\n", verb, name, addr, by, len(artifacts))
-				recorded++
+			recorded, err := s.Approve(ops.Decision{Addr: addr, Only: only, Reject: reject, Reason: reason, By: by, At: time.Now()})
+			for _, r := range recorded {
+				fmt.Fprintf(a.Stdout, "%s %s at gate %s for %s: %d file(s)\n", verb, r.Check, addr, by, r.Files)
 			}
-			if recorded == 0 {
-				if only != "" {
-					return fmt.Errorf("gate %s has no approval check %s", addr, only)
-				}
-				return fmt.Errorf("gate %s has no approval check", addr)
+			if err != nil {
+				return err
 			}
 			if waiting != nil {
 				fmt.Fprintf(a.Stdout, "continue with: factory produce --resume %s\n", waiting.ID)
@@ -281,7 +224,7 @@ func (a App) statusCmd(opts *options) *cobra.Command {
 			if len(args) == 1 {
 				id = args[0]
 			}
-			run, err := loadRun(workspace, id)
+			run, err := ops.LoadRun(workspace, id)
 			if err != nil {
 				return err
 			}
@@ -317,7 +260,7 @@ func (a App) statusCmd(opts *options) *cobra.Command {
 				model := &ui.Model{Base: workingDir()}
 				state := progress.Snapshot(run)
 				now := time.Now()
-				model.Apply(progress.RunStarted{Run: state, Factory: s.factory.Name, Tree: progress.Tree(s.factory)}, now)
+				model.Apply(progress.RunStarted{Run: state, Factory: s.Factory.Name, Tree: progress.Tree(s.Factory)}, now)
 				model.Apply(progress.RunFinished{Run: state}, now)
 				out := colorprofile.NewWriter(tty, os.Environ())
 				fmt.Fprintf(out, "\n%s\n\n", model.View(columns(tty), 0, now, ui.Colours()))
@@ -386,13 +329,6 @@ func gateResult(run *journal.Run, flag string) (*gate.Result, error) {
 	return nil, nil
 }
 
-func loadRun(workspace, id string) (*journal.Run, error) {
-	if id == latest {
-		return journal.Latest(workspace)
-	}
-	return journal.Load(workspace, id)
-}
-
 // request takes the change request from the argument or from a file.
 func request(args []string, file string) (string, error) {
 	text := ""
@@ -418,59 +354,4 @@ func request(args []string, file string) (string, error) {
 		return "", errors.New("produce needs a change request: `factory produce \"<what to build>\"` or --request-file")
 	}
 	return strings.TrimSpace(text), nil
-}
-
-// address parses a loop/step flag. An empty value means the flag is not set.
-func address(f *factory.Factory, flag, value string) (*factory.Address, error) {
-	if value == "" {
-		return nil, nil
-	}
-	loop, step, ok := strings.Cut(value, "/")
-	addr := factory.Address{Loop: loop, Step: step}
-	if !ok || !f.Has(addr) {
-		return nil, fmt.Errorf("--%s %q is not a step of this factory; write it as loop/step", flag, value)
-	}
-	return &addr, nil
-}
-
-// runnerSettings is the file the runner settings are read from: the one
-// --runner names, else runner.yaml of the workspace, else runner.yaml of the
-// package that ships the factory. The file need not exist.
-func runnerSettings(s *session, opts *options) string {
-	if opts.runnerFile != "" {
-		return inWorkspace(s.workspace, opts.runnerFile)
-	}
-	own := filepath.Join(s.workspace, defaultRunnerFile)
-	if _, err := os.Stat(own); err == nil || s.assembly.FactoryPackage == "" {
-		return own
-	}
-	return filepath.Join(s.assembly.FactoryDir, defaultRunnerFile)
-}
-
-// protected is the list of paths no agent may change: the fixed list, plus
-// the factory definition and the runner settings when they are files of the
-// workspace that the fixed list does not cover.
-func protected(workspace string, files ...string) []string {
-	paths := slices.Clone(guard.Protected)
-	for _, file := range files {
-		rel, err := filepath.Rel(workspace, file)
-		if err != nil || !filepath.IsLocal(rel) {
-			continue // outside the workspace, where the agent does not work
-		}
-		rel = filepath.ToSlash(rel)
-		covered := slices.ContainsFunc(paths, func(path string) bool {
-			return path == rel || (strings.HasSuffix(path, "/") && strings.HasPrefix(rel, path))
-		})
-		if !covered {
-			paths = append(paths, rel)
-		}
-	}
-	return paths
-}
-
-func inWorkspace(workspace, file string) string {
-	if filepath.IsAbs(file) {
-		return file
-	}
-	return filepath.Join(workspace, file)
 }

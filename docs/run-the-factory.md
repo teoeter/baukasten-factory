@@ -502,6 +502,64 @@ To see which tools a package asks for, run `factory plan` before you run `factor
 
 > **Security:** an agent with a shell tool runs commands on your machine, and `go test` runs code that an agent wrote. A package that you install can give a shell tool to the agent of a step. The protected paths keep the gate safe, not the machine. Use a container or a virtual machine for requests that you do not trust.
 
+## The workbench
+
+The workbench is the factory as a full-screen program for a person at a terminal. It has a menu and one screen for each task. You do not type a command for each step.
+
+```sh
+cd examples/shop
+../../bin/factory        # opens the workbench in a terminal
+../../bin/factory ui     # the same, as an explicit command
+```
+
+`factory` without a command opens the workbench only for a person: both ends are a terminal, and the command is not a CI job. In a pipe and in a CI job, `factory` prints its help, and `factory ui` ends with exit code 2. A pipeline thus never gets a program that waits for keys.
+
+| Screen | You can |
+|---|---|
+| Home | See if the factory is valid, how many packages are installed, and the budget of a run. A run that needs you is the first entry of the menu |
+| New run | Write the change request, or paste it. `Start at` and `Stop after` limit the run to a part of the factory, as `--from` and `--until` do |
+| Run | Watch the steps while the run goes on. The detail of the selected step shows what its agent does, the newest result of its gate with all findings, and the report of the agent |
+| Runs | See all runs of the workspace, the newest first. `/` filters them by id, status and request |
+| Factory | See what each package adds to each step: the same as `factory plan`. `g` runs the gate of the selected step |
+
+On the Run screen, you do what you do with three commands on the command line:
+
+| Key | Does | The command for a pipeline |
+|---|---|---|
+| `s` | Stops the run. You can continue it later | Ctrl-C |
+| `r` | Continues a run that stopped or failed | `factory produce --resume <run-id>` |
+| `a` | Approves at the gate that the run waits at. The run then continues | `factory approve`, then `factory produce --resume <run-id>` |
+| `x` | Rejects. The workbench asks for the reason, and the run continues with the reason as a finding | `factory approve --reject --reason "..."` |
+| `o` | Lists the files that the approval covers. Enter shows a file | |
+| `enter` | Shows the detail of the selected step on the full screen | `factory status --gate <loop/step>` |
+
+These keys work on each screen:
+
+| Key | Does |
+|---|---|
+| `↑` `↓`, or `j` `k` | Move the cursor |
+| `enter` | Open |
+| `esc` | Go back |
+| `?` | Show all keys of the screen |
+| `c` | Show the command that a pipeline uses for what the screen does |
+| `q`, or Ctrl-C | Quit |
+
+The footer always shows the keys that do something at this moment.
+
+The workbench asks before it does something that costs money or that you cannot take back:
+
+- before it stops a run, and before it quits while a run goes on
+- before it approves
+- before it starts a run in a workspace that has changes that are not committed
+- before it runs a gate that has a judge
+- before it drops a request that you wrote and did not start
+
+Only `y` confirms. Each other key keeps things as they are. One exception: when the workbench asks before it quits, a second Ctrl-C also confirms.
+
+A run belongs to the workbench that started it. If you quit, the workbench stops the run first and writes its record. When the workbench closes, it prints how the run stands and the command that continues it.
+
+The workbench and the commands use the same functions of the engine. Thus the workbench does nothing that a command cannot do, and the records in `.factory/` are the same.
+
 ## Measure the factory
 
 If you change an instruction, a rubric, a check or a model, the factory can become better or worse. Measure it before and after the change.
@@ -579,7 +637,9 @@ To add a request, put a Markdown file into `evals/testdata/requests/`. To add a 
 | `--runner` | The settings of `factory produce`, relative to the workspace. The file is optional | `runner.yaml` of the workspace. If there is none, the one of the package that contains the factory |
 | `--progress` | How `factory produce` shows a run: `auto`, `live` or `plain` | `auto`: the live view in a terminal, lines everywhere else |
 
-In a CI pipeline, run `bin/factory gate` or `bin/factory run` and use the exit code. Use `--json` to keep the report. The workflow [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) of this repository runs the tests and the gates that have validators only, so it needs no Claude account.
+`factory ui` uses `--workspace`, `--factory`, `--runner` and `--judge-timeout`. It prints no JSON.
+
+In a CI pipeline, run `bin/factory gate` or `bin/factory run` and use the exit code. Each command works without a terminal. Only [the workbench](#the-workbench) needs one. Use `--json` to keep the report. The workflow [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) of this repository runs the tests and the gates that have validators only, so it needs no Claude account.
 
 ## After you change a package
 

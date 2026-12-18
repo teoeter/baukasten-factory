@@ -2,6 +2,8 @@
 
 **Build your software factory from packages. One team defines the steps. Other teams add the components.**
 
+![The workbench in a terminal. The home screen says that the factory is valid and has a menu: review and approve, new run, runs, factory. The run screen shows the steps of a run as a tree, and beside it the gate that waits for approval with the files that the approval covers](docs/diagrams/workbench.svg)
+
 Baukasten Factory is a modular agentic software factory that is defined completely as code. It is the test of a pattern, [Federated Gate Contracts](https://github.com/teoeter/baukasten): each package declares where it takes part in the factory, so the team that runs the factory does not need to know the internal structure of each package. *Baukasten* is the German word for a construction kit.
 
 > **Status:** an experiment. Early draft, format version `fgc/v1alpha1`. The format and the engine can change. If you think that the pattern goes in the wrong direction, [open an issue](https://github.com/teoeter/baukasten-factory/issues).
@@ -121,7 +123,26 @@ The run stops at `outer/release`, because the `sign-off` package asks for a pers
 ../../bin/factory produce --resume latest
 ```
 
-The guide [Run the factory with its packages](docs/run-the-factory.md) shows each command and the tested versions of the tools.
+### In a terminal: the workbench
+
+`factory` without a command opens the workbench: the factory as a full-screen program with a menu. You write the request, watch the steps, read the findings of a gate, and approve or reject, without a command for each step.
+
+```sh
+cd examples/shop
+../../bin/factory
+```
+
+Press `?` to see the keys of a screen, and `c` to see the command that a pipeline uses for the same task.
+
+### In a pipeline: the commands
+
+Each command works without a terminal, prints JSON with `--json`, and reports its result as an exit code: 0 passed or completed, 1 failed, 2 configuration error, 3 waiting for approval. In a pipe or a CI job, `factory` never opens the workbench.
+
+```sh
+bin/factory produce --request-file request.md --json > run.json
+```
+
+The guide [Run the factory with its packages](docs/run-the-factory.md) shows each command, the workbench, and the tested versions of the tools.
 
 ## Write your own package
 

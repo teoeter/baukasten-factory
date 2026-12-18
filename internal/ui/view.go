@@ -211,18 +211,21 @@ func (m *Model) row(r *Row, termWidth int, now time.Time, st Styles) (string, []
 		rightWidth += width(c.text)
 	}
 
+	lead := []cell{{indent, st.Dim()}}
+	if m.Selected != nil && *m.Selected == r.Addr {
+		lead = []cell{{glyphCursor + " ", st.boldIn(st.accent)}, {indent[2:], st.Dim()}}
+	}
 	glyph, glyphPaint, namePaint, statePaint := m.look(r, now, st)
 	nameW := min(max(nameWidth-2*r.Depth, 6), max(lw-width(indent)-2-rightWidth-1, 1))
 	stateW := 0
 	if termWidth >= stateFrom {
 		stateW = max(lw-width(indent)-2-nameW-1-rightWidth, 0)
 	}
-	cells := []cell{
-		{indent, st.Dim()},
-		{glyph + " ", glyphPaint},
-		{pad(r.Addr.Step, nameW) + " ", namePaint},
-		{pad(m.state(r), stateW), statePaint},
-	}
+	cells := append(lead,
+		cell{glyph + " ", glyphPaint},
+		cell{pad(r.Addr.Step, nameW) + " ", namePaint},
+		cell{pad(m.state(r), stateW), statePaint},
+	)
 	line := render(append(cells, right...)...)
 	if m.over() {
 		return line, nil
@@ -731,12 +734,53 @@ func findings(result gate.Result, lw int, st Styles) []string {
 func (m *Model) end(termWidth int, st Styles) []string {
 	lw := room(termWidth)
 	run := m.Final
-	cost := money(run.CostUSD)
 	resume := "factory produce --resume " + run.ID
 	var lines []string
 	next := func(label, text string) {
 		lines = append(lines, hang("    "+pad(label, 8), text, lw, nil)...)
 	}
+
+	if addr, found := m.first(Failed); run.Status == journal.Failed && found && run.Reason == journal.ReasonGate {
+		if result, _ := m.lastGate(addr); result != nil {
+			lines = append(lines, findings(*result, lw, st)...)
+			lines = append(lines, "")
+		}
+	}
+	lines = append(lines, m.outcome(lw, st)...)
+
+	switch run.Status {
+	case journal.Awaiting:
+		lines = append(lines, "")
+		next("next", "factory approve")
+		next("then", resume)
+		next("reject", `factory approve --reject --reason "..."`)
+
+	case journal.Failed:
+		lines = append(lines, "")
+		advice := "repair the findings"
+		switch {
+		case run.Reason == journal.ReasonIntegrity:
+			advice = "restore the files, for example with `apm install`"
+		case run.Reason == journal.ReasonBudget:
+			advice = "raise budget_usd in runner.yaml"
+		case strings.Contains(run.Message, "no installed package gives guidance"):
+			advice = "repair the findings by hand, or install a package that extends the step"
+		}
+		next("next", advice+", then")
+		next("", resume)
+
+	case journal.Stopped:
+		next("next", resume)
+	}
+	return lines
+}
+
+// outcome says how the run ended: the verdict, what it cost and where its
+// record is.
+func (m *Model) outcome(lw int, st Styles) []string {
+	run := m.Final
+	cost := money(run.CostUSD)
+	var lines []string
 
 	switch run.Status {
 	case journal.Completed:
@@ -767,36 +811,17 @@ func (m *Model) end(termWidth int, st Styles) []string {
 				lines = append(lines, hang("    ", text, lw, st.Dim())...)
 			}
 		}
-		lines = append(lines, "")
-		next("next", "factory approve")
-		next("then", resume)
-		next("reject", `factory approve --reject --reason "..."`)
 
 	case journal.Failed:
 		addr, found := m.first(Failed)
-		result, dir := m.lastGate(addr)
-		if found && result != nil && run.Reason == journal.ReasonGate {
-			lines = append(lines, findings(*result, lw, st)...)
-			lines = append(lines, "")
-		}
+		_, dir := m.lastGate(addr)
 		head := glyphFail + " failed"
 		if found {
 			head += " at " + addr.String()
 		}
 		lines = append(lines, hang("  ", head+" · "+cost, lw, st.boldIn(st.bad))...)
 		lines = append(lines, hang("    ", run.Message, lw, nil)...)
-		lines = append(lines, record(m.dir(dir), lw, st), "")
-		advice := "repair the findings"
-		switch {
-		case run.Reason == journal.ReasonIntegrity:
-			advice = "restore the files, for example with `apm install`"
-		case run.Reason == journal.ReasonBudget:
-			advice = "raise budget_usd in runner.yaml"
-		case strings.Contains(run.Message, "no installed package gives guidance"):
-			advice = "repair the findings by hand, or install a package that extends the step"
-		}
-		next("next", advice+", then")
-		next("", resume)
+		lines = append(lines, record(m.dir(dir), lw, st))
 
 	case journal.Stopped:
 		what := run.Message
@@ -804,7 +829,6 @@ func (m *Model) end(termWidth int, st Styles) []string {
 			what = "stopped"
 		}
 		lines = append(lines, hang("  ", glyphStopped+" "+what+" · "+cost, lw, st.boldIn(st.warn))...)
-		next("next", resume)
 
 	default:
 		done, total := m.Progress()

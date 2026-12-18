@@ -1,4 +1,4 @@
-package cli
+package ops
 
 import (
 	"bytes"
@@ -17,12 +17,12 @@ import (
 // package and its version.
 const lockFile = "apm.lock.yaml"
 
-// origin says what a new run starts from: the commit of the workspace, the
+// Origin says what a new run starts from: the commit of the workspace, the
 // installed packages and the engine. changed lists the files of the
 // workspace that differ from the commit, as git names them. It is empty when
 // the workspace is not in a git repository or the repository has no commit:
 // then there is nothing to compare with.
-func origin(workspace string) (start journal.Origin, changed []string) {
+func Origin(workspace string) (start journal.Origin, changed []string) {
 	start.Engine = engineVersion()
 	if lock, err := os.ReadFile(filepath.Join(workspace, lockFile)); err == nil {
 		start.Lock = fmt.Sprintf("sha256:%x", sha256.Sum256(lock))

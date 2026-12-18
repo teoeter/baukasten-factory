@@ -22,6 +22,8 @@ const (
 	TypeApproval    = "approval"
 	OnFailBlock     = "block"
 	OnFailWarn      = "warn"
+	OnEmptyFail     = "fail"
+	OnEmptySkip     = "skip"
 )
 
 const (

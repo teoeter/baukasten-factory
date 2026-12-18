@@ -128,3 +128,19 @@ func TestUnknownAddressesReportsEntriesThisFactoryCannotApply(t *testing.T) {
 		t.Errorf("warnings = %q, want one naming package a and outer/audit", warnings)
 	}
 }
+
+func TestResolveCarriesOnEmptyAndFailWinsOverSkip(t *testing.T) {
+	skip := extend("inner", "verify", "block", "v")
+	skip.OnEmpty = contract.OnEmptySkip
+	plain := extend("inner", "verify", "block", "v")
+
+	twice := Resolve(verify, []apm.Package{pkg("a", map[string]string{"v": "validator"}, skip, plain)})
+	if got := twice.Checks[0].OnEmpty; got == contract.OnEmptySkip {
+		t.Errorf("OnEmpty = %q, want anything but skip: an entry without skip wins", got)
+	}
+
+	once := Resolve(verify, []apm.Package{pkg("a", map[string]string{"v": "validator"}, skip)})
+	if got := once.Checks[0].OnEmpty; got != contract.OnEmptySkip {
+		t.Errorf("OnEmpty = %q, want skip", got)
+	}
+}

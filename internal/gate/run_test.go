@@ -199,3 +199,21 @@ func TestRunRecordsTheModelOfAJudge(t *testing.T) {
 		t.Errorf("model = %q, want the model that judged", got)
 	}
 }
+
+func TestRunACheckWithNoArtifactsIsSkippedUnderOnEmptySkip(t *testing.T) {
+	validators := &fakeRunner{outcomes: map[string]check.Outcome{"format": pass}}
+	pc := planned("format", contract.TypeValidator, contract.OnFailBlock)
+	pc.OnEmpty = contract.OnEmptySkip
+
+	result := Run(context.Background(), t.TempDir(), Plan{Checks: []PlannedCheck{pc}}, Runners{Validator: validators})
+
+	if result.Status != StatusPass {
+		t.Errorf("gate status = %s, want pass: a skipped check does not block", result.Status)
+	}
+	if got := result.Checks[0]; got.Status != check.StatusSkipped || len(got.Findings) != 1 {
+		t.Errorf("check = %+v, want skipped with one finding that says why", got)
+	}
+	if validators.ran() != "" {
+		t.Errorf("ran %q, want nothing: there was no file to read", validators.ran())
+	}
+}

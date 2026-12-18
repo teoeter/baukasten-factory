@@ -99,6 +99,16 @@ func RunObserved(ctx context.Context, workspace string, plan Plan, runners Runne
 			}
 			continue
 		}
+		files, err := expand(workspace, pc.Check.Artifacts)
+		if err == nil && len(files) == 0 && pc.OnEmpty == contract.OnEmptySkip {
+			cr.Status = check.StatusSkipped
+			cr.Findings = []check.Finding{{Message: "no file matches " + strings.Join(pc.Check.Artifacts, ", ") + ": skipped, as on_empty says"}}
+			result.Checks = append(result.Checks, cr)
+			if observer != nil {
+				observer.CheckFinished(i, cr)
+			}
+			continue
+		}
 		if observer != nil {
 			observer.CheckStarted(i)
 		}
@@ -110,7 +120,7 @@ func RunObserved(ctx context.Context, workspace string, plan Plan, runners Runne
 		case contract.TypeApproval:
 			runner = runners.Approval
 		}
-		outcome := runOne(ctx, workspace, plan, pc, runner)
+		outcome := runOne(ctx, workspace, plan, pc, runner, files, err)
 
 		cr.Score = outcome.Score
 		cr.Model = outcome.Model
@@ -154,10 +164,9 @@ func RunObserved(ctx context.Context, workspace string, plan Plan, runners Runne
 	return result
 }
 
-// runOne expands the check's artifact patterns and hands the files to runner.
-// A check with nothing to read fails closed without running.
-func runOne(ctx context.Context, workspace string, plan Plan, pc PlannedCheck, runner check.Runner) check.Outcome {
-	artifacts, err := expand(workspace, pc.Check.Artifacts)
+// runOne hands the files the check's patterns matched to runner. A check
+// with nothing to read fails closed without running.
+func runOne(ctx context.Context, workspace string, plan Plan, pc PlannedCheck, runner check.Runner, artifacts []string, err error) check.Outcome {
 	if err != nil {
 		return check.Outcome{Err: err}
 	}

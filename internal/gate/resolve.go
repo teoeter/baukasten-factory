@@ -17,6 +17,9 @@ import (
 type PlannedCheck struct {
 	check.Spec
 	OnFail string
+	// OnEmpty says what the gate does when no file matches the check's
+	// patterns: contract.OnEmptySkip skips the check, anything else fails it.
+	OnEmpty string
 }
 
 // Plan lists the checks installed contracts attach to one gate, in the order
@@ -33,7 +36,7 @@ type Plan struct {
 // Order is deterministic: packages as given (lockfile order), entries of
 // extends in file order, component ids in listed order; then validators
 // before judges before approvals. A check reached more than once in one package runs once,
-// and block wins over warn.
+// block wins over warn, and fail wins over skip.
 func Resolve(addr factory.Address, pkgs []apm.Package) Plan {
 	var checks []PlannedCheck
 	position := map[string]int{}
@@ -53,12 +56,16 @@ func Resolve(addr factory.Address, pkgs []apm.Package) Plan {
 					if ext.OnFail == contract.OnFailBlock {
 						checks[at].OnFail = contract.OnFailBlock
 					}
+					if ext.OnEmpty != contract.OnEmptySkip {
+						checks[at].OnEmpty = ext.OnEmpty
+					}
 					continue
 				}
 				position[key] = len(checks)
 				checks = append(checks, PlannedCheck{
-					Spec:   check.Spec{Package: pkg.Name, PackageDir: pkg.Dir, ID: id, Check: component},
-					OnFail: ext.OnFail,
+					Spec:    check.Spec{Package: pkg.Name, PackageDir: pkg.Dir, ID: id, Check: component},
+					OnFail:  ext.OnFail,
+					OnEmpty: ext.OnEmpty,
 				})
 			}
 		}

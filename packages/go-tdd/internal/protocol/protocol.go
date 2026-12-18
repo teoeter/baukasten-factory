@@ -29,6 +29,14 @@ type Request struct {
 	Base string `json:"base,omitempty"`
 	// Changed are the artifacts the change touched.
 	Changed []string `json:"changed,omitempty"`
+	// Run says where the run record is. Only set inside a run.
+	Run *RunInfo `json:"run,omitempty"`
+}
+
+// RunInfo names the run that sends a request.
+type RunInfo struct {
+	ID  string `json:"id"`
+	Dir string `json:"dir"`
 }
 
 // Finding is one problem a validator found.
@@ -76,6 +84,44 @@ func Run(in io.Reader, out io.Writer, check CheckFunc) error {
 // the factory records as a failed check.
 func Main(check CheckFunc) {
 	if err := Run(os.Stdin, os.Stdout, check); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}
+
+// ActionFunc does deterministic work on the workspace and returns what it
+// could not do. An error means the action could not run.
+type ActionFunc func(req Request) ([]Finding, error)
+
+// reply is what an action returns to the factory.
+type reply struct {
+	OK       bool      `json:"ok"`
+	Findings []Finding `json:"findings"`
+}
+
+// RunAction reads a request from in, applies action and writes the reply to
+// out.
+func RunAction(in io.Reader, out io.Writer, action ActionFunc) error {
+	var req Request
+	if err := json.NewDecoder(in).Decode(&req); err != nil {
+		return fmt.Errorf("reading request: %w", err)
+	}
+	findings, err := action(req)
+	if err != nil {
+		return err
+	}
+	if findings == nil {
+		findings = []Finding{}
+	}
+	enc := json.NewEncoder(out)
+	enc.SetEscapeHTML(false)
+	return enc.Encode(reply{OK: len(findings) == 0, Findings: findings})
+}
+
+// ActionMain runs action against stdin and stdout and exits non-zero on
+// error, which the factory records as a failed action.
+func ActionMain(action ActionFunc) {
+	if err := RunAction(os.Stdin, os.Stdout, action); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}

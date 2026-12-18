@@ -64,6 +64,15 @@ components:
     run:
       exec: [go, run, ./checks/test-integrity]
 
+  # A formatting slip is not worth an agent's attempt. The go-test check
+  # still fails on unformatted code, so this is a help and not the rule.
+  gofmt-fix:
+    type: action
+    description: Formats the Go files that the change touched.
+    artifacts: ["app/**/*.go"]
+    run:
+      exec: [go, run, ./actions/gofmt-fix]
+
 # Which steps this package extends, and with which components.
 extends:
   # The plan step turns the specs into tasks. Its gate checks that no use
@@ -76,19 +85,19 @@ extends:
   # the verify step that follows judges the result.
   - loop: inner
     step: implement
-    with: [go-tdd-implement]
+    with: [go-tdd-implement, gofmt-fix]
 
   # The verify step runs the tests and repairs what fails. Its gate runs
   # them again, so the agent's word is not what counts.
   - loop: inner
     step: verify
-    with: [go-tdd-verify, go-test, use-case-tests, test-integrity]
+    with: [go-tdd-verify, gofmt-fix, go-test, use-case-tests, test-integrity]
 
   # The refine step simplifies code that passes. Its gate runs the tests
   # again, so the agent that broke something is the one that repairs it.
   - loop: inner
     step: refine
-    with: [go-tdd-refine, go-test, test-integrity]
+    with: [go-tdd-refine, gofmt-fix, go-test, test-integrity]
 
   # The gate after the inner loop. A failure here sends the whole loop back
   # to work with the findings.
@@ -100,4 +109,4 @@ extends:
   # made there cannot break what the build gate accepted.
   - loop: outer
     step: review
-    with: [go-test, use-case-tests, test-integrity]
+    with: [gofmt-fix, go-test, use-case-tests, test-integrity]

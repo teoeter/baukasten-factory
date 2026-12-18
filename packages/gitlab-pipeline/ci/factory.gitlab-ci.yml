@@ -1,0 +1,18 @@
+# The factory in GitLab CI, all parts. Copy this directory to ci/factory/
+# of the repository and add to its .gitlab-ci.yml:
+#
+#   include:
+#     - local: ci/factory/factory.gitlab-ci.yml
+#
+# To use some parts only, include factory-tools.gitlab-ci.yml and the files
+# of the jobs you want. A repository that runs the factory on developers'
+# machines only, and wants the handoff, leaves out factory-produce.
+#
+# The jobs use the stages build, test and deploy, which GitLab has by
+# default. A repository with stages of its own sets `stage` on a job after
+# the include.
+include:
+  - local: ci/factory/factory-tools.gitlab-ci.yml
+  - local: ci/factory/factory-produce.gitlab-ci.yml
+  - local: ci/factory/factory-gates.gitlab-ci.yml
+  - local: ci/factory/factory-merge-request.gitlab-ci.yml

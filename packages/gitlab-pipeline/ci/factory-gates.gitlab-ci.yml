@@ -1,0 +1,19 @@
+# The deterministic checks of every gate, on a clean machine, for a branch
+# that a run of the factory made. No judge runs here, so the job needs no
+# model and no key. The judges ran in the run, and their scores are in the
+# commit message.
+factory-gates:
+  extends: .factory-tools
+  stage: test
+  rules:
+    - if: $CI_COMMIT_BRANCH =~ /^factory\//
+  script:
+    - |
+      git fetch --quiet origin "${CI_DEFAULT_BRANCH}"
+      base="$(git merge-base HEAD FETCH_HEAD)"
+      request="$(git log -1 --format='%(trailers:key=Factory-Request-File,valueonly)' | head -n 1)"
+      if [ -z "$request" ] || [ ! -f "$request" ]; then
+        request="$(mktemp)"
+        git log -1 --format=%B > "$request"
+      fi
+      factory run --checks validators --base "$base" --request-file "$request"

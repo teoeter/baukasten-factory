@@ -1,0 +1,25 @@
+# The tools that every job of the factory needs. This file starts no job.
+#
+# A repository changes a variable by setting it in its own .gitlab-ci.yml
+# or in the settings of the project.
+variables:
+  # The engine: a tag, a commit or a branch of
+  # github.com/teoeter/baukasten-factory.
+  FACTORY_VERSION: "main"
+  # APM, the package manager that installs the packages of the factory.
+  FACTORY_APM_VERSION: "0.27.0"
+  # The Go of the image must be at least the version in the go.mod of the
+  # engine: the image sets GOTOOLCHAIN=local, so Go downloads no other.
+  FACTORY_IMAGE: "golang:1.26-bookworm"
+
+.factory-tools:
+  image: $FACTORY_IMAGE
+  variables:
+    # The whole history, so that a job can find where a branch started.
+    GIT_DEPTH: "0"
+  before_script:
+    - export PATH="$HOME/.local/bin:$(go env GOPATH)/bin:$PATH"
+    - curl -sSL https://aka.ms/apm-unix | sh -s -- "@v${FACTORY_APM_VERSION}"
+    - go install "github.com/teoeter/baukasten-factory/cmd/factory@${FACTORY_VERSION}"
+    - apm install
+    - factory validate

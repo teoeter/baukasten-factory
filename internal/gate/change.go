@@ -1,0 +1,128 @@
+package gate
+
+import (
+	"bytes"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+)
+
+// maxDiff is how much of a diff a check is given.
+const maxDiff = 200_000
+
+// Change is what a gate knows about the change whose result it checks: the
+// request it came from and the commit it started from.
+type Change struct {
+	// Request is the text of the change request. Empty when the gate runs
+	// outside a run and nobody gave one.
+	Request string
+	// Base is the commit the change started from. Empty when there is none
+	// to compare with: every file then counts as changed.
+	Base string
+
+	workspace string
+	touched   map[string]bool // tracked files that differ from Base
+	untracked map[string]bool // files Base does not have
+}
+
+// LoadChange asks git which files of the workspace differ from base.
+func LoadChange(workspace, request, base string) (*Change, error) {
+	c := &Change{Request: request, Base: base, workspace: workspace}
+	if base == "" {
+		return c, nil
+	}
+	tracked, err := gitOutput(workspace, "diff", "--relative", "--name-only", "--no-renames", "-z", base, "--")
+	if err != nil {
+		return nil, fmt.Errorf("finding the files the change touched: %w", err)
+	}
+	others, err := gitOutput(workspace, "ls-files", "--others", "--exclude-standard", "-z")
+	if err != nil {
+		return nil, fmt.Errorf("finding the files the change touched: %w", err)
+	}
+	c.touched = nameSet(tracked)
+	c.untracked = nameSet(others)
+	return c, nil
+}
+
+// Touched returns the files the change touched, in the order given. Without
+// a base every file counts.
+func (c *Change) Touched(files []string) []string {
+	if c == nil || c.Base == "" {
+		return files
+	}
+	var out []string
+	for _, f := range files {
+		if c.touched[f] || c.untracked[f] {
+			out = append(out, f)
+		}
+	}
+	return out
+}
+
+// Diff returns what the change did to the files: the git diff of the tracked
+// ones, then each new file whole. It is cut at maxDiff bytes.
+func (c *Change) Diff(files []string) (string, error) {
+	if c == nil || c.Base == "" || len(files) == 0 {
+		return "", nil
+	}
+	var tracked, fresh []string
+	for _, f := range files {
+		if c.untracked[f] {
+			fresh = append(fresh, f)
+		} else if c.touched[f] {
+			tracked = append(tracked, f)
+		}
+	}
+	var b strings.Builder
+	if len(tracked) > 0 {
+		args := append([]string{"diff", "--relative", "--no-color", "--no-ext-diff", c.Base, "--"}, tracked...)
+		out, err := gitOutput(c.workspace, args...)
+		if err != nil {
+			return "", fmt.Errorf("reading the diff of the change: %w", err)
+		}
+		b.WriteString(out)
+	}
+	for _, f := range fresh {
+		data, err := os.ReadFile(filepath.Join(c.workspace, filepath.FromSlash(f)))
+		if err != nil {
+			return "", fmt.Errorf("reading the new file %s: %w", f, err)
+		}
+		fmt.Fprintf(&b, "diff --git a/%s b/%s\nnew file\n--- /dev/null\n+++ b/%s\n", f, f, f)
+		text := strings.TrimSuffix(string(data), "\n")
+		if text != "" || len(data) > 0 {
+			for _, line := range strings.Split(text, "\n") {
+				b.WriteString("+" + line + "\n")
+			}
+		}
+	}
+	out := b.String()
+	if len(out) > maxDiff {
+		out = out[:maxDiff] + "\n[diff cut here]\n"
+	}
+	return out, nil
+}
+
+func nameSet(out string) map[string]bool {
+	set := map[string]bool{}
+	for _, name := range strings.Split(out, "\x00") {
+		if name != "" {
+			set[name] = true
+		}
+	}
+	return set
+}
+
+// gitOutput runs git in dir and returns its stdout. A failure carries stderr.
+func gitOutput(dir string, args ...string) (string, error) {
+	var out, errOut bytes.Buffer
+	cmd := exec.Command("git", args...)
+	cmd.Dir = dir
+	cmd.Stdout = &out
+	cmd.Stderr = &errOut
+	if err := cmd.Run(); err != nil {
+		return "", fmt.Errorf("git %s: %w: %s", args[0], err, strings.TrimSpace(errOut.String()))
+	}
+	return out.String(), nil
+}

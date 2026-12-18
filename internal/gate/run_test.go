@@ -355,3 +355,29 @@ func TestRunFailsACheckOfChangedFilesWhenNothingChanged(t *testing.T) {
 		t.Errorf("ran %q, want nothing", validators.ran())
 	}
 }
+
+func TestRunLeavesOutJudgesAndApprovalsWhenOnlyValidatorsAreAskedFor(t *testing.T) {
+	validators := &fakeRunner{outcomes: map[string]check.Outcome{"v": pass}}
+	judges := &fakeRunner{outcomes: map[string]check.Outcome{"j": fail}}
+	approvals := &fakeRunner{outcomes: map[string]check.Outcome{"a": fail}}
+	plan := Plan{Address: verify, ValidatorsOnly: true, Checks: []PlannedCheck{
+		planned("v", "validator", "block"), planned("j", "judge", "block"), planned("a", "approval", "block"),
+	}}
+
+	result := Run(context.Background(), workspaceWithSpecs(t), plan, Runners{Validator: validators, Judge: judges, Approval: approvals})
+
+	if !result.Passed() {
+		t.Errorf("gate status = %s, want pass", result.Status)
+	}
+	if got := statuses(result); got != "v=pass j=skipped a=skipped" {
+		t.Errorf("statuses = %s", got)
+	}
+	if validators.ran() != "v" || judges.ran() != "" || approvals.ran() != "" {
+		t.Errorf("ran validators %q, judges %q, approvals %q", validators.ran(), judges.ran(), approvals.ran())
+	}
+	for _, cr := range result.Checks[1:] {
+		if len(cr.Findings) != 1 || cr.Findings[0].Message != "left out: only the validators were asked for" {
+			t.Errorf("%s findings = %+v", cr.Check, cr.Findings)
+		}
+	}
+}

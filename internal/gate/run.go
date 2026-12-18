@@ -104,6 +104,10 @@ func RunObserved(ctx context.Context, workspace string, plan Plan, runners Runne
 			cr.Threshold = &needs
 		}
 
+		if plan.ValidatorsOnly && (kind == contract.TypeJudge || kind == contract.TypeApproval) {
+			skip(i, cr, "left out: only the validators were asked for")
+			continue
+		}
 		if (kind == contract.TypeJudge && validatorBlocked) || (kind == contract.TypeApproval && blocked) {
 			skip(i, cr, "")
 			continue

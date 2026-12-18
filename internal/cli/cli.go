@@ -249,12 +249,16 @@ func (a App) stepCmd(opts *options) *cobra.Command {
 
 func (a App) gateCmd(opts *options) *cobra.Command {
 	var addr factory.Address
-	var requestFile, base string
+	var requestFile, base, checks string
 	cmd := &cobra.Command{
 		Use:   "gate",
 		Short: "Run the checks attached to one gate",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
+			validatorsOnly, err := onlyValidators(checks)
+			if err != nil {
+				return err
+			}
 			s, err := load(opts)
 			if err != nil {
 				return err
@@ -263,6 +267,7 @@ func (a App) gateCmd(opts *options) *cobra.Command {
 				return fmt.Errorf("this factory has no gate %s", addr)
 			}
 			plan := gate.Resolve(addr, s.Packages)
+			plan.ValidatorsOnly = validatorsOnly
 			if plan.Change, err = a.change(s, requestFile, base); err != nil {
 				return err
 			}
@@ -280,18 +285,23 @@ func (a App) gateCmd(opts *options) *cobra.Command {
 	cmd.Flags().StringVar(&addr.Loop, "loop", "", "loop id of the gate")
 	cmd.Flags().StringVar(&addr.Step, "step", "", "step id of the gate")
 	addChangeFlags(cmd, &requestFile, &base)
+	addChecksFlag(cmd, &checks)
 	_ = cmd.MarkFlagRequired("loop")
 	_ = cmd.MarkFlagRequired("step")
 	return cmd
 }
 
 func (a App) runCmd(opts *options) *cobra.Command {
-	var requestFile, base string
+	var requestFile, base, checks string
 	cmd := &cobra.Command{
 		Use:   "run",
 		Short: "Run every gate in factory order, stopping after the first that fails",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
+			validatorsOnly, err := onlyValidators(checks)
+			if err != nil {
+				return err
+			}
 			s, err := load(opts)
 			if err != nil {
 				return err
@@ -306,6 +316,7 @@ func (a App) runCmd(opts *options) *cobra.Command {
 			for _, addr := range s.Factory.Walk() {
 				plan := gate.Resolve(addr, s.Packages)
 				plan.Change = change
+				plan.ValidatorsOnly = validatorsOnly
 				result := gate.Run(cmd.Context(), s.Workspace, plan, runners)
 				results = append(results, result)
 				if !opts.json {
@@ -324,7 +335,23 @@ func (a App) runCmd(opts *options) *cobra.Command {
 		},
 	}
 	addChangeFlags(cmd, &requestFile, &base)
+	addChecksFlag(cmd, &checks)
 	return cmd
+}
+
+func addChecksFlag(cmd *cobra.Command, checks *string) {
+	cmd.Flags().StringVar(checks, "checks", "all", "which checks run: all, or validators to leave out the judges and approvals")
+}
+
+// onlyValidators reads the value of --checks.
+func onlyValidators(checks string) (bool, error) {
+	switch checks {
+	case "all":
+		return false, nil
+	case "validators":
+		return true, nil
+	}
+	return false, errors.New("--checks takes all or validators")
 }
 
 func addChangeFlags(cmd *cobra.Command, requestFile, base *string) {

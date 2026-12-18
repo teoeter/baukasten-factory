@@ -31,6 +31,9 @@ type Plan struct {
 	// knows nothing: every file then counts as changed and no check gets a
 	// request.
 	Change *Change
+	// ValidatorsOnly leaves out every judge and every approval: they are
+	// reported as skipped and never start. For a job that has no model.
+	ValidatorsOnly bool
 }
 
 // Resolve collects the validators and judges every installed contract

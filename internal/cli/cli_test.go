@@ -487,3 +487,27 @@ func TestPlanShowsTheActionsOfAStep(t *testing.T) {
 		t.Errorf("code=%d stderr=%q, want the plan to show the action:\n%s", code, stderr, stdout)
 	}
 }
+
+func TestGateWithChecksValidatorsNeedsNoJudge(t *testing.T) {
+	code, stdout, _ := run(workspace(t, passing), fakeJudge{score: 0.1}, "gate", "--loop", "outer", "--step", "review", "--checks", "validators")
+
+	if code != 0 || !strings.Contains(stdout, "skipped demo/wording") {
+		t.Errorf("code=%d, want exit 0 and a skipped judge:\n%s", code, stdout)
+	}
+}
+
+func TestRunWithChecksValidatorsGoesThroughEveryGate(t *testing.T) {
+	code, stdout, _ := run(workspace(t, passing), fakeJudge{score: 0.1}, "run", "--checks", "validators")
+
+	if code != 0 || strings.Count(stdout, "gate ") != 5 {
+		t.Errorf("code=%d, want 0 and five gate reports:\n%s", code, stdout)
+	}
+}
+
+func TestAnUnknownValueOfChecksIsAConfigurationError(t *testing.T) {
+	code, _, stderr := run(workspace(t, passing), nil, "gate", "--loop", "outer", "--step", "review", "--checks", "judges")
+
+	if code != 2 || !strings.Contains(stderr, "--checks takes all or validators") {
+		t.Errorf("code=%d stderr=%q", code, stderr)
+	}
+}

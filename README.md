@@ -2,17 +2,52 @@
 
 **Build your software factory from packages. One team defines the steps. Other teams add the components.**
 
+Baukasten Factory is a modular agentic software factory that is defined completely as code. It is the test of a pattern, [Federated Gate Contracts](https://github.com/teoeter/baukasten): each package declares where it takes part in the factory, so the team that runs the factory does not need to know the internal structure of each package. *Baukasten* is the German word for a construction kit.
+
+> **Status:** an experiment. Early draft, format version `fgc/v1alpha1`. The format and the engine can change. If you think that the pattern goes in the wrong direction, [open an issue](https://github.com/teoeter/baukasten-factory/issues).
+
+## The problem
+
+In an enterprise, one team runs the agentic software factory. Many other teams own the knowledge that the factory must apply:
+
+- security rules
+- architecture standards
+- the pipeline
+- specification templates
+
+Skills and hooks give a package its capabilities. But they do not give a portable contract at the level of the factory: a description of when these capabilities must take part in the factory lifecycle. Without that contract, the factory team must know each package and connect it to the factory. That approach does not scale in an enterprise.
+
+## The idea: the package declares its integration points
+
 A software factory sends a change request through fixed steps: specify, plan, build, review, release. At each step, an agent does the work and a gate checks the result. If the gate fails, the agent gets the findings and does the work again.
 
-In Baukasten Factory, the steps and their content have different owners:
+With Federated Gate Contracts, the author of a package declares the steps that the package extends. This is a part of the contract of the [`spec-as-code`](packages/spec-as-code/contract.yaml) package:
+
+```yaml
+extends:
+  - loop: outer
+    step: specify
+    with: [spec-as-code, use-case-template, rule-references]
+    on_fail: block
+```
+
+The author of the factory writes only the steps, and the names of the packages that a step requires. This is a part of the [factory definition](packages/go-factory/factory.yaml):
+
+```yaml
+loops:
+  outer:
+    steps:
+      - id: specify
+        requires: [spec-as-code]
+```
+
+Thus the steps and their content have different owners:
 
 - **The factory defines the steps.** One file, `factory.yaml`, contains the loops, the steps, and one gate after each step.
 - **The packages add the components.** A package names the steps that it extends. It adds skills and instructions for the agent, and checks for the gate.
 - **The engine has no features of its own.** It reads the files and runs the steps. A step without a package starts no agent.
 
-A package cannot add, remove, or reorder steps. Thus the team that operates the factory controls its shape, and the other teams control its content.
-
-> **Status:** early draft, format version `fgc/v1alpha1`. The format and the engine can change.
+A package cannot add, remove, or reorder steps. The team that operates the factory controls its shape, and the other teams control its content.
 
 ![The factory is built from five packages, assembled by the engine, and run step by step with claude -p](docs/diagrams/software-factory-implementation.svg)
 

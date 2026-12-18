@@ -15,6 +15,7 @@ import (
 	"github.com/teoeter/baukasten-factory/internal/check"
 	"github.com/teoeter/baukasten-factory/internal/factory"
 	"github.com/teoeter/baukasten-factory/internal/gate"
+	"github.com/teoeter/baukasten-factory/internal/intent"
 	"github.com/teoeter/baukasten-factory/internal/ops"
 	"github.com/teoeter/baukasten-factory/internal/report"
 	"github.com/teoeter/baukasten-factory/internal/step"
@@ -42,6 +43,8 @@ type App struct {
 	Stderr io.Writer
 	Judge  check.Judge
 	Agent  agent.Agent
+	// Analyst overrides the backend that helps to write an intent.
+	Analyst intent.Analyst
 }
 
 type options struct {
@@ -86,7 +89,7 @@ func (a App) Run(args []string) int {
 	flags.StringVar(&opts.runnerFile, "runner", "", "runner settings for produce, relative to the workspace (default: runner.yaml of the workspace, else of the package that ships the factory; the file is optional)")
 
 	root.AddCommand(a.validateCmd(opts), a.planCmd(opts), a.stepCmd(opts), a.gateCmd(opts), a.runCmd(opts))
-	root.AddCommand(a.produceCmd(opts), a.approveCmd(opts), a.statusCmd(opts), a.statsCmd(opts), a.uiCmd(opts))
+	root.AddCommand(a.produceCmd(opts), a.approveCmd(opts), a.statusCmd(opts), a.statsCmd(opts), a.intentCmd(opts), a.uiCmd(opts))
 
 	err := root.Execute()
 	switch {
@@ -118,7 +121,7 @@ func (a App) warn(s *ops.Session) {
 // engine is the backends of this command: the ones of the App, or the
 // Claude CLI.
 func (a App) engine(opts *options) ops.Engine {
-	return ops.Engine{Judge: a.Judge, Agent: a.Agent, JudgeTimeout: opts.judgeTimeout}
+	return ops.Engine{Judge: a.Judge, Agent: a.Agent, Analyst: a.Analyst, JudgeTimeout: opts.judgeTimeout}
 }
 
 func (a App) runners(opts *options) gate.Runners { return a.engine(opts).Runners() }

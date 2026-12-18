@@ -78,11 +78,7 @@ func (a App) produceCmd(opts *options) *cobra.Command {
 					return fmt.Errorf("run %s is completed: there is nothing to resume", run.ID)
 				}
 			} else {
-				request, err := request(args, requestFile)
-				if err != nil {
-					return err
-				}
-				if run, err = s.Start(request, allowDirty, time.Now()); err != nil {
+				if run, err = a.start(s, args, requestFile, allowDirty); err != nil {
 					return err
 				}
 			}
@@ -136,7 +132,7 @@ func (a App) produceCmd(opts *options) *cobra.Command {
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&requestFile, "request-file", "", "read the change request from this file")
+	cmd.Flags().StringVar(&requestFile, "request-file", "", "read the change request from this file, such as an intent (see `factory intent`); a dash reads stdin")
 	cmd.Flags().StringVar(&resume, "resume", "", "continue the run with this id, or `latest`")
 	cmd.Flags().StringVar(&from, "from", "", "start at this step, as loop/step; earlier steps are skipped")
 	cmd.Flags().StringVar(&until, "until", "", "stop after the gate of this step passed, as loop/step")
@@ -329,29 +325,25 @@ func gateResult(run *journal.Run, flag string) (*gate.Result, error) {
 	return nil, nil
 }
 
-// request takes the change request from the argument or from a file.
-func request(args []string, file string) (string, error) {
-	text := ""
+// start records a new run. Its request is the argument, the text of a file
+// or, when the file is a dash, what stdin holds.
+func (a App) start(s *ops.Session, args []string, file string, allowDirty bool) (*journal.Run, error) {
 	switch {
 	case len(args) > 0 && file != "":
-		return "", errors.New("give the request as an argument or with --request-file, not both")
+		return nil, errors.New("give the request as an argument or with --request-file, not both")
 	case len(args) > 0:
-		text = args[0]
+		return s.Start(args[0], allowDirty, time.Now())
 	case file == "-":
 		raw, err := io.ReadAll(os.Stdin)
 		if err != nil {
-			return "", err
+			return nil, err
 		}
-		text = string(raw)
+		if strings.TrimSpace(string(raw)) == "" {
+			return nil, errors.New("produce read no change request from stdin")
+		}
+		return s.Start(string(raw), allowDirty, time.Now())
 	case file != "":
-		raw, err := os.ReadFile(file)
-		if err != nil {
-			return "", err
-		}
-		text = string(raw)
+		return s.StartFrom(file, allowDirty, time.Now())
 	}
-	if strings.TrimSpace(text) == "" {
-		return "", errors.New("produce needs a change request: `factory produce \"<what to build>\"` or --request-file")
-	}
-	return strings.TrimSpace(text), nil
+	return nil, errors.New("produce needs a change request: `factory produce \"<what to build>\"` or --request-file")
 }

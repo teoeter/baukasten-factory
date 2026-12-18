@@ -128,7 +128,7 @@ func (h *home) menu(a *App) []item {
 			}})
 		}
 		items = append(items, item{label: "New run", detail: "send a change request through the factory", open: func(a *App) tea.Cmd {
-			return a.push(newRequest(a, h.session, h.budgetUSD))
+			return a.push(newIntake(h.session, h.budgetUSD))
 		}})
 	}
 

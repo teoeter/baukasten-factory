@@ -22,6 +22,7 @@ import (
 	"github.com/teoeter/baukasten-factory/internal/factory"
 	"github.com/teoeter/baukasten-factory/internal/gate"
 	"github.com/teoeter/baukasten-factory/internal/guard"
+	"github.com/teoeter/baukasten-factory/internal/intent"
 	"github.com/teoeter/baukasten-factory/internal/journal"
 	"github.com/teoeter/baukasten-factory/internal/progress"
 	"github.com/teoeter/baukasten-factory/internal/runcfg"
@@ -66,11 +67,13 @@ func (s *Session) Warnings() []string {
 	return append(warnings, step.Warnings(s.Factory, s.Packages)...)
 }
 
-// Engine is the backends that do the work of a run. A nil Judge and a nil
-// Agent mean the Claude CLI.
+// Engine is the backends that do the work: of a run, and of writing its
+// intent. A nil Judge and a nil Agent mean the Claude CLI.
 type Engine struct {
 	Judge check.Judge
 	Agent agent.Agent
+	// Analyst helps a person write an intent. Nil means the Claude CLI.
+	Analyst intent.Analyst
 	// JudgeTimeout limits one call of the default judge.
 	JudgeTimeout time.Duration
 }
@@ -138,11 +141,25 @@ func (e *DirtyError) Error() string {
 // Start records a new run for a change request. A workspace with changes
 // that are not committed gives a DirtyError, unless allowDirty is set.
 func (s *Session) Start(request string, allowDirty bool, now time.Time) (*journal.Run, error) {
+	return s.start(request, "", allowDirty, now)
+}
+
+// start records a new run. file names the file of the workspace that the
+// request was read from, or is empty.
+func (s *Session) start(request, file string, allowDirty bool, now time.Time) (*journal.Run, error) {
 	request = strings.TrimSpace(request)
 	if request == "" {
 		return nil, errors.New("a run needs a change request: say what to build")
 	}
 	start, changed := Origin(s.Workspace)
+	if file != "" {
+		// The file of the request belongs to the run. Git names a folder
+		// that is all new by the folder alone.
+		changed = slices.DeleteFunc(changed, func(name string) bool {
+			return name == file || (strings.HasSuffix(name, "/") && strings.HasPrefix(file, name))
+		})
+		start.Dirty = len(changed) > 0
+	}
 	if len(changed) > 0 && !allowDirty {
 		return nil, &DirtyError{Changed: changed}
 	}
@@ -151,6 +168,7 @@ func (s *Session) Start(request string, allowDirty bool, now time.Time) (*journa
 		return nil, err
 	}
 	run.Origin = &start
+	run.RequestFile = file
 	return run, run.Save()
 }
 

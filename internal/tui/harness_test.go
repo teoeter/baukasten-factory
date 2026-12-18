@@ -7,14 +7,16 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 
-	"github.com/teoeter/baukasten-factory/internal/factory"
+	"github.com/teoeter/baukasten-factory/internal/check"
 	"github.com/teoeter/baukasten-factory/internal/factorytest"
+	"github.com/teoeter/baukasten-factory/internal/intent"
 	"github.com/teoeter/baukasten-factory/internal/journal"
 	"github.com/teoeter/baukasten-factory/internal/ops"
 	"github.com/teoeter/baukasten-factory/internal/runner"
@@ -25,10 +27,7 @@ var update = flag.Bool("update", false, "write the golden files anew")
 
 var runID = regexp.MustCompile(`(\d{8}-\d{6})-[0-9a-f]{4}`)
 
-var (
-	noon   = time.Date(2026, 12, 18, 12, 0, 0, 0, time.UTC)
-	review = factory.Address{Loop: "outer", Step: "review"}
-)
+var noon = time.Date(2026, 12, 18, 12, 0, 0, 0, time.UTC)
 
 // bench drives the workbench as Bubble Tea would: it passes one message
 // after the other to Update and runs every command that comes back, until
@@ -38,7 +37,10 @@ type bench struct {
 	app    *App
 	ws     string
 	worker *factorytest.Agent
-	quit   bool
+	// analyst is who the workbench asks to help with an intent.
+	analyst *factorytest.Analyst
+	quit    bool
+	judge   *judge
 	// held are the commands that wait for a run whose agent is held.
 	held []chan tea.Msg
 }
@@ -58,10 +60,14 @@ func openHeld(t *testing.T, ws string) *bench {
 
 func openWith(t *testing.T, ws string, worker *factorytest.Agent) *bench {
 	t.Helper()
-	b := &bench{t: t, ws: ws, worker: worker}
+	b := &bench{t: t, ws: ws, worker: worker, analyst: &factorytest.Analyst{
+		Questions: []string{"Until when can a customer cancel?"},
+		Doc:       intent.Parse(factorytest.Intent),
+	}}
+	b.judge = &judge{score: 0.9}
 	b.app = New(Options{
 		Workspace: ws,
-		Engine:    ops.Engine{Judge: factorytest.Judge{Score: 0.9}, Agent: b.worker},
+		Engine:    ops.Engine{Judge: b.judge, Agent: b.worker, Analyst: b.analyst},
 		By:        "ana",
 		Styles:    ui.Plain(),
 		Now:       func() time.Time { return noon },
@@ -77,6 +83,21 @@ func openWith(t *testing.T, ws string, worker *factorytest.Agent) *bench {
 	b.run(b.app.Init())
 	b.send(tea.WindowSizeMsg{Width: 100, Height: 30})
 	return b
+}
+
+// judge scores what it is given and counts how often it was asked.
+type judge struct {
+	score    float64
+	findings []check.JudgeFinding
+	mu       sync.Mutex
+	calls    int
+}
+
+func (j *judge) Evaluate(context.Context, check.JudgeRequest) (check.JudgeVerdict, error) {
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	j.calls++
+	return check.JudgeVerdict{Score: j.score, Findings: j.findings}, nil
 }
 
 // send passes messages to the workbench and runs what follows from them.
@@ -128,7 +149,7 @@ func (b *bench) wait(done chan tea.Msg) (msg tea.Msg, parked bool) {
 		case <-deadline:
 			b.t.Fatal("a command of the workbench did not return within 10 seconds")
 		case <-time.After(5 * time.Millisecond):
-			if !b.worker.Holding() {
+			if !b.worker.Holding() && !b.analyst.Holding() {
 				continue
 			}
 			// What the run reported before its agent was held is on its way.

@@ -188,7 +188,7 @@ func TestTheCommandOfARunThatWaitsIsWhatAPipelineWouldRun(t *testing.T) {
 func started(t *testing.T, verdict string) *bench {
 	t.Helper()
 	b := openHeld(t, factorytest.Workspace(t, verdict))
-	b.keys("enter")
+	b.keys("enter", "5")
 	b.typed("Customers can cancel an order.")
 	b.keys("ctrl+s")
 	return b
@@ -277,7 +277,7 @@ func TestQuitWhileARunGoesOnStopsTheRunBeforeTheWorkbenchCloses(t *testing.T) {
 
 func TestARunThatFailsShowsTheFindingsOfItsGate(t *testing.T) {
 	b := open(t, factorytest.Workspace(t, factorytest.Failing))
-	b.keys("enter")
+	b.keys("enter", "5")
 	b.typed("Customers can cancel an order.")
 
 	b.keys("ctrl+s")

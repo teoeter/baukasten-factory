@@ -141,7 +141,7 @@ func (l *runList) update(a *App, msg tea.Msg) tea.Cmd {
 				a.say("The factory of this workspace does not load: the home screen says why.")
 				return nil
 			}
-			return a.push(newRequest(a, l.session, l.budgetUSD))
+			return a.push(newIntake(l.session, l.budgetUSD))
 		}
 	}
 	return nil

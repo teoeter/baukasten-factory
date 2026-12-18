@@ -205,6 +205,63 @@ apm install
 
 A run uses your Claude account. The `runner.yaml` of the `go-factory` package sets an upper limit for the cost of one run.
 
+### Write the intent
+
+The request can be a sentence, as above. For a change that needs more than a sentence, write an intent: a file that says what changes and why, before a person or an agent decides how. The format is the `intent.md` of Anthropic's [AI-native SDLC playbook](https://academy.claude.com/courses/ai-native-sdlc-playbook/capture-intent). The playbook describes the sections and gives no rules for them. The rules below are the rules of this engine.
+
+```markdown
+# Intent: Cancel an order
+Author: ana. Status: draft.
+
+## Problem
+Customers cannot cancel an order. They call the service desk, which cancels it by hand.
+
+## Proposed outcome
+A customer cancels an order in the shop, and the service desk gets no such calls.
+
+## Affected users and systems
+Customers, the service desk and the shop.
+
+## Constraints
+An order can be cancelled until it is dispatched.
+
+## Open questions
+None.
+```
+
+| Section | Contains |
+|---|---|
+| Problem | What is wrong or missing today, and for whom. The problem, not a solution |
+| Proposed outcome | What is different when the work is done, written so that a person can observe it |
+| Affected users and systems | Who uses it, who else is affected, and which systems or data it touches |
+| Constraints | What must hold: rules, deadlines, and what must not change. `None.` if there are none |
+| Open questions | What is not decided, and who can decide it. `None.` if there are none |
+
+Three commands work with an intent:
+
+```sh
+../../bin/factory intent new "Cancel an order"             # writes the template below intents/ and prints its file
+../../bin/factory intent lint intents/<folder>/intent.md   # checks the intent against the rules
+../../bin/factory intent draft ticket.txt                  # asks Claude to write an intent from a ticket
+../../bin/factory produce --request-file intents/<folder>/intent.md
+```
+
+`factory intent lint` checks these rules. It does not call a model.
+
+| Rule | The intent must |
+|---|---|
+| `title` | Start with the heading `# Intent: <title>` |
+| `author` | Name the author below the title, as `Author: <name>. Status: draft.` |
+| `section-missing` | Have each of the five sections as a second-level heading |
+| `section-empty` | Have text in each section. A comment is not text |
+| `placeholder` | Not use `TBD`, `TODO` or `?` as the text of a section. `None.` is an answer only for Constraints and Open questions |
+
+The exit code is 0 if the intent meets the rules, and 1 if it has findings. With `--review`, Claude also gives the intent a score against a rubric: is the problem a problem and not a solution, can a person observe the outcome, are the constraints statements that can be true or false. A score below 0.8 gives exit code 1. The review is one call of Claude. It runs only for an intent that meets the rules.
+
+`factory intent draft` reads a ticket from a file, or from stdin with `-`. Claude sorts the text into the five sections and leaves a section empty if the ticket says nothing for it. The command saves the intent, prints its file, and lists on stderr what the intent does not have. The exit code is 1 if the draft has such gaps.
+
+A run that starts with `--request-file` records the file, if the file is in the workspace. The agents get the full text of the intent as the change request. No agent can change a file below `intents/`: the factory compares these files after each agent session and stops the run if one changed. The intent of a run is not a change that stops `factory produce`, also when it is not committed.
+
 A run starts from a commit. If the workspace is in a git repository and has changes that are not committed, `factory produce` does not start: the run could not tell its own changes from yours. Commit the changes, or add `--allow-dirty`. The example workspace of this repository has specs and code that are committed, so a run there starts without the flag. A workspace that is not in a git repository has no such check.
 
 In a terminal, the run is shown as a live view: see [Watch a run](#watch-a-run). In a pipe, in a CI job and with `--progress plain`, the output is one line per event. This is that output for a run with this request. The findings of the judges are left out here:
@@ -340,7 +397,7 @@ The command chooses the live view when its output is a terminal, `--json` is not
 1. **It resolves the brief.** If no package gives a skill or an instruction to the step, the runner starts no agent. The factory has no features of its own.
 2. **It decides the tools of the agent.** The agent gets the tools that `runner.yaml` gives to the step, and the tools that the skills and instructions of the step need. It does not get a tool that `deny_tools` names.
 3. **It starts the agent.** Each attempt is a new session. The agent sees the brief of this step, the checks of the gate, the change request, the reports of the earlier steps, and the findings of the last failed gate. It does not see `CLAUDE.md` or the skills and rules that APM copied to `.claude/`.
-4. **It compares the protected paths.** An agent must not change what judges its work. If one of these paths is different after the session, the run fails and does not try again: `apm_modules/`, `apm.lock.yaml`, `apm.yml`, `factory.yaml`, `runner.yaml`, `.factory/`, `.claude/`. A step can protect more paths with `protect` in `runner.yaml`. In this factory, the agents that write code cannot change `specs/` and `plans/`.
+4. **It compares the protected paths.** An agent must not change what judges its work. If one of these paths is different after the session, the run fails and does not try again: `apm_modules/`, `apm.lock.yaml`, `apm.yml`, `factory.yaml`, `runner.yaml`, `.factory/`, `.claude/`, `intents/`. A step can protect more paths with `protect` in `runner.yaml`. In this factory, the agents that write code cannot change `specs/` and `plans/`.
 5. **It runs the gate.** A gate that passes lets the run go to the next step.
 6. **A gate that fails sends its findings back to the work.** The work is done again, up to `max_attempts`. For a step that runs a loop, the work is the loop: if `outer/build` fails, the inner loop runs again and its agents get the findings of `outer/build`.
 
@@ -517,7 +574,7 @@ cd examples/shop
 | Screen | You can |
 |---|---|
 | Home | See if the factory is valid, how many packages are installed, and the budget of a run. A run that needs you is the first entry of the menu |
-| New run | Write the change request, or paste it. `Start at` and `Stop after` limit the run to a part of the factory, as `--from` and `--until` do |
+| New run | Choose how you say what the factory builds: see [Give the intent in the workbench](#give-the-intent-in-the-workbench). `Start at` and `Stop after` limit the run to a part of the factory, as `--from` and `--until` do |
 | Run | Watch the steps while the run goes on. The detail of the selected step shows what its agent does, the newest result of its gate with all findings, and the report of the agent |
 | Runs | See all runs of the workspace, the newest first. `/` filters them by id, status and request |
 | Factory | See what each package adds to each step: the same as `factory plan`. `g` runs the gate of the selected step |
@@ -552,13 +609,40 @@ The workbench asks before it does something that costs money or that you cannot 
 - before it approves
 - before it starts a run in a workspace that has changes that are not committed
 - before it runs a gate that has a judge
-- before it drops a request that you wrote and did not start
+- before it drops a request or an intent that you wrote and did not save
+- before it asks Claude: to sort a ticket, to ask the questions of an interview, and to review an intent
+- before it starts a run from an intent that does not meet the rules
 
 Only `y` confirms. Each other key keeps things as they are. One exception: when the workbench asks before it quits, a second Ctrl-C also confirms.
 
 A run belongs to the workbench that started it. If you quit, the workbench stops the run first and writes its record. When the workbench closes, it prints how the run stands and the command that continues it.
 
 The workbench and the commands use the same functions of the engine. Thus the workbench does nothing that a command cannot do, and the records in `.factory/` are the same.
+
+### Give the intent in the workbench
+
+`New run` asks how you want to say what the factory builds. Each way shows what it does and what it costs before you choose it.
+
+| Way | What you do | Cost |
+|---|---|---|
+| Write or paste | You get the template with one line of guidance below each heading. Write below the headings. If you paste a complete intent, it replaces the template. `ctrl+o` opens your editor | None |
+| From a ticket | Paste a Jira ticket as it is. Claude sorts it into the five sections and adds nothing. Thus the review shows what the ticket does not say | One call of Claude |
+| Wizard | Six steps: the title and the five sections. Each step asks one question and shows an example. `tab` goes to the next step, `shift+tab` goes back | None |
+| Grill me | You say in one sentence what you want. Claude then asks one question at a time and suggests an answer to each: `ctrl+y` takes the suggestion. `ctrl+d` stops the interview, and Claude writes the intent from the answers | One call for each question, 12 at most |
+| Just a sentence | Write a short request. No intent is saved | None |
+
+The workbench does not read a ticket from Jira. You paste the text of the ticket.
+
+The first four ways end on the review screen. It shows a mark for the title and for each section, the findings of the rules, and the text of the intent.
+
+| Key | Does | The command for a pipeline |
+|---|---|---|
+| `e` | Opens the intent in a text field. The cursor is at the first finding | |
+| `r` | Asks Claude to review the intent. Claude gives a score and its findings | `factory intent lint <file> --review` |
+| `s` | Saves the intent below `intents/` | |
+| `enter` | Saves the intent and opens the screen that starts the run. If the rules have findings, the workbench asks first | `factory produce --request-file <file>` |
+
+`r` works only when the intent meets the rules. You do not pay for a review of an intent that has an empty section.
 
 ## Measure the factory
 

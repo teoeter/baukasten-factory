@@ -26,6 +26,8 @@ var Protected = []string{
 	"runner.yaml",
 	".factory/",
 	".claude/",
+	// The intents are the word of a person: what to build and why.
+	"intents/",
 }
 
 // Snapshot maps every file under a set of protected paths to a hash of its

@@ -3,16 +3,14 @@ package tui
 import (
 	"errors"
 	"fmt"
-	"os"
-	"os/exec"
-	"slices"
+	"path/filepath"
 	"strings"
 
 	"charm.land/bubbles/v2/textarea"
 	tea "charm.land/bubbletea/v2"
-	"charm.land/lipgloss/v2"
 
 	"github.com/teoeter/baukasten-factory/internal/factory"
+	"github.com/teoeter/baukasten-factory/internal/journal"
 	"github.com/teoeter/baukasten-factory/internal/ops"
 	"github.com/teoeter/baukasten-factory/internal/runner"
 	"github.com/teoeter/baukasten-factory/internal/ui"
@@ -33,7 +31,12 @@ type request struct {
 	session   *ops.Session
 	budgetUSD float64
 	area      textarea.Model
-	focus     int
+	// file is the intent the run is built from, relative to the workspace,
+	// and title what it is called. With an intent there is nothing to write
+	// on this screen: it only starts the run.
+	file  string
+	title string
+	focus int
 	// steps are the steps of the factory in the order it reaches their
 	// gates. from and until are positions in it, counted from one: zero
 	// means the run is not narrowed.
@@ -42,29 +45,26 @@ type request struct {
 	problem     string
 }
 
-// edited carries back what a person wrote in their editor.
-type edited struct {
-	path string
-	err  error
-}
-
 func newRequest(_ *App, session *ops.Session, budgetUSD float64) *request {
-	area := textarea.New()
-	area.Placeholder = "Customers can cancel an order before it is dispatched."
-	area.ShowLineNumbers = false
-	area.Prompt = "┃ "
-	area.CharLimit = 0
-	plain := lipgloss.NewStyle()
-	styles := area.Styles()
-	styles.Focused = textarea.StyleState{Base: plain, Text: plain, CursorLine: plain, Placeholder: plain.Faint(true), Prompt: plain.Foreground(lipgloss.Cyan), EndOfBuffer: plain, LineNumber: plain.Faint(true), CursorLineNumber: plain.Faint(true), Selection: plain.Reverse(true)}
-	styles.Blurred = textarea.StyleState{Base: plain, Text: plain, CursorLine: plain, Placeholder: plain.Faint(true), Prompt: plain.Faint(true), EndOfBuffer: plain, LineNumber: plain.Faint(true), CursorLineNumber: plain.Faint(true), Selection: plain.Reverse(true)}
-	styles.Cursor.Blink = false
-	area.SetStyles(styles)
+	area := newArea("Customers can cancel an order before it is dispatched.")
 	return &request{session: session, budgetUSD: budgetUSD, area: area, steps: session.Factory.Walk()}
 }
 
-func (r *request) crumb() string { return "New run" }
-func (r *request) typing() bool  { return r.focus == fieldRequest }
+// newStart is the screen that starts a run from an intent that is saved.
+func newStart(session *ops.Session, budgetUSD float64, file, title string) *request {
+	r := newRequest(nil, session, budgetUSD)
+	r.file, r.title, r.focus = file, title, fieldStart
+	return r
+}
+
+func (r *request) crumb() string {
+	if r.file != "" {
+		return "Start"
+	}
+	return "A sentence"
+}
+
+func (r *request) typing() bool { return r.focus == fieldRequest }
 
 func (r *request) enter(*App) tea.Cmd {
 	if r.focus == fieldRequest {
@@ -91,6 +91,9 @@ func (r *request) command(*App) string {
 		text = "<what to build>"
 	}
 	command := fmt.Sprintf("factory produce %q", text)
+	if r.file != "" {
+		command = "factory produce --request-file " + r.file
+	}
 	if opts := r.options(); opts.From != nil {
 		command += " --from " + opts.From.String()
 	}
@@ -103,6 +106,10 @@ func (r *request) command(*App) string {
 // move puts the keyboard on another field.
 func (r *request) move(by int) tea.Cmd {
 	r.focus = (r.focus + by + fieldCount) % fieldCount
+	if r.file != "" && r.focus == fieldRequest {
+		// An intent is not written here.
+		r.focus = (r.focus + by + fieldCount) % fieldCount
+	}
 	if r.focus == fieldRequest {
 		return r.area.Focus()
 	}
@@ -113,17 +120,9 @@ func (r *request) move(by int) tea.Cmd {
 func (r *request) update(a *App, msg tea.Msg) tea.Cmd {
 	switch msg := msg.(type) {
 	case edited:
-		defer os.Remove(msg.path)
-		if msg.err != nil {
-			a.fail(fmt.Errorf("the editor ended with an error: %w", msg.err))
-			return nil
+		if text, ok := msg.text(a, r); ok {
+			r.area.SetValue(text)
 		}
-		content, err := os.ReadFile(msg.path)
-		if err != nil {
-			a.fail(err)
-			return nil
-		}
-		r.area.SetValue(strings.TrimRight(string(content), "\n"))
 		return nil
 
 	case tea.PasteMsg:
@@ -145,9 +144,12 @@ func (r *request) update(a *App, msg tea.Msg) tea.Cmd {
 		case "ctrl+s":
 			return r.start(a, false)
 		case "ctrl+o":
-			return r.edit(a)
+			if r.file != "" {
+				return nil
+			}
+			return editIn(a, r, r.area.Value())
 		case "esc":
-			if strings.TrimSpace(r.area.Value()) == "" {
+			if r.file != "" || strings.TrimSpace(r.area.Value()) == "" {
 				return a.pop()
 			}
 			a.confirm("Drop the request you wrote?", a.pop)
@@ -191,7 +193,7 @@ func (r *request) turn(by int) {
 // start records the run and opens it. A workspace with changes that are
 // not committed asks first.
 func (r *request) start(a *App, allowDirty bool) tea.Cmd {
-	if strings.TrimSpace(r.area.Value()) == "" {
+	if r.file == "" && strings.TrimSpace(r.area.Value()) == "" {
 		r.problem = "Write what the factory should build."
 		return r.move(fieldRequest - r.focus)
 	}
@@ -199,7 +201,13 @@ func (r *request) start(a *App, allowDirty bool) tea.Cmd {
 		r.problem = fmt.Sprintf("The run would stop at %s before it starts at %s.", r.steps[r.until-1], r.steps[r.from-1])
 		return nil
 	}
-	run, err := r.session.Start(r.area.Value(), allowDirty, a.now())
+	var run *journal.Run
+	var err error
+	if r.file != "" {
+		run, err = r.session.StartFrom(filepath.Join(r.session.Workspace, filepath.FromSlash(r.file)), allowDirty, a.now())
+	} else {
+		run, err = r.session.Start(r.area.Value(), allowDirty, a.now())
+	}
 	var dirty *ops.DirtyError
 	switch {
 	case errors.As(err, &dirty):
@@ -214,36 +222,7 @@ func (r *request) start(a *App, allowDirty bool) tea.Cmd {
 		a.fail(err)
 		return nil
 	}
-	return a.replace(startRun(r.session, run, r.options()))
-}
-
-// edit opens the request in the editor of the person.
-func (r *request) edit(a *App) tea.Cmd {
-	editor := strings.Fields(a.opts.Getenv("VISUAL"))
-	if len(editor) == 0 {
-		editor = strings.Fields(a.opts.Getenv("EDITOR"))
-	}
-	if len(editor) == 0 {
-		a.say("Set EDITOR to write the request in your editor.")
-		return nil
-	}
-	file, err := os.CreateTemp("", "factory-request-*.md")
-	if err != nil {
-		a.fail(err)
-		return nil
-	}
-	path := file.Name()
-	_, err = file.WriteString(r.area.Value())
-	if closeErr := file.Close(); err == nil {
-		err = closeErr
-	}
-	if err != nil {
-		a.fail(err)
-		return nil
-	}
-	return tea.ExecProcess(exec.Command(editor[0], append(slices.Clone(editor[1:]), path)...), func(err error) tea.Msg {
-		return edited{path: path, err: err}
-	})
+	return a.reset(startRun(r.session, run, r.options()))
 }
 
 func (r *request) hints(*App) []hint {
@@ -254,11 +233,11 @@ func (r *request) hints(*App) []hint {
 	case fieldStart:
 		hints = append(hints, hint{keys: "enter", what: "start"})
 	}
-	return append(hints,
-		hint{keys: "ctrl+s", what: "start"},
-		hint{keys: "ctrl+o", what: "editor"},
-		hint{keys: "esc", what: "back"},
-	)
+	hints = append(hints, hint{keys: "ctrl+s", what: "start"})
+	if r.file == "" {
+		hints = append(hints, hint{keys: "ctrl+o", what: "editor"})
+	}
+	return append(hints, hint{keys: "esc", what: "back"})
 }
 
 func (r *request) view(a *App, w, h int) []string {
@@ -286,8 +265,20 @@ func (r *request) view(a *App, w, h int) []string {
 	}
 
 	lines := []string{st.Bold().On("  What should the factory build?")}
-	for _, line := range strings.Split(r.area.View(), "\n") {
-		lines = append(lines, "  "+line)
+	if r.file != "" {
+		title := r.title
+		if title == "" {
+			title = "An intent without a title"
+		}
+		lines = []string{
+			st.Bold().On("  The factory builds from the intent"),
+			"  " + st.Accent().On("┃") + " " + ui.Cut(title, w-4),
+			"  " + st.Accent().On("┃") + " " + st.Dim().On(ui.CutLeft(r.file, w-4)),
+		}
+	} else {
+		for _, line := range strings.Split(r.area.View(), "\n") {
+			lines = append(lines, "  "+line)
+		}
 	}
 	lines = append(lines, "", choice(fieldFrom, r.from, "the first step"), choice(fieldUntil, r.until, "the last step"), "")
 

@@ -2,8 +2,6 @@
 
 **Build your software factory from packages. One team defines the steps. Other teams add the components.**
 
-![The workbench in a terminal. The home screen says that the factory is valid and has a menu: review and approve, new run, runs, factory. The run screen shows the steps of a run as a tree, and beside it the gate that waits for approval with the files that the approval covers](docs/diagrams/workbench.svg)
-
 Baukasten Factory is a modular agentic software factory that is defined completely as code. It is the test of a pattern, [Federated Gate Contracts](https://github.com/teoeter/baukasten): each package declares where it takes part in the factory, so the team that runs the factory does not need to know the internal structure of each package. *Baukasten* is the German word for a construction kit.
 
 > **Status:** an experiment. Early draft, format version `fgc/v1alpha1`. The format and the engine can change. If you think that the pattern goes in the wrong direction, [open an issue](https://github.com/teoeter/baukasten-factory/issues).
@@ -70,7 +68,13 @@ The contracts use the [Federated Gate Contracts (FGC)](https://github.com/teoete
 
 ## The example: a factory for Go
 
-This repository contains the engine (the `factory` command) and an example factory for Go. The example factory is built from five packages:
+This repository contains the engine (the `factory` command) and an example factory for Go. In a terminal, the engine is a full-screen program, the workbench. The first picture shows its home screen and a run that waits for approval. The second picture shows how you say what the factory builds, and the review of an intent. Both are from the example workspace [`examples/shop`](examples/shop).
+
+![The workbench in a terminal. The home screen says that the factory is valid and has a menu: review and approve, new run, runs, factory. The run screen shows the steps of a run as a tree, and beside it the gate that waits for approval with the files that the approval covers](docs/diagrams/workbench.svg)
+
+![The workbench asks how to say what the factory should build: write or paste an intent, from a ticket, a wizard, an interview with Claude, or just a sentence. The review screen says for each section of an intent whether it meets the rules, and shows the text of the intent](docs/diagrams/workbench-intent.svg)
+
+The example factory is built from five packages:
 
 | Package | Extends | With |
 |---|---|---|
@@ -123,9 +127,46 @@ The run stops at `outer/release`, because the `sign-off` package asks for a pers
 ../../bin/factory produce --resume latest
 ```
 
+### Say what to build: the intent
+
+A sentence is enough for a small change. For other changes, write an intent: a file that says what changes and why, before a person or an agent decides how. The format is the `intent.md` of Anthropic's [AI-native SDLC playbook](https://academy.claude.com/courses/ai-native-sdlc-playbook/capture-intent):
+
+```markdown
+# Intent: Cancel an order
+Author: ana. Status: draft.
+
+## Problem
+## Proposed outcome
+## Affected users and systems
+## Constraints
+## Open questions
+```
+
+You own the intent. It is saved below `intents/`, no agent can change it, and the first step of the factory writes the specification from it.
+
+```sh
+../../bin/factory intent new "Cancel an order"             # writes the template and prints its file
+../../bin/factory intent lint intents/<folder>/intent.md   # checks the rules: exit code 1 with findings
+../../bin/factory produce --request-file intents/<folder>/intent.md
+```
+
+`factory intent lint --review` also asks Claude what rules cannot check, for example if the problem is a problem and not a solution. `factory intent draft <file>` asks Claude to write an intent from a ticket.
+
 ### In a terminal: the workbench
 
-`factory` without a command opens the workbench: the factory as a full-screen program with a menu. You write the request, watch the steps, read the findings of a gate, and approve or reject, without a command for each step.
+`factory` without a command opens the workbench: the factory as a full-screen program with a menu. You give the intent, watch the steps, read the findings of a gate, and approve or reject, without a command for each step.
+
+`New run` offers five ways to say what the factory builds:
+
+| Way | What you do | Cost |
+|---|---|---|
+| Write or paste | Fill in the template, or paste an intent that you have | None |
+| From a ticket | Paste a Jira ticket. Claude sorts it into the sections, and the review shows what the ticket does not say | One call of Claude |
+| Wizard | Answer one question for each section. Each question has an example | None |
+| Grill me | Answer the questions of Claude, one at a time, until the intent is clear | One call for each question, 12 at most |
+| Just a sentence | Write a short request without an intent | None |
+
+The first four ways end on a review screen. It shows for each section if the intent meets the rules, and it starts the run.
 
 ```sh
 cd examples/shop

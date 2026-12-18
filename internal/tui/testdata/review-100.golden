@@ -1,0 +1,30 @@
+  factory › demo › New run › Review                                                          ~/001
+
+  Cancel an order                                                                        not saved
+
+  ✓ Title and author
+  ✓ Problem
+  ✓ Proposed outcome
+  ✓ Affected users and systems
+  ✓ Constraints
+  ✓ Open questions
+
+  ✓ meets the rules of an intent
+    r asks Claude what rules cannot see: is the problem a problem and not a solution, can the
+    outcome be observed.
+
+  ── the intent                                               
+  # Intent: Cancel an order
+  Author: ana. Status: draft.
+  
+  ## Problem
+  Customers cannot cancel an order. They call the service desk, which cancels it by hand.
+  
+  ## Proposed outcome
+  A customer cancels an order in the shop, and the service desk gets no such calls.
+  
+  ## Affected users and systems
+  Customers, the service desk and the shop.
+  lines 1 to 25 of 31
+
+  e edit · r review by Claude · s save · enter go on to start · esc back · ? help · q quit

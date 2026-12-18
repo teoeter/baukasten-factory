@@ -14,6 +14,7 @@ import (
 
 	"github.com/teoeter/baukasten-factory/internal/agent"
 	"github.com/teoeter/baukasten-factory/internal/check"
+	"github.com/teoeter/baukasten-factory/internal/intent"
 )
 
 // FactoryYAML is a factory with an outer loop of three steps, of which
@@ -196,4 +197,105 @@ func (a *Agent) Run(ctx context.Context, task agent.Task) (agent.Result, error) 
 		return agent.Result{}, err
 	}
 	return agent.Result{SessionID: "s-1", Report: "Wrote specs/b.md.", CostUSD: 0.25, Turns: 4}, nil
+}
+
+// Intent is an intent that meets the rules.
+const Intent = `# Intent: Cancel an order
+Author: ana. Status: draft.
+
+## Problem
+Customers cannot cancel an order. They call the service desk, which cancels it by hand.
+
+## Proposed outcome
+A customer cancels an order in the shop, and the service desk gets no such calls.
+
+## Affected users and systems
+Customers, the service desk and the shop.
+
+## Constraints
+An order can be cancelled until it is dispatched.
+
+## Open questions
+None.
+`
+
+// Analyst asks the questions it was given, one per call, and then writes
+// its Doc. It counts its calls.
+type Analyst struct {
+	// Questions are what an interview asks after the opening.
+	Questions []string
+	// Doc is the intent that a draft and the end of an interview give.
+	Doc intent.Doc
+	// Err, when set, is how every call ends.
+	Err error
+	// Hold, when set, makes every call wait until the channel is closed or
+	// the call is cancelled.
+	Hold chan struct{}
+
+	mu      sync.Mutex
+	calls   int
+	holding bool
+	sources []string
+}
+
+// Calls is how often the analyst was asked.
+func (a *Analyst) Calls() int {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.calls
+}
+
+// Sources are the texts the analyst was asked to draft from.
+func (a *Analyst) Sources() []string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return append([]string(nil), a.sources...)
+}
+
+// Holding says a call waits on Hold now.
+func (a *Analyst) Holding() bool {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.holding
+}
+
+func (a *Analyst) call(ctx context.Context, source string) error {
+	a.mu.Lock()
+	a.calls++
+	if source != "" {
+		a.sources = append(a.sources, source)
+	}
+	a.holding = a.Hold != nil
+	a.mu.Unlock()
+	if a.Hold != nil {
+		defer func() {
+			a.mu.Lock()
+			a.holding = false
+			a.mu.Unlock()
+		}()
+		select {
+		case <-a.Hold:
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
+	return a.Err
+}
+
+func (a *Analyst) Draft(ctx context.Context, source string) (intent.Draft, error) {
+	if err := a.call(ctx, source); err != nil {
+		return intent.Draft{}, err
+	}
+	return intent.Draft{Doc: a.Doc, CostUSD: 0.03}, nil
+}
+
+func (a *Analyst) Interview(ctx context.Context, turns []intent.Turn, finish bool) (intent.Reply, error) {
+	if err := a.call(ctx, ""); err != nil {
+		return intent.Reply{}, err
+	}
+	if asked := len(turns) - 1; !finish && asked < len(a.Questions) {
+		return intent.Reply{Question: a.Questions[asked], Suggestion: "Until it is dispatched.", CostUSD: 0.01}, nil
+	}
+	doc := a.Doc
+	return intent.Reply{Doc: &doc, CostUSD: 0.02}, nil
 }

@@ -13,9 +13,9 @@ import (
 func TestNewRunAsksForTheRequestAndSaysWhatARunTakes(t *testing.T) {
 	b := open(t, factorytest.Workspace(t, factorytest.Passing))
 
-	b.keys("enter")
+	b.keys("enter", "5")
 
-	b.has("factory › demo › New run",
+	b.has("factory › demo › New run › A sentence",
 		"What should the factory build?",
 		"Start at the first step",
 		"Stop after the last step",
@@ -28,7 +28,7 @@ func TestNewRunAsksForTheRequestAndSaysWhatARunTakes(t *testing.T) {
 
 func TestLettersAreTextWhileTheRequestIsWritten(t *testing.T) {
 	b := open(t, factorytest.Workspace(t, factorytest.Passing))
-	b.keys("enter")
+	b.keys("enter", "5")
 
 	b.typed("quick? jc")
 
@@ -41,7 +41,7 @@ func TestLettersAreTextWhileTheRequestIsWritten(t *testing.T) {
 
 func TestStartNeedsARequest(t *testing.T) {
 	b := open(t, factorytest.Workspace(t, factorytest.Passing))
-	b.keys("enter")
+	b.keys("enter", "5")
 
 	b.keys("ctrl+s")
 
@@ -53,7 +53,7 @@ func TestStartNeedsARequest(t *testing.T) {
 
 func TestTheStartButtonStartsTheRunAndShowsIt(t *testing.T) {
 	b := open(t, factorytest.Workspace(t, factorytest.Passing))
-	b.keys("enter")
+	b.keys("enter", "5")
 	b.typed("Customers can cancel an order.")
 
 	b.keys("tab", "tab", "tab")
@@ -73,7 +73,7 @@ func TestTheStartButtonStartsTheRunAndShowsIt(t *testing.T) {
 
 func TestARunCanStopAfterAStepAndStartAtALaterOne(t *testing.T) {
 	b := open(t, factorytest.Workspace(t, factorytest.Passing))
-	b.keys("enter")
+	b.keys("enter", "5")
 	b.typed("Customers can cancel an order.")
 
 	b.keys("tab", "right", "right")
@@ -102,7 +102,7 @@ func TestARunCanStopAfterAStepAndStartAtALaterOne(t *testing.T) {
 
 func TestARunCannotStopBeforeItStarts(t *testing.T) {
 	b := open(t, factorytest.Workspace(t, factorytest.Passing))
-	b.keys("enter")
+	b.keys("enter", "5")
 	b.typed("x")
 
 	b.keys("tab", "left", "tab", "right", "ctrl+s")
@@ -118,7 +118,7 @@ func TestAWorkspaceWithChangesAsksBeforeARunStarts(t *testing.T) {
 	factorytest.Commit(t, ws)
 	factorytest.Write(t, ws, "specs/a.md", "# A, changed\n")
 	b := open(t, ws)
-	b.keys("enter")
+	b.keys("enter", "5")
 	b.typed("Customers can cancel an order.")
 
 	b.keys("ctrl+s")
@@ -139,10 +139,10 @@ func TestAWorkspaceWithChangesAsksBeforeARunStarts(t *testing.T) {
 
 func TestEscAsksBeforeItDropsARequestThatWasWritten(t *testing.T) {
 	b := open(t, factorytest.Workspace(t, factorytest.Passing))
-	b.keys("enter", "esc")
+	b.keys("enter", "5", "esc", "esc")
 	b.lacks("› New run")
 
-	b.keys("enter")
+	b.keys("enter", "5")
 	b.typed("Customers can cancel an order.")
 	b.keys("esc")
 	b.shows("? Drop the request you wrote?")
@@ -151,12 +151,14 @@ func TestEscAsksBeforeItDropsARequestThatWasWritten(t *testing.T) {
 	b.has("Customers can cancel an order.")
 
 	b.keys("esc", "y")
+	b.has("How do you want to say what the factory should build?")
+	b.keys("esc")
 	b.lacks("› New run")
 }
 
 func TestAPastedRequestKeepsItsLines(t *testing.T) {
 	b := open(t, factorytest.Workspace(t, factorytest.Passing))
-	b.keys("enter")
+	b.keys("enter", "5")
 
 	b.send(tea.PasteMsg{Content: "Customers can cancel an order.\nBefore dispatch only."})
 	b.keys("ctrl+s")
@@ -168,7 +170,7 @@ func TestAPastedRequestKeepsItsLines(t *testing.T) {
 
 func TestTheEditorIsOfferedOnlyWhenOneIsSet(t *testing.T) {
 	b := open(t, factorytest.Workspace(t, factorytest.Passing))
-	b.keys("enter")
+	b.keys("enter", "5")
 
 	b.keys("ctrl+o")
 

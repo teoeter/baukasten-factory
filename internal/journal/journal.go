@@ -50,7 +50,11 @@ var runsDir = filepath.Join(".factory", "runs")
 type Run struct {
 	ID      string `json:"id"`
 	Request string `json:"request"`
-	Status  string `json:"status"`
+	// RequestFile is the file the request was read from, relative to the
+	// workspace: an intent, as a rule. Empty when the request was given as
+	// text, or the file is outside the workspace.
+	RequestFile string `json:"request_file,omitempty"`
+	Status      string `json:"status"`
 	// Reason and Message say why a run failed or stopped.
 	Reason    string    `json:"reason,omitempty"`
 	Message   string    `json:"message,omitempty"`

@@ -167,6 +167,13 @@ func (a *App) replace(s screen) tea.Cmd {
 	return s.enter(a)
 }
 
+// reset closes every screen above the home screen and opens one in their
+// place: a run that was started has nothing to go back to but home.
+func (a *App) reset(s screen) tea.Cmd {
+	a.stack = a.stack[:1]
+	return a.push(s)
+}
+
 // say shows a line above the footer until the next key.
 func (a *App) say(text string) { a.note, a.noteBad = text, false }
 

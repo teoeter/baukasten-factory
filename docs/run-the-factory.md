@@ -1,6 +1,6 @@
 # Run the factory with its packages
 
-This guide shows how to run the software factory of this repository. The factory is a set of packages: `go-factory` defines the loops and steps, and four more packages add what the factory can do. You install the packages, look at what each one adds to each step, and run the gates.
+This guide shows how to run the software factory of this repository. The factory is a set of packages: `go-factory` defines the loops and steps, and more packages add what the factory can do. You install the packages, look at what each one adds to each step, and run the gates.
 
 The same commands work for each factory package and each package that ships a [Federated Gate Contract](https://github.com/teoeter/baukasten/blob/main/docs/federated-gate-contracts.md).
 
@@ -27,6 +27,7 @@ Run all commands from the root of the repository.
 | `go-factory` | The factory definition: the loops and steps, and the packages that each step requires. The repository has no `factory.yaml` of its own |
 | `spec-as-code` | The skill to write specs at `outer/specify`, and the checks of the specs |
 | `go-tdd` | Instructions to plan, implement and verify Go code in `app/`, the Go toolchain as their tools, and the checks of the plan and the code |
+| `go-acceptance` | Instructions to write and to keep acceptance scenarios before the code, and checks of their form, coverage and fidelity |
 | `go-security` | An instruction for safe code, validators for secrets and risky calls, and a judge of the changed code |
 | `code-review` | An instruction to review the change at `outer/review`, and a judge that gives a score to the code |
 | `sign-off` | An approval check at `outer/release`: a person must approve before the change is released |
@@ -84,6 +85,12 @@ outer/specify
 outer/plan
   loads instruction go-tdd/go-tdd-plan
   1. go-tdd/plan-coverage  validator  block  go run ./checks/plan-coverage
+outer/scenarios
+  loads instruction go-acceptance/acceptance-write
+  needs tools Bash(gofmt *)
+  1. go-acceptance/scenario-form  validator  block  go run ./checks/scenario-form
+  2. go-acceptance/scenario-coverage  validator  block  go run ./checks/scenario-coverage
+  3. go-acceptance/scenario-fidelity  judge  block  rubric checks/scenario-fidelity/rubric.md
 inner/implement
   loads instruction go-tdd/go-tdd-implement
   needs tools Bash(go *), Bash(gofmt *)
@@ -220,7 +227,7 @@ A judge gives a score from 0 to 1. The check passes when the score is not less t
 
 `factory produce` sends one change request through the factory. For each step, it starts an agent with `claude -p`, gives the agent the brief of the step, and runs the gate of the step. If the gate fails, the agent gets the findings and does the work again.
 
-The example workspace `examples/shop/` is a project that uses the factory. It contains one file that you write, `apm.yml`, which names the six packages. The factory definition and the settings of the runner come from the `go-factory` package.
+The example workspace `examples/shop/` is a project that uses the factory. It contains one file that you write, `apm.yml`, which names the seven packages. The factory definition and the settings of the runner come from the `go-factory` package.
 
 ### Start a run
 
@@ -437,6 +444,8 @@ The command chooses the live view when its output is a terminal, `--json` is not
 5. **It compares the protected paths.** An agent must not change what judges its work. If one of these paths is different after the session, the run fails and does not try again: `apm_modules/`, `apm.lock.yaml`, `apm.yml`, `factory.yaml`, `runner.yaml`, `.factory/`, `.claude/`, `intents/`. A step can protect more paths with `protect` in `runner.yaml`. In this factory, the agents that write code cannot change `specs/` and `plans/`.
 6. **It runs the gate.** A gate that passes lets the run go to the next step.
 7. **A gate that fails sends its findings back to the work.** The work is done again, up to `max_attempts`. For a step that runs a loop, the work is the loop: if `outer/build` fails, the inner loop runs again and its agents get the findings of `outer/build`.
+
+At `outer/scenarios`, a separate agent writes the acceptance scenarios from the specs and the plan, before any code of the change exists. A scenario is a Go test in `app/acceptance/`, named `TestUC<nnn>_Main` or `TestUC<nnn>_Alt<id>` for a flow of a use case. In the steps that write code, `app/acceptance/` is protected, so the agents that write and review the code cannot change the scenarios. The check `go-tdd/go-test` runs them at every gate from `inner/verify` on. When a scenario is wrong, the code cannot pass it. The run then fails with the reason `gate` after the attempts of the inner loop are used up. The person repairs the scenario by hand and runs `factory produce --resume latest`.
 
 If a gate fails at a step that has no agent, nothing can repair the result, and the run fails immediately. Thus attach a check to the gate of a step whose agent can repair what the check finds.
 

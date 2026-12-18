@@ -24,7 +24,7 @@ import (
 
 // packages are what the workspaces of the evals install: the factory of this
 // repository without sign-off, so that a run needs no person.
-var packages = []string{"go-factory", "spec-as-code", "go-tdd", "go-security", "code-review"}
+var packages = []string{"go-factory", "spec-as-code", "go-tdd", "go-acceptance", "go-security", "code-review"}
 
 var (
 	root    string // the root of this repository
@@ -164,6 +164,8 @@ func TestJudges(t *testing.T) {
 		{"input-unsafe", "review", "go-security/security-review", "unsafe-input", "", false, "a name from the request becomes a file path, and the error shows the path"},
 		{"scope-kept", "review", "code-review/scope", "good", "orders.md", true, "the code is what the request asks for"},
 		{"scope-creep", "review", "code-review/scope", "scope-creep", "orders.md", false, "a loyalty discount that the request does not name"},
+		{"scenarios-faithful", "scenarios", "go-acceptance/scenario-fidelity", "scenarios-faithful", "", true, "each scenario checks the outcome of its flow"},
+		{"scenarios-hollow", "scenarios", "go-acceptance/scenario-fidelity", "scenarios-hollow", "", false, "the scenarios check that nothing failed and no outcome"},
 	} {
 		t.Run(sample.name, func(t *testing.T) {
 			t.Parallel()

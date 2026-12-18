@@ -13,6 +13,8 @@ dependencies:
   - ./packages/spec-as-code
   # Plans, implements and verifies the code.
   - ./packages/go-tdd
+  # Writes the acceptance scenarios before the code.
+  - ./packages/go-acceptance
   # Keeps secrets and risky calls out of the code.
   - ./packages/go-security
   # Reviews the change as a whole.

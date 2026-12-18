@@ -66,6 +66,9 @@ func Choose(mutants []Mutant, max int) []Mutant {
 func Try(ctx context.Context, copyDir string, m Mutant, original []byte, limit time.Duration) (v Verdict, err error) {
 	// The artifact is app/x.go and copyDir is the module app.
 	_, rel, _ := strings.Cut(filepath.ToSlash(m.File), "/")
+	if !filepath.IsLocal(filepath.FromSlash(rel)) {
+		return 0, fmt.Errorf("the file %q is not inside the module", m.File)
+	}
 	path := filepath.Join(copyDir, filepath.FromSlash(rel))
 	defer func() {
 		if werr := os.WriteFile(path, original, 0o644); werr != nil && err == nil {
@@ -75,9 +78,14 @@ func Try(ctx context.Context, copyDir string, m Mutant, original []byte, limit t
 	if err := os.WriteFile(path, m.Source, 0o644); err != nil {
 		return 0, err
 	}
-	failed, err := goRun(ctx, copyDir, "build", "./...")
+	tctx, cancel := context.WithTimeout(ctx, limit)
+	defer cancel()
+	failed, err := goRun(tctx, copyDir, "build", "./...")
 	if ctx.Err() != nil {
 		return 0, ctx.Err()
+	}
+	if tctx.Err() != nil {
+		return 0, fmt.Errorf("the build did not finish in %s", limit)
 	}
 	if err != nil {
 		return 0, err
@@ -85,8 +93,6 @@ func Try(ctx context.Context, copyDir string, m Mutant, original []byte, limit t
 	if failed {
 		return Invalid, nil
 	}
-	tctx, cancel := context.WithTimeout(ctx, limit)
-	defer cancel()
 	failed, err = goRun(tctx, copyDir, "test", "./...")
 	if ctx.Err() != nil {
 		return 0, ctx.Err()
@@ -133,6 +139,10 @@ func copyModule(src, dst string) error {
 		}
 		target := filepath.Join(dst, rel)
 		if d.IsDir() {
+			switch d.Name() {
+			case ".git", "vendor", "node_modules":
+				return filepath.SkipDir
+			}
 			return os.MkdirAll(target, 0o755)
 		}
 		if !d.Type().IsRegular() {
@@ -142,6 +152,10 @@ func copyModule(src, dst string) error {
 		if err != nil {
 			return err
 		}
-		return os.WriteFile(target, b, 0o644)
+		info, err := d.Info()
+		if err != nil {
+			return err
+		}
+		return os.WriteFile(target, b, info.Mode().Perm())
 	})
 }

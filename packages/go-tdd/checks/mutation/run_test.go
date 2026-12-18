@@ -219,3 +219,72 @@ func TestChooseIsTheSameEveryTimeAndKeepsFileOrder(t *testing.T) {
 		t.Fatal("not in file and line order")
 	}
 }
+
+func TestCopyModuleSkipsVersionControlAndVendorFoldersButKeepsAcceptance(t *testing.T) {
+	src := module(t, calcTest)
+	for _, d := range []string{".git", "vendor", "node_modules", "acceptance"} {
+		if err := os.MkdirAll(filepath.Join(src, d), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(src, d, "f.txt"), []byte("x"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	dst := filepath.Join(t.TempDir(), "copy")
+	if err := copyModule(src, dst); err != nil {
+		t.Fatal(err)
+	}
+	for _, d := range []string{".git", "vendor", "node_modules"} {
+		if _, err := os.Stat(filepath.Join(dst, d)); err == nil {
+			t.Errorf("%s was copied", d)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(dst, "acceptance", "f.txt")); err != nil {
+		t.Errorf("acceptance was not copied: %v", err)
+	}
+}
+
+func TestCopyModuleKeepsTheModeOfEachFile(t *testing.T) {
+	src := module(t, calcTest)
+	if err := os.WriteFile(filepath.Join(src, "run.sh"), []byte("#!/bin/sh\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	dst := filepath.Join(t.TempDir(), "copy")
+	if err := copyModule(src, dst); err != nil {
+		t.Fatal(err)
+	}
+	info, err := os.Stat(filepath.Join(dst, "run.sh"))
+	if err != nil || info.Mode().Perm() != 0o755 {
+		t.Fatalf("mode %v, err %v", info.Mode(), err)
+	}
+}
+
+func TestABuildThatRunsOutOfTimeIsAnErrorNotInvalid(t *testing.T) {
+	dir := module(t, calcTest)
+	_, err := Try(context.Background(), dir, mutantOf(t, "`>` becomes `>=`"), []byte(calcSrc), time.Nanosecond)
+	if err == nil {
+		t.Fatal("want an error")
+	}
+	assertOriginalBack(t, dir)
+}
+
+func TestAFileOutsideTheModuleIsAnErrorAndNothingIsWritten(t *testing.T) {
+	parent := t.TempDir()
+	dir := filepath.Join(parent, "mod")
+	if err := os.Mkdir(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, file := range []string{"app/../evil.go", "app/../../evil.go", "evil.go"} {
+		m := Mutant{File: file, Source: []byte("package app\n")}
+		if _, err := Try(context.Background(), dir, m, []byte("orig"), time.Minute); err == nil {
+			t.Errorf("%s: want an error", file)
+		}
+	}
+	entries, _ := os.ReadDir(parent)
+	if len(entries) != 1 {
+		t.Fatalf("something was written next to the module: %v", entries)
+	}
+	if e, _ := os.ReadDir(dir); len(e) != 0 {
+		t.Fatalf("something was written in the module: %v", e)
+	}
+}

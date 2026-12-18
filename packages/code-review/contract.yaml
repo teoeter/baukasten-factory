@@ -24,9 +24,21 @@ components:
       rubric: checks/code-quality/rubric.md
       threshold: 0.75
 
+  # The code-quality judge asks whether the code is good. This one asks
+  # whether it is the code that was ordered.
+  scope:
+    type: judge
+    description: "The change does what the request asks for: all of it, and only it."
+    artifacts: ["specs/**/*.md", "app/**/*.go"]
+    only: changed
+    context: [request, diff]
+    judge:
+      rubric: checks/scope/rubric.md
+      threshold: 0.8
+
 extends:
   # The review step reads the change as a whole. The judge scores the result
   # at the gate; when it fails, its findings go back to the reviewing agent.
   - loop: outer
     step: review
-    with: [code-review, code-quality]
+    with: [code-review, code-quality, scope]

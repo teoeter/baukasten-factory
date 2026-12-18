@@ -1,5 +1,5 @@
 lockfile_version: '1'
-generated_at: '2026-12-17T06:25:54.116332+00:00'
+generated_at: '2026-12-18T22:43:29.847325+00:00'
 apm_version: 0.27.0
 dependencies:
 - repo_url: _local/code-review
@@ -9,7 +9,7 @@ dependencies:
   deployed_files:
   - .claude/rules/code-review.md
   deployed_file_hashes:
-    .claude/rules/code-review.md: sha256:b3d783c9775676117447af4e524b027d82c96cbbbe3a1287c7d829ace1c6b30a
+    .claude/rules/code-review.md: sha256:8ecb6abfd476b819541d56851d4745d77fa7f33ece8d4e18686f4ca62f8668bd
   source: local
   local_path: ../../packages/code-review
 - repo_url: _local/go-factory
@@ -64,7 +64,7 @@ deployments:
   owners:
   - ../../packages/code-review
   active_owner: ../../packages/code-review
-  content_hash: sha256:b3d783c9775676117447af4e524b027d82c96cbbbe3a1287c7d829ace1c6b30a
+  content_hash: sha256:8ecb6abfd476b819541d56851d4745d77fa7f33ece8d4e18686f4ca62f8668bd
 - kind: project-relative
   target: claude
   value: .claude/rules/go-tdd-implement.md

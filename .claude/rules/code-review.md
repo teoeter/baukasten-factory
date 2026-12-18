@@ -14,7 +14,8 @@ The specs under `specs/` say what the system must do. The code under `app/` was 
    - behaviour that the use case describes and the code does not have, or has differently;
    - behaviour in the code that no use case asks for;
    - a business rule that the code applies in one place and not in another;
-   - a test that passes without showing the behaviour its comment names.
+   - a test that passes without showing the behaviour its comment names;
+   - code, files or behaviour that the change request does not ask for and no use case needs.
 3. Read the code for a person who must change it next year. Look for:
    - names that differ from the words of the specs;
    - a function that does several things, or a condition that a reader must work out;

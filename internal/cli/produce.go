@@ -271,6 +271,37 @@ func (a App) statusCmd(opts *options) *cobra.Command {
 	return cmd
 }
 
+func (a App) summaryCmd(opts *options) *cobra.Command {
+	return &cobra.Command{
+		Use:   "summary [run]",
+		Short: "Print one Markdown page about a run; without an id, the latest run",
+		Long: "Print one Markdown page about a run: the request, what changed, the checks and their results,\n" +
+			"the findings that are still open, the report of the last agent and what the run cost. It is the\n" +
+			"text of a merge request. The run is an id or `latest`, the default.",
+		Args: cobra.MaximumNArgs(1),
+		RunE: func(_ *cobra.Command, args []string) error {
+			s, err := load(opts)
+			if err != nil {
+				return err
+			}
+			id := latest
+			if len(args) == 1 {
+				id = args[0]
+			}
+			run, err := ops.LoadRun(s.Workspace, id)
+			if err != nil {
+				return err
+			}
+			in, err := s.Summary(run)
+			if err != nil {
+				return err
+			}
+			report.Summary(a.Stdout, in)
+			return nil
+		},
+	}
+}
+
 func (a App) statsCmd(opts *options) *cobra.Command {
 	return &cobra.Command{
 		Use:   "stats",

@@ -1115,3 +1115,18 @@ func TestAnActionWithNoFileToWorkOnIsSkipped(t *testing.T) {
 		t.Errorf("attempts at verify = %+v, want the action recorded as skipped", a)
 	}
 }
+
+func TestTheRunnerKeepsTheSummaryOfTheRunOnDisk(t *testing.T) {
+	fx := setup(t, contractYAML, passing)
+	fx.runner.Summarise = func(run *journal.Run) string { return run.ID }
+
+	fx.start(Options{})
+
+	raw, err := os.ReadFile(filepath.Join(fx.run.Dir(), "summary.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(raw) != fx.run.ID {
+		t.Errorf("summary.md = %q, want the id of the run", raw)
+	}
+}

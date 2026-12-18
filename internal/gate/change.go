@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 )
 
@@ -125,4 +126,28 @@ func gitOutput(dir string, args ...string) (string, error) {
 		return "", fmt.Errorf("git %s: %w: %s", args[0], err, strings.TrimSpace(errOut.String()))
 	}
 	return out.String(), nil
+}
+
+// Stat says what the change did, as git prints it: the diff stat of the
+// tracked files, then one line `new: <path>` per new file, sorted. It is
+// empty without a base, and safe on nil.
+func (c *Change) Stat() (string, error) {
+	if c == nil || c.Base == "" {
+		return "", nil
+	}
+	out, err := gitOutput(c.workspace, "diff", "--relative", "--stat", "--no-color", "--no-ext-diff", "--no-renames", c.Base, "--")
+	if err != nil {
+		return "", fmt.Errorf("reading what the change did: %w", err)
+	}
+	var b strings.Builder
+	b.WriteString(out)
+	fresh := make([]string, 0, len(c.untracked))
+	for name := range c.untracked {
+		fresh = append(fresh, name)
+	}
+	slices.Sort(fresh)
+	for _, name := range fresh {
+		fmt.Fprintf(&b, "new: %s\n", name)
+	}
+	return b.String(), nil
 }

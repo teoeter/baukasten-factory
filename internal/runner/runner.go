@@ -50,6 +50,10 @@ type Runner struct {
 	// Events receives what happens, for the person watching the run. Nil
 	// means nobody watches.
 	Events progress.Sink
+	// Summarise writes the text of summary.md, which the runner keeps in
+	// the run's directory each time a step passes its gate. Nil writes
+	// nothing.
+	Summarise func(*journal.Run) string
 }
 
 // Options narrow a run to a part of the factory.
@@ -252,6 +256,9 @@ func (e *execution) step(addr factory.Address, def factory.Step, rework string) 
 		switch result.Status {
 		case gate.StatusPass:
 			st.Status = journal.StepPassed
+			if err := e.summarise(); err != nil {
+				return false, err
+			}
 			if e.until != nil && *e.until == addr {
 				e.run.Status, e.run.Message = journal.Stopped, "stopped after step "+addr.String()+", as asked"
 				return false, e.save()
@@ -674,6 +681,15 @@ func (e *execution) fail(st *journal.Step, reason, message string) error {
 func (e *execution) save() error {
 	e.run.UpdatedAt = time.Now().UTC()
 	return e.run.Save()
+}
+
+// summarise keeps the summary of the run on disk, for an action of a later
+// step to read.
+func (e *execution) summarise() error {
+	if e.Summarise == nil {
+		return nil
+	}
+	return e.run.WriteFile("summary.md", e.Summarise(e.run))
 }
 
 func (e *execution) emit(event progress.Event) {

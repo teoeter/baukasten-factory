@@ -26,6 +26,7 @@ import (
 	"github.com/teoeter/baukasten-factory/internal/intent"
 	"github.com/teoeter/baukasten-factory/internal/journal"
 	"github.com/teoeter/baukasten-factory/internal/progress"
+	"github.com/teoeter/baukasten-factory/internal/report"
 	"github.com/teoeter/baukasten-factory/internal/runcfg"
 	"github.com/teoeter/baukasten-factory/internal/runner"
 	"github.com/teoeter/baukasten-factory/internal/step"
@@ -124,6 +125,33 @@ func (s *Session) Change(request, base string) (*gate.Change, error) {
 		base = start.Commit
 	}
 	return gate.LoadChange(s.Workspace, strings.TrimSpace(request), base)
+}
+
+// Summary loads the change of run and fills what report.Summary needs.
+func (s *Session) Summary(run *journal.Run) (report.SummaryInput, error) {
+	in := report.SummaryInput{Run: run}
+	base := ""
+	if run.Origin != nil {
+		base = run.Origin.Commit
+	}
+	if base == "" {
+		return in, nil
+	}
+	change, err := s.Change(run.Request, base)
+	if err != nil {
+		return in, err
+	}
+	in.Stat, err = change.Stat()
+	return in, err
+}
+
+// Summarise is the text of the summary of run, for the runner to keep on
+// disk. A change that cannot be read leaves the stat out.
+func (s *Session) Summarise(run *journal.Run) string {
+	in, _ := s.Summary(run)
+	var b strings.Builder
+	report.Summary(&b, in)
+	return b.String()
 }
 
 // Address parses a step written as loop/step, as the flag of that name
@@ -248,6 +276,7 @@ func (s *Session) Runner(e Engine, runnerFile string, events progress.Sink) (*ru
 		Actions:   actions,
 		Protected: protected(s.Workspace, s.Assembly.FactoryFile, file),
 		Events:    events,
+		Summarise: s.Summarise,
 	}, nil
 }
 

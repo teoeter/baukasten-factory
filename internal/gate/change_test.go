@@ -130,3 +130,23 @@ func TestAnUnknownBaseIsAnError(t *testing.T) {
 		t.Fatal("want an error")
 	}
 }
+
+func TestTheStatNamesEditedAndNewFiles(t *testing.T) {
+	ws, base := committed(t)
+	factorytest.Write(t, ws, "specs/a.md", "# A2\nline\n")
+	factorytest.Write(t, ws, "specs/c.md", "# C\n")
+	c, err := LoadChange(ws, "", base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := c.Stat()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(got, "specs/a.md") || !strings.Contains(got, "new: specs/c.md") {
+		t.Errorf("Stat = %q, want the edited file and the new one", got)
+	}
+	if empty, err := (*Change)(nil).Stat(); empty != "" || err != nil {
+		t.Errorf("Stat of nil = %q, %v, want nothing", empty, err)
+	}
+}

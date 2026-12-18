@@ -484,3 +484,19 @@ func TestStatsSumsUpTheRunsOfTheWorkspace(t *testing.T) {
 		t.Errorf("--json: code=%d err=%v summary=%+v", code, err, summary)
 	}
 }
+
+func TestSummaryPrintsTheLatestRun(t *testing.T) {
+	ws := workspace(t, passing)
+	produce(ws, &writingAgent{}, "produce", "Customers can cancel an order.")
+
+	code, stdout, stderr := produce(ws, nil, "summary")
+
+	if code != 0 {
+		t.Fatalf("code=%d stderr=%q", code, stderr)
+	}
+	for _, want := range []string{"## Request\n\nCustomers can cancel an order.", "## What changed", "## Checks"} {
+		if !strings.Contains(stdout, want) {
+			t.Errorf("summary lacks %q:\n%s", want, stdout)
+		}
+	}
+}

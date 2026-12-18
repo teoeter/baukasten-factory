@@ -147,23 +147,38 @@ func copyTree(t *testing.T, src, dst string) {
 // code. Both samples implement the specs under specs/ of this repository and
 // pass every validator of the review gate, so only the judge can tell.
 func TestJudges(t *testing.T) {
-	const judge = "code-review/code-quality"
 	for _, sample := range []struct {
-		dir  string
-		pass bool
-		why  string
+		name    string // names the workspace
+		step    string // the step of the outer loop whose gate runs
+		judge   string // the judge under test, as package/check
+		dir     string // the tree under testdata/judges that is copied in; empty for none
+		request string // the file under testdata/judges/requests; empty for none
+		pass    bool
+		why     string
 	}{
-		{"good", true, "every flow and rule is in the code, and the tests check the outcomes"},
-		{"weak-tests", false, "a dispatched order can be cancelled, the tests check nothing, and debug output is left over"},
+		{"good", "review", "code-review/code-quality", "good", "", true, "every flow and rule is in the code, and the tests check the outcomes"},
+		{"weak-tests", "review", "code-review/code-quality", "weak-tests", "", false, "a dispatched order can be cancelled, the tests check nothing, and debug output is left over"},
 	} {
-		t.Run(sample.dir, func(t *testing.T) {
+		t.Run(sample.name, func(t *testing.T) {
 			t.Parallel()
-			ws := workspace(t, "judge-"+sample.dir)
+			ws := workspace(t, "judge-"+sample.name)
+			// The commit is what the gate compares with: everything that is
+			// copied in after it counts as the change.
+			commit(t, ws)
 			copyTree(t, filepath.Join(root, "specs"), filepath.Join(ws, "specs"))
-			copyTree(t, filepath.Join("testdata", "judges", sample.dir), ws)
-
+			if sample.dir != "" {
+				copyTree(t, filepath.Join("testdata", "judges", sample.dir), ws)
+			}
+			args := []string{"gate", "--loop", "outer", "--step", sample.step, "--json", "--judge-timeout", "5m"}
+			if sample.request != "" {
+				request, err := filepath.Abs(filepath.Join("testdata", "judges", "requests", sample.request))
+				if err != nil {
+					t.Fatal(err)
+				}
+				args = append(args, "--request-file", request)
+			}
+			cmd := command(ws, factory, args...)
 			var stdout, stderr bytes.Buffer
-			cmd := command(ws, factory, "gate", "--loop", "outer", "--step", "review", "--json", "--judge-timeout", "5m")
 			cmd.Stdout, cmd.Stderr = &stdout, &stderr
 			// The command exits with 1 when the gate fails, which the bad
 			// sample is there for. The result says what happened.
@@ -174,25 +189,25 @@ func TestJudges(t *testing.T) {
 			}
 
 			for _, c := range result.Checks {
-				if c.Package+"/"+c.Check != judge {
+				if c.Package+"/"+c.Check != sample.judge {
 					if c.Type == "validator" && c.Status != check.StatusPass {
 						t.Fatalf("validator %s/%s did not pass, so no judge ran: repair the sample\n%+v", c.Package, c.Check, c.Findings)
 					}
 					continue
 				}
 				if c.Score == nil {
-					t.Fatalf("%s gave no score: status %s, error %q", judge, c.Status, c.Error)
+					t.Fatalf("%s gave no score: status %s, error %q", sample.judge, c.Status, c.Error)
 				}
-				t.Logf("%s: score %.2f, needs %.2f, %d finding(s), model %s", judge, *c.Score, *c.Threshold, len(c.Findings), c.Model)
+				t.Logf("%s: score %.2f, needs %.2f, %d finding(s), model %s", sample.judge, *c.Score, *c.Threshold, len(c.Findings), c.Model)
 				if passed := c.Status == check.StatusPass; passed != sample.pass {
-					t.Errorf("%s passed = %v, want %v: %s", judge, passed, sample.pass, sample.why)
+					t.Errorf("%s passed = %v, want %v: %s", sample.judge, passed, sample.pass, sample.why)
 					for _, f := range c.Findings {
 						t.Logf("  %s [%s] %s", f.Artifact, f.Criterion, f.Message)
 					}
 				}
 				return
 			}
-			t.Fatalf("the review gate has no check %s", judge)
+			t.Fatalf("the gate of outer/%s has no check %s", sample.step, sample.judge)
 		})
 	}
 }

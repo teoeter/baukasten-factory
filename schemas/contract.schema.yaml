@@ -3,8 +3,8 @@
 # JSON Schema (draft 2020-12) written in YAML. It describes the contract.yaml
 # file an APM package places at its root to extend the steps of a predefined
 # software factory. `components` declares what the package contributes: skills
-# and instructions for a step's work, validators, judges and approvals for a
-# step's gate. A check can narrow its files with `only` and ask for more
+# and instructions for a step's work, actions for the part of the work that
+# needs no model, validators, judges and approvals for a step's gate. A check can narrow its files with `only` and ask for more
 # input with `context`.
 # `extends` names the steps the package extends and the components each step
 # gets. `requires` names the packages this one works only together with.

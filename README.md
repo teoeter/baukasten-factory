@@ -44,7 +44,7 @@ loops:
 Thus the steps and their content have different owners:
 
 - **The factory defines the steps.** One file, `factory.yaml`, contains the loops, the steps, and one gate after each step.
-- **The packages add the components.** A package names the steps that it extends. It adds skills and instructions for the agent, and checks for the gate.
+- **The packages add the components.** A package names the steps that it extends. It adds skills and instructions for the agent, and checks for the gate. It can also add actions, which are programs that do the part of a step's work that needs no model.
 - **The engine has no features of its own.** It reads the files and runs the steps. A step without a package starts no agent.
 
 A package cannot add, remove, or reorder steps. The team that operates the factory controls its shape, and the other teams control its content.
@@ -83,12 +83,22 @@ The example factory is built from five packages:
 | [`go-tdd`](packages/go-tdd) | `outer/plan`, `inner/implement`, `inner/verify`, `outer/build`, `outer/review` | Instructions to plan, implement and verify. Validators that run the tests |
 | [`code-review`](packages/code-review) | `outer/review` | An instruction to review the change, and a judge that gives a score to the code |
 | [`sign-off`](packages/sign-off) | `outer/release` | The approval of a person |
+| [`git-release`](packages/git-release) | `outer/release` | An action that commits the change on the branch `factory/<run id>`, with the summary of the run. Not installed in the example |
+| [`gitlab-pipeline`](packages/gitlab-pipeline) | No step | GitLab CI files: one job that runs the factory alone, and two jobs that run the gates again and open the merge request. Not installed in the example |
 
 Each package is a unit that you can add or remove:
 
-- To run without a person in the loop, do not install `sign-off`.
+- To change where the person is, install other packages. See [Where the person is](#where-the-person-is).
 - To add security rules, install your own package with checks at `outer/review`. The factory and the engine do not change.
 - If you remove a package that a step requires, the engine reports a configuration error.
+
+### Where the person is
+
+| The person | Install | What happens at the end |
+|---|---|---|
+| Reviews the merge request | `git-release` and `gitlab-pipeline`, without `sign-off` | The factory commits the change on `factory/<run id>`. The pipeline runs the gates again and opens the merge request. The rules of the project decide who may approve and merge |
+| Reviews on this machine | `sign-off` | The run waits at `outer/release` for `factory approve` |
+| Nowhere | neither | The run ends after the agent review |
 
 ## Quick start
 
@@ -184,6 +194,14 @@ bin/factory produce --request-file request.md --json > run.json
 ```
 
 The guide [Run the factory with its packages](docs/run-the-factory.md) shows each command, the workbench, and the tested versions of the tools.
+
+## In a pipeline
+
+The factory can run alone in a GitLab job. You start a pipeline with the variable `FACTORY_INTENT`, a path of an intent or a sentence. The job runs `factory produce --intent`, and pushes the branch `factory/<run id>` with one commit.
+
+A second job runs the deterministic gates again on a clean machine, and a third opens the merge request. The person reviews the change there. The factory does not push and does not open the merge request itself.
+
+See [Run the factory in a pipeline](docs/run-in-a-pipeline.md).
 
 ## Write your own package
 

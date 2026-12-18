@@ -12,7 +12,7 @@ Steps 1 to 7 run the gates on work that you or your own harness did. To let the 
 
 | Tool | Used for | Tested version |
 |---|---|---|
-| Go | Builds the engine and runs the validators of the packages | 1.25 |
+| Go | Builds the engine and runs the validators of the packages | 1.26 |
 | [APM](https://github.com/microsoft/apm) | Installs the packages | 0.27.0 |
 | Claude Code CLI (`claude`), logged in | Runs the judges, and the agents of `factory produce`. Not necessary for validators | 2.1 |
 
@@ -113,6 +113,14 @@ outer/review
 outer/release
   1. sign-off/release-sign-off  approval  block  sign-off by a person
 outer/observe
+  no checks attached
+```
+
+A step that has an action shows one more line. This is a step of a factory with `git-release` installed:
+
+```
+outer/release
+  runs action git-release/commit-change  go run ./actions/commit-change
   no checks attached
 ```
 
@@ -280,6 +288,13 @@ The exit code is 0 if the intent meets the rules, and 1 if it has findings. With
 
 `factory intent draft` reads a ticket from a file, or from stdin with `-`. Claude sorts the text into the five sections and leaves a section empty if the ticket says nothing for it. The command saves the intent, prints its file, and lists on stderr what the intent does not have. The exit code is 1 if the draft has such gaps.
 
+A run can also start with `--intent`, which takes the request as one value. A file that exists in the workspace, or an absolute path of a file, is the request. A value that looks like a path (no white space, and a slash or the end `.md` or `.txt`) and has no file is refused with exit code 2, so that a mistyped path does not become the request. Any other value is the request as text. A pipeline uses it for its one variable.
+
+```sh
+../../bin/factory produce --intent intents/<folder>/intent.md
+../../bin/factory produce --intent "Add a page that lists all tasks"
+```
+
 A run that starts with `--request-file` records the file, if the file is in the workspace. The agents get the full text of the intent as the change request. No agent can change a file below `intents/`: the factory compares these files after each agent session and stops the run if one changed. The intent of a run is not a change that stops `factory produce`, also when it is not committed.
 
 A run starts from a commit. If the workspace is in a git repository and has changes that are not committed, `factory produce` does not start: the run could not tell its own changes from yours. Commit the changes, or add `--allow-dirty`. The example workspace of this repository has specs and code that are committed, so a run there starts without the flag. A workspace that is not in a git repository has no such check.
@@ -417,9 +432,10 @@ The command chooses the live view when its output is a terminal, `--json` is not
 1. **It resolves the brief.** If no package gives a skill or an instruction to the step, the runner starts no agent. The factory has no features of its own.
 2. **It decides the tools of the agent.** The agent gets the tools that `runner.yaml` gives to the step, and the tools that the skills and instructions of the step need. It does not get a tool that `deny_tools` names.
 3. **It starts the agent.** Each attempt is a new session. The agent sees the brief of this step, the checks of the gate, the change request, the reports of the earlier steps, and the findings of the last failed gate. It does not see `CLAUDE.md` or the skills and rules that APM copied to `.claude/`.
-4. **It compares the protected paths.** An agent must not change what judges its work. If one of these paths is different after the session, the run fails and does not try again: `apm_modules/`, `apm.lock.yaml`, `apm.yml`, `factory.yaml`, `runner.yaml`, `.factory/`, `.claude/`, `intents/`. A step can protect more paths with `protect` in `runner.yaml`. In this factory, the agents that write code cannot change `specs/` and `plans/`.
-5. **It runs the gate.** A gate that passes lets the run go to the next step.
-6. **A gate that fails sends its findings back to the work.** The work is done again, up to `max_attempts`. For a step that runs a loop, the work is the loop: if `outer/build` fails, the inner loop runs again and its agents get the findings of `outer/build`.
+4. **It runs the actions of the step.** An action is a program of a package, such as `git-release/commit-change`. The actions run after the agent and before the gate, in the order of the contract. A failed action goes back to the agent like a failed gate: the agent gets its findings and does the work again. At a step without an agent, a failed action fails the run. The guard compares the protected paths after an action, as it does after an agent.
+5. **It compares the protected paths.** An agent must not change what judges its work. If one of these paths is different after the session, the run fails and does not try again: `apm_modules/`, `apm.lock.yaml`, `apm.yml`, `factory.yaml`, `runner.yaml`, `.factory/`, `.claude/`, `intents/`. A step can protect more paths with `protect` in `runner.yaml`. In this factory, the agents that write code cannot change `specs/` and `plans/`.
+6. **It runs the gate.** A gate that passes lets the run go to the next step.
+7. **A gate that fails sends its findings back to the work.** The work is done again, up to `max_attempts`. For a step that runs a loop, the work is the loop: if `outer/build` fails, the inner loop runs again and its agents get the findings of `outer/build`.
 
 If a gate fails at a step that has no agent, nothing can repair the result, and the run fails immediately. Thus attach a check to the gate of a step whose agent can repair what the check finds.
 
@@ -739,11 +755,14 @@ To add a request, put a Markdown file into `evals/testdata/requests/`. To add a 
 | `--json` | Machine-readable output | Off |
 | `--judge-timeout` | Time limit for one judge call | `3m` |
 | `--runner` | The settings of `factory produce`, relative to the workspace. The file is optional | `runner.yaml` of the workspace. If there is none, the one of the package that contains the factory |
+| `--checks` | Of `factory gate` and `factory run`: `all`, or `validators` to leave out the judges and approvals. A job without a model uses `validators` | `all` |
 | `--progress` | How `factory produce` shows a run: `auto`, `live` or `plain` | `auto`: the live view in a terminal, lines everywhere else |
+
+The command `factory summary [run]` prints one Markdown page about a run: the request, what changed, the checks, the findings that are still open, the report of the last agent and the cost. `run` is an id or `latest`. The `git-release` package puts this page into the commit message, and a merge request shows it as its description.
 
 `factory ui` uses `--workspace`, `--factory`, `--runner` and `--judge-timeout`. It prints no JSON.
 
-In a CI pipeline, run `bin/factory gate` or `bin/factory run` and use the exit code. Each command works without a terminal. Only [the workbench](#the-workbench) needs one. Use `--json` to keep the report. The workflow [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) of this repository runs the tests and the gates that have validators only, so it needs no Claude account.
+To run the factory in a GitLab pipeline, see [Run the factory in a pipeline](run-in-a-pipeline.md). In a CI pipeline, run `bin/factory gate` or `bin/factory run` and use the exit code. Each command works without a terminal. Only [the workbench](#the-workbench) needs one. Use `--json` to keep the report. The workflow [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) of this repository runs the tests and the gates that have validators only, so it needs no Claude account.
 
 ## After you change a package
 
@@ -769,6 +788,7 @@ A factory is a package with a `factory.yaml`. To use a different one, install th
 ## Related documents
 
 - [Pattern and format reference](https://github.com/teoeter/baukasten/blob/main/docs/federated-gate-contracts.md)
+- [Run the factory in a pipeline](run-in-a-pipeline.md)
 - [Contract schema](../schemas/contract.schema.yaml)
 - [Factory schema](../schemas/factory.schema.yaml)
 - [Runner settings schema](../schemas/runner.schema.yaml)

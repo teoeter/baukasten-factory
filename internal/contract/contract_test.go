@@ -250,3 +250,70 @@ func TestParseRejectsAnUnknownValueOfOnlyOrContext(t *testing.T) {
 		}
 	}
 }
+
+const withAction = `apiVersion: fgc/v1alpha1
+kind: Contract
+package: demo
+components:
+  gofmt-fix:
+    type: action
+    description: Formats the Go files that the change touched.
+    artifacts: ["app/**/*.go"]
+    run:
+      exec: [go, run, ./actions/gofmt-fix]
+extends:
+  - loop: inner
+    step: build
+    with: [gofmt-fix]
+`
+
+func TestParseReadsAnAction(t *testing.T) {
+	c, err := Parse([]byte(withAction))
+	if err != nil {
+		t.Fatalf("Parse: %v", err)
+	}
+
+	a := c.Components["gofmt-fix"]
+	if !a.IsAction() || a.IsCheck() || a.IsGuidance() {
+		t.Errorf("IsAction, IsCheck, IsGuidance = %v, %v, %v, want true, false, false", a.IsAction(), a.IsCheck(), a.IsGuidance())
+	}
+	if a.Run == nil || a.Run.TimeoutSeconds != 60 {
+		t.Errorf("run = %+v, want the default timeout of 60 seconds", a.Run)
+	}
+	if got := strings.Join(c.Extends[0].With, ","); got != "gofmt-fix" {
+		t.Errorf("with = %s, want gofmt-fix", got)
+	}
+}
+
+func TestParseRejectsAnActionWithoutACommand(t *testing.T) {
+	src := strings.Replace(withAction, "    run:\n      exec: [go, run, ./actions/gofmt-fix]\n", "", 1)
+
+	if _, err := Parse([]byte(src)); err == nil {
+		t.Error("Parse = nil error for an action without run")
+	}
+}
+
+func TestParseRejectsAnActionWithFieldsOfAnotherType(t *testing.T) {
+	cases := map[string]string{
+		"judge":   "    judge:\n      rubric: r.md\n",
+		"tools":   "    tools: [\"Bash(go *)\"]\n",
+		"only":    "    only: changed\n",
+		"context": "    context: [request]\n",
+	}
+	for field, extra := range cases {
+		src := strings.Replace(withAction, "    run:\n", extra+"    run:\n", 1)
+		if _, err := Parse([]byte(src)); err == nil {
+			t.Errorf("Parse = nil error for an action with %s", field)
+		}
+	}
+}
+
+func TestParseRejectsAFailurePolicyOnAnEntryWithActionsOnly(t *testing.T) {
+	src := strings.Replace(withAction, "    with: [gofmt-fix]\n", "    with: [gofmt-fix]\n    on_fail: warn\n", 1)
+
+	_, err := Parse([]byte(src))
+
+	if err == nil || !strings.Contains(err.Error(), "on_fail") {
+		t.Errorf("Parse error = %v, want one naming on_fail", err)
+	}
+}

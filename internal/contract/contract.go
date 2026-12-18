@@ -20,6 +20,7 @@ const (
 	TypeValidator   = "validator"
 	TypeJudge       = "judge"
 	TypeApproval    = "approval"
+	TypeAction      = "action"
 	OnFailBlock     = "block"
 	OnFailWarn      = "warn"
 	OnEmptyFail     = "fail"
@@ -78,7 +79,11 @@ func (c Component) IsCheck() bool {
 	return c.Type == TypeValidator || c.Type == TypeJudge || c.Type == TypeApproval
 }
 
-// Run says how to execute a validator.
+// IsAction reports whether the component is deterministic work that the host
+// runs after a step's agent and before its gate.
+func (c Component) IsAction() bool { return c.Type == TypeAction }
+
+// Run says how to execute a validator or an action.
 type Run struct {
 	Exec           []string `yaml:"exec"`
 	TimeoutSeconds int      `yaml:"timeout_seconds"`

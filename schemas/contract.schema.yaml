@@ -109,13 +109,19 @@ $defs:
       `artifacts` and `judge`. An approval is the sign-off of a person on
       the files that `artifacts` selects and must carry `artifacts` only. The
       host asks for it after every validator and judge passed, binds it to
-      the content of those files, and never lets an agent record it.
+      the content of those files, and never lets an agent record it. An
+      action is deterministic code that does part of a step's work. The host
+      runs the actions of a step in the order of the contract, after the
+      step's agent, if it has one, and before the step's gate. An action may
+      change files of the workspace. It is package code that runs on the
+      host, as a validator is. It must carry `run`, and can carry `artifacts`
+      and `description`. With `artifacts`, it is skipped when no file matches.
     type: object
     additionalProperties: false
     required: [type]
     properties:
       type:
-        enum: [skill, instruction, validator, judge, approval]
+        enum: [skill, instruction, validator, judge, approval, action]
       description:
         description: >-
           One sentence on what the component does: what a skill or an
@@ -124,12 +130,13 @@ $defs:
         minLength: 1
       artifacts:
         description: >-
-          For a validator, a judge or an approval only. Glob patterns, relative to the
+          For a validator, a judge, an approval or an action only. Glob patterns, relative to the
           workspace root, selecting the files the check reads. `*` matches within one path segment and `**`
           across segments. A pattern cannot be absolute and cannot contain a
           `..` segment, so a check reads files of the workspace only. The
           check reads the union of what its patterns match. What happens when
-          that set is empty is decided by `on_empty` of the entry in `extends`.
+          that set is empty is decided by `on_empty` of the entry in `extends`;
+          an action with no match is skipped.
         type: array
         minItems: 1
         uniqueItems: true
@@ -224,9 +231,21 @@ $defs:
             judge: false
             context: false
             tools: false
+      - if:
+          required: [type]
+          properties:
+            type:
+              const: action
+        then:
+          required: [run]
+          properties:
+            judge: false
+            tools: false
+            only: false
+            context: false
 
   run:
-    description: How to execute a validator.
+    description: How to execute a validator or an action.
     type: object
     additionalProperties: false
     required: [exec]

@@ -22,10 +22,19 @@ func getPage(t *testing.T, l *app.List) string {
 // The user sees all tasks in the order they were added, each with its state.
 func TestUC003_Main(t *testing.T) {
 	l := app.NewList()
-	l.Add("Buy milk")
-	second, _ := l.Add("Call mum")
-	l.Add("Pay rent")
-	l.MarkDone(second.ID)
+	var second app.Task
+	for _, description := range []string{"Buy milk", "Call mum", "Pay rent"} {
+		task, err := l.Add(description)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if description == "Call mum" {
+			second = task
+		}
+	}
+	if err := l.MarkDone(second.ID); err != nil {
+		t.Fatal(err)
+	}
 
 	body := getPage(t, l)
 	a := strings.Index(body, "Buy milk")

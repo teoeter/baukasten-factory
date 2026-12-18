@@ -1,0 +1,61 @@
+# The checks of this repository, on a clean machine: the tests of the engine
+# and of the packages, and the gates of the factory that need no model.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Format
+        run: |
+          unformatted="$(gofmt -l cmd internal schemas evals packages)"
+          test -z "$unformatted" || { echo "gofmt would change:"; echo "$unformatted"; exit 1; }
+
+      - name: Engine
+        run: |
+          go vet ./...
+          go vet -tags eval ./evals
+          go test ./...
+
+      - name: Packages
+        run: |
+          for module in packages/go-tdd packages/spec-as-code; do
+            (cd "$module" && go vet ./... && go test ./...)
+          done
+
+      # The version that docs/run-the-factory.md names as tested.
+      - uses: microsoft/apm-action@v1
+        with:
+          setup-only: 'true'
+          apm-version: '0.27.0'
+
+      - name: Factory
+        run: |
+          go build -o bin/factory ./cmd/factory
+          apm install
+          bin/factory validate
+          bin/factory gate --loop outer --step specify
+
+      # The example has specs, a plan and code. Its build gate has validators
+      # only, so it runs without a model.
+      - name: Example workspace
+        working-directory: examples/shop
+        run: |
+          apm install
+          ../../bin/factory validate
+          ../../bin/factory gate --loop outer --step plan
+          ../../bin/factory gate --loop outer --step build

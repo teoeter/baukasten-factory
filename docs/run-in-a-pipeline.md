@@ -32,7 +32,6 @@ The package `git-release` has the action `commit-change` at `outer/release`. It 
 ```
 Cancel an order
 
-# Intent: Cancel an order
 Author: ana. Status: draft.
 ...
 
@@ -136,7 +135,7 @@ The job log shows one line for each event of the run, as `--progress plain` prin
 
 The records of the run are the artifacts of the job: the directory `.factory/runs/`, kept for 30 days. Only members with the role Developer or higher can download them (`access: developer`), because the records hold the request and what the agents read.
 
-A failed job means that the run failed or that the push failed. The exit code of `factory produce` says which: 1 failed, 2 configuration error. To see why, download the artifacts into a workspace and run:
+Read the job log. When the run itself failed, the log ends at `factory produce`: exit 1 failed, 2 configuration error, 3 waiting for approval. A failed push is reported by git after it. To see why a run failed, download the artifacts into a workspace and run:
 
 ```sh
 factory status latest --findings

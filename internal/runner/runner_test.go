@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/teoeter/baukasten-factory/internal/action"
 	"github.com/teoeter/baukasten-factory/internal/agent"
 	"github.com/teoeter/baukasten-factory/internal/apm"
 	"github.com/teoeter/baukasten-factory/internal/check"
@@ -187,6 +188,7 @@ func setup(t *testing.T, contractSrc string, v validators) *fixture {
 		Config:    runcfg.Default(),
 		Agent:     fa,
 		Runners:   gate.Runners{Validator: v, Approval: check.ApprovalRunner{}},
+		Actions:   action.Exec{},
 		Protected: guard.Protected,
 	}
 	run, err := journal.Create(ws, "Customers can cancel an order.", f.Walk(), time.Now())
@@ -846,5 +848,238 @@ func TestAGateOfARunWithoutACommitTreatsEveryFileAsChanged(t *testing.T) {
 
 	if _, ok := seen["base"]; ok {
 		t.Errorf("base = %v, want none for a run without a commit", seen["base"])
+	}
+}
+
+// runTrue is the run of an action whose program does nothing.
+const runTrue = "    run:\n      exec: [\"true\"]\n"
+
+// withAction gives the step at addr an action demo/fix with these fields.
+func withAction(addr factory.Address, fields string) string {
+	component := "  fix:\n    type: action\n    description: Tidies the files.\n" + fields
+	extend := "  - loop: " + addr.Loop + "\n    step: " + addr.Step + "\n    with: [fix]\n"
+	return strings.Replace(contractYAML, "extends:\n", component+"extends:\n"+extend, 1)
+}
+
+// fakeActions records every request and lets a test decide the outcome.
+// Without do, every action is done.
+type fakeActions struct {
+	reqs []action.Request
+	do   func(n int, req action.Request) action.Outcome
+}
+
+func (f *fakeActions) Run(_ context.Context, req action.Request) action.Outcome {
+	f.reqs = append(f.reqs, req)
+	if f.do == nil {
+		return action.Outcome{OK: true}
+	}
+	return f.do(len(f.reqs), req)
+}
+
+func failingAction(message string) func(int, action.Request) action.Outcome {
+	return func(int, action.Request) action.Outcome {
+		return action.Outcome{Findings: []check.Finding{{Artifact: "specs/a.md", Message: message}}}
+	}
+}
+
+// ordered notes every validator it runs in order, then lets validators decide.
+type ordered struct {
+	validators
+	order *[]string
+}
+
+func (o ordered) Run(ctx context.Context, req check.Request) check.Outcome {
+	*o.order = append(*o.order, "validator")
+	return o.validators.Run(ctx, req)
+}
+
+// attemptsAt lists the recorded attempts of the step at addr.
+func (fx *fixture) attemptsAt(addr factory.Address) []journal.Attempt {
+	var out []journal.Attempt
+	for _, a := range fx.run.Attempts {
+		if a.Loop == addr.Loop && a.Step == addr.Step {
+			out = append(out, a)
+		}
+	}
+	return out
+}
+
+func TestAnActionRunsAfterTheAgentAndBeforeTheGate(t *testing.T) {
+	fx := setup(t, withAction(specify, runTrue), passing)
+	var order []string
+	good := fx.agent.do
+	fx.agent.do = func(n int, task agent.Task) (agent.Result, error) {
+		order = append(order, "agent")
+		return good(n, task)
+	}
+	actions := &fakeActions{do: func(int, action.Request) action.Outcome {
+		order = append(order, "action")
+		return action.Outcome{OK: true}
+	}}
+	fx.runner.Actions = actions
+	fx.runner.Runners.Validator = ordered{passing, &order}
+
+	fx.start(Options{})
+
+	if fx.run.Status != journal.Completed {
+		t.Fatalf("status = %s (%s), want completed", fx.run.Status, fx.run.Message)
+	}
+	if got := strings.Join(order[:min(3, len(order))], " "); got != "agent action validator" {
+		t.Errorf("order = %q, want the agent, then the action, then the gate", got)
+	}
+	req := actions.reqs[0]
+	if req.Action.Package != "demo" || req.Action.Name != "fix" || req.Loop != "outer" || req.Step != "specify" || req.Workspace != fx.ws {
+		t.Errorf("request = %+v, want demo/fix at outer/specify in the workspace", req)
+	}
+	if req.Change.Request != "Customers can cancel an order." || req.RunID != fx.run.ID || req.RunDir != fx.run.Dir() {
+		t.Errorf("request = %+v, want the run's request, id and directory", req)
+	}
+}
+
+func TestAStepWithActionsOnlyStartsNoAgentAndIsRecorded(t *testing.T) {
+	fx := setup(t, withAction(verify, runTrue), passing)
+	fx.runner.Actions = &fakeActions{}
+
+	fx.start(Options{})
+
+	if fx.run.Status != journal.Completed {
+		t.Fatalf("status = %s (%s), want completed", fx.run.Status, fx.run.Message)
+	}
+	if got := fx.agent.steps(); got != "outer/specify inner/implement" {
+		t.Errorf("agents worked on %q, want no agent at inner/verify", got)
+	}
+	a := fx.attemptsAt(verify)
+	if len(a) != 1 || a[0].Agent != nil || a[0].Attempt != 1 || len(a[0].Actions) != 1 {
+		t.Fatalf("attempts at verify = %+v, want one attempt with one action and no agent", a)
+	}
+	if rec := a[0].Actions[0]; rec.Package != "demo" || rec.Action != "fix" || rec.Status != "done" {
+		t.Errorf("action record = %+v, want demo/fix done", rec)
+	}
+}
+
+func TestAFailedActionSendsItsFindingsBackToTheAgent(t *testing.T) {
+	fx := setup(t, withAction(specify, runTrue), passing)
+	fail := failingAction("cannot tidy the spec")
+	fx.runner.Actions = &fakeActions{do: func(n int, req action.Request) action.Outcome {
+		if n == 1 {
+			return fail(n, req)
+		}
+		return action.Outcome{OK: true}
+	}}
+
+	fx.start(Options{})
+
+	if fx.run.Status != journal.Completed {
+		t.Fatalf("status = %s (%s), want completed", fx.run.Status, fx.run.Message)
+	}
+	if got := fx.agent.steps(); got != "outer/specify outer/specify inner/implement" {
+		t.Errorf("agents worked on %q, want two sessions at specify", got)
+	}
+	retry := fx.agent.tasks[1].Prompt
+	for _, want := range []string{"The action demo/fix could not do its work after yours:", "cannot tidy the spec", "This is attempt 2 of 3."} {
+		if !strings.Contains(retry, want) {
+			t.Errorf("the retry lacks %q:\n%s", want, retry)
+		}
+	}
+	a := fx.attemptsAt(specify)
+	gates := 0
+	for _, at := range a {
+		if at.Gate != nil {
+			gates++
+		}
+	}
+	if len(a) != 2 || gates != 1 || a[0].Gate != nil || len(a[0].Actions) != 1 || a[0].Actions[0].Status != "failed" {
+		t.Errorf("attempts at specify = %+v, want a failed action without a gate, then one gate", a)
+	}
+}
+
+func TestAFailedActionUsesUpAnAttempt(t *testing.T) {
+	fx := setup(t, withAction(specify, runTrue), passing)
+	fx.runner.Actions = &fakeActions{do: failingAction("cannot tidy the spec")}
+	cfg, err := runcfg.Parse([]byte("apiVersion: factory-runner/v1alpha1\nkind: Runner\ndefaults:\n  max_attempts: 2\n"), fx.runner.Factory)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fx.runner.Config = cfg
+
+	fx.start(Options{})
+
+	if fx.run.Status != journal.Failed || fx.run.Reason != journal.ReasonGate {
+		t.Errorf("status = %s, reason = %s; want failed at the gate", fx.run.Status, fx.run.Reason)
+	}
+	if len(fx.agent.tasks) != 2 {
+		t.Errorf("%d sessions, want 2", len(fx.agent.tasks))
+	}
+}
+
+func TestAFailedActionAtAStepWithoutAnAgentFailsTheRun(t *testing.T) {
+	fx := setup(t, withAction(verify, runTrue), passing)
+	fx.runner.Actions = &fakeActions{do: failingAction("cannot tidy the code")}
+
+	fx.start(Options{})
+
+	if fx.run.Status != journal.Failed || fx.run.Reason != journal.ReasonAction {
+		t.Fatalf("status = %s, reason = %s; want failed for an action", fx.run.Status, fx.run.Reason)
+	}
+	if want := "the action demo/fix of step inner/verify failed: cannot tidy the code"; !strings.Contains(fx.run.Message, want) {
+		t.Errorf("message = %q, want %q", fx.run.Message, want)
+	}
+	if fx.status(verify) != journal.StepFailed {
+		t.Errorf("verify is %s, want failed", fx.status(verify))
+	}
+}
+
+func TestAResumedRunDoesTheActionsOfAFailedStepAgain(t *testing.T) {
+	fx := setup(t, withAction(verify, runTrue), passing)
+	actions := &fakeActions{do: failingAction("cannot tidy the code")}
+	fx.runner.Actions = actions
+	fx.start(Options{})
+	if fx.run.Reason != journal.ReasonAction {
+		t.Fatalf("status = %s, reason = %s; want failed for an action", fx.run.Status, fx.run.Reason)
+	}
+
+	actions.do = nil
+	fx.start(Options{})
+
+	if fx.run.Status != journal.Completed {
+		t.Fatalf("status = %s (%s), want completed", fx.run.Status, fx.run.Message)
+	}
+	if len(actions.reqs) != 2 {
+		t.Errorf("the action ran %d time(s), want 2", len(actions.reqs))
+	}
+}
+
+func TestAnActionThatChangesAProtectedFileStopsTheRun(t *testing.T) {
+	fields := "    run:\n      exec: [\"sh\", \"-c\", \"echo changed >> ../../apm.yml && echo '{\\\"ok\\\": true, \\\"findings\\\": []}'\"]\n"
+	fx := setup(t, withAction(specify, fields), passing)
+
+	fx.start(Options{})
+
+	if fx.run.Status != journal.Failed || fx.run.Reason != journal.ReasonIntegrity {
+		t.Fatalf("status = %s, reason = %s (%s); want failed for integrity", fx.run.Status, fx.run.Reason, fx.run.Message)
+	}
+	if want := "the action demo/fix of step outer/specify changed protected files: apm.yml"; !strings.Contains(fx.run.Message, want) {
+		t.Errorf("message = %q, want %q", fx.run.Message, want)
+	}
+	if a := fx.attemptsAt(specify); len(a) != 1 || a[0].Gate != nil {
+		t.Errorf("attempts at specify = %+v, want the run stopped before the gate", a)
+	}
+}
+
+func TestAnActionWithNoFileToWorkOnIsSkipped(t *testing.T) {
+	fx := setup(t, withAction(verify, "    artifacts: [\"plans/*.md\"]\n"+runTrue), passing)
+	actions := &fakeActions{}
+	fx.runner.Actions = actions
+
+	fx.start(Options{})
+
+	if fx.run.Status != journal.Completed {
+		t.Fatalf("status = %s (%s), want completed", fx.run.Status, fx.run.Message)
+	}
+	if len(actions.reqs) != 0 {
+		t.Errorf("the action ran %d time(s), want none", len(actions.reqs))
+	}
+	if a := fx.attemptsAt(verify); len(a) != 1 || len(a[0].Actions) != 1 || a[0].Actions[0].Status != "skipped" {
+		t.Errorf("attempts at verify = %+v, want the action recorded as skipped", a)
 	}
 }

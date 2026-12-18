@@ -1,11 +1,11 @@
 // Package runner runs a change through the factory. For every step it starts
-// an agent with the step brief, runs the step's gate and, when the gate
-// fails, sends the findings back to the work.
+// an agent with the step brief, runs the step's actions, runs the step's gate
+// and, when the gate fails, sends the findings back to the work.
 //
 // One rule covers both levels of iteration: a failed gate sends its findings
 // back to the work of its step, and the work is repeated up to the step's
-// attempt limit. The work of a plain step is one agent session. The work of a
-// step that runs a loop is that loop.
+// attempt limit. The work of a plain step is one agent session and then the
+// step's actions. The work of a step that runs a loop is that loop.
 package runner
 
 import (
@@ -17,8 +17,10 @@ import (
 	"strings"
 	"time"
 
+	"github.com/teoeter/baukasten-factory/internal/action"
 	"github.com/teoeter/baukasten-factory/internal/agent"
 	"github.com/teoeter/baukasten-factory/internal/apm"
+	"github.com/teoeter/baukasten-factory/internal/check"
 	"github.com/teoeter/baukasten-factory/internal/factory"
 	"github.com/teoeter/baukasten-factory/internal/gate"
 	"github.com/teoeter/baukasten-factory/internal/guard"
@@ -39,6 +41,9 @@ type Runner struct {
 	Config    *runcfg.Config
 	Agent     agent.Agent
 	Runners   gate.Runners
+	// Actions runs the actions of a step after its agent. Nil means
+	// action.Exec.
+	Actions action.Runner
 	// Protected are the workspace paths no agent may change. The settings of
 	// a step can add paths for the agent of that step.
 	Protected []string
@@ -185,7 +190,11 @@ func (e *execution) step(addr factory.Address, def factory.Step, rework string) 
 				case retry:
 					findings = "The previous agent session ended before it finished its work: " + attempt.Agent.Error
 					continue
-				case nothing:
+				case actionFailed:
+					findings = actionFindings(attempt.Actions[len(attempt.Actions)-1])
+					continue
+				case nothing, acted:
+					// Without an agent nothing can repair what the gate finds.
 					hasWork = false
 				}
 				st.WorkDone = true
@@ -273,24 +282,54 @@ func (e *execution) attempt(addr factory.Address) journal.Attempt {
 type workOutcome int
 
 const (
-	done    workOutcome = iota // the agent finished; run the gate
-	nothing                    // the step has no guidance, so there is no work; run the gate
-	retry                      // the agent session failed; try again
-	halted                     // the run cannot go on; its status says why
+	done         workOutcome = iota // the agent and the actions finished; run the gate
+	nothing                         // the step has no guidance and no actions, so there is no work; run the gate
+	acted                           // the step has actions and no guidance, and they finished; run the gate
+	retry                           // the agent session failed; try again
+	actionFailed                    // an action after the agent failed; its findings go back to the agent
+	halted                          // the run cannot go on; its status says why
 )
 
-// work starts one agent session for a plain step. A step without guidance
-// has no work: the factory ships no features of its own, so no agent starts.
+// work does the work of a plain step: one agent session, when the step has
+// guidance, and then the step's actions. A step with neither has no work:
+// the factory ships no features of its own, so nothing starts.
 func (e *execution) work(addr factory.Address, def factory.Step, st *journal.Step, settings runcfg.Settings, plan gate.Plan, attempt *journal.Attempt, rework, findings string) (workOutcome, error) {
 	brief, err := step.Resolve(e.Factory, e.Workspace, e.Packages, addr)
 	if err != nil {
 		return halted, err
 	}
-	if len(brief.Instructions)+len(brief.Skills) == 0 {
+	hasGuidance := len(brief.Instructions)+len(brief.Skills) > 0
+	if !hasGuidance {
 		e.emit(progress.NoGuidance{Addr: addr})
-		return nothing, nil
+		if len(brief.Actions) == 0 {
+			return nothing, nil
+		}
 	}
 
+	// The agent must keep the paths of the factory and the paths its step
+	// protects, for example the specs in a step that writes code.
+	protected := slices.Clone(e.Protected)
+	for _, path := range settings.Protect {
+		if !slices.Contains(protected, path) {
+			protected = append(protected, path)
+		}
+	}
+
+	if hasGuidance {
+		outcome, err := e.session(addr, def, st, settings, plan, attempt, brief, protected, rework, findings)
+		if err != nil || outcome != done {
+			return outcome, err
+		}
+	} else {
+		// No agent starts, but the actions are an attempt at the step.
+		st.Attempts++
+		attempt.Attempt = st.Attempts
+	}
+	return e.act(addr, brief.Actions, st, protected, attempt, hasGuidance)
+}
+
+// session starts one agent session for a plain step.
+func (e *execution) session(addr factory.Address, def factory.Step, st *journal.Step, settings runcfg.Settings, plan gate.Plan, attempt *journal.Attempt, brief *step.Brief, protected []string, rework, findings string) (workOutcome, error) {
 	budget := settings.BudgetUSD
 	if limit := e.Config.BudgetUSD; limit > 0 {
 		left := limit - e.run.CostUSD
@@ -307,15 +346,6 @@ func (e *execution) work(addr factory.Address, def factory.Step, st *journal.Ste
 	tools, refused := e.Config.Grant(settings.Tools, brief.Tools)
 	if len(refused) > 0 {
 		e.emit(progress.ToolsDenied{Addr: addr, Tools: refused})
-	}
-
-	// The agent must keep the paths of the factory and the paths its step
-	// protects, for example the specs in a step that writes code.
-	protected := slices.Clone(e.Protected)
-	for _, path := range settings.Protect {
-		if !slices.Contains(protected, path) {
-			protected = append(protected, path)
-		}
 	}
 
 	st.Attempts++
@@ -416,6 +446,157 @@ func (e *execution) work(addr factory.Address, def factory.Step, st *journal.Ste
 	e.emit(finished)
 	st.Report = result.Report
 	return done, nil
+}
+
+// act runs the actions of a step in order, after its agent. The first action
+// that fails ends them. hasAgent says whether an agent worked at the step and
+// can repair what the action found.
+func (e *execution) act(addr factory.Address, actions []step.Action, st *journal.Step, protected []string, attempt *journal.Attempt, hasAgent bool) (workOutcome, error) {
+	base := ""
+	if e.run.Origin != nil {
+		base = e.run.Origin.Commit
+	}
+	for _, a := range actions {
+		rec, changed, err := e.runAction(addr, a, base, protected)
+		if err != nil {
+			return halted, err
+		}
+		attempt.Actions = append(attempt.Actions, rec)
+		attempt.DurationMS += rec.DurationMS
+		name := a.Package + "/" + a.Name
+
+		if len(changed) > 0 {
+			e.run.Attempts = append(e.run.Attempts, *attempt)
+			return halted, e.fail(st, journal.ReasonIntegrity, fmt.Sprintf("the action %s of step %s changed protected files: %s. Restore them, for example with `apm install` or `git restore`, before you trust a gate again", name, addr, strings.Join(changed, ", ")))
+		}
+		if e.ctx.Err() != nil {
+			e.run.Attempts = append(e.run.Attempts, *attempt)
+			e.run.Status, e.run.Message = journal.Stopped, "interrupted at step "+addr.String()
+			return halted, e.save()
+		}
+		if rec.Status != journal.ActionFailed {
+			continue
+		}
+
+		e.run.Attempts = append(e.run.Attempts, *attempt)
+		if !hasAgent {
+			// The work is not done, so a resumed run does the actions again.
+			return halted, e.fail(st, journal.ReasonAction, fmt.Sprintf("the action %s of step %s failed: %s", name, addr, actionReason(rec)))
+		}
+		return actionFailed, e.save()
+	}
+	if hasAgent {
+		return done, nil
+	}
+	return acted, nil
+}
+
+// runAction runs one action and reports how it ended and which protected
+// files changed meanwhile. An action whose artifacts match no file does not
+// run.
+func (e *execution) runAction(addr factory.Address, a step.Action, base string, protected []string) (journal.ActionRecord, []string, error) {
+	rec := journal.ActionRecord{Package: a.Package, Action: a.Name}
+	req := action.Request{
+		Workspace: e.Workspace,
+		Loop:      addr.Loop,
+		Step:      addr.Step,
+		Action:    a,
+		Change:    check.ChangeContext{Request: e.run.Request, Base: base},
+		RunID:     e.run.ID,
+		RunDir:    e.run.Dir(),
+	}
+	if patterns := a.Component.Artifacts; len(patterns) > 0 {
+		files, err := gate.Artifacts(e.Workspace, patterns)
+		if err != nil {
+			return e.ended(addr, rec, action.Outcome{Err: err}, 0), nil, nil
+		}
+		if len(files) == 0 {
+			return e.ended(addr, rec, action.Outcome{Skipped: true}, 0), nil, nil
+		}
+		req.Artifacts = files
+		if base != "" {
+			// The files change during a run, so the change is loaded anew.
+			change, err := gate.LoadChange(e.Workspace, e.run.Request, base)
+			if err != nil {
+				return rec, nil, err
+			}
+			req.Change.Changed = change.Touched(files)
+		}
+	}
+
+	runner := e.Actions
+	if runner == nil {
+		runner = action.Exec{}
+	}
+	// Nothing of the host may write below the protected paths between the
+	// two snapshots: a difference is then the action's doing.
+	before, err := guard.Take(e.Workspace, protected)
+	if err != nil {
+		return rec, nil, err
+	}
+	e.emit(progress.ActionStarted{Addr: addr, Package: a.Package, Action: a.Name})
+	started := time.Now()
+	outcome := runner.Run(e.ctx, req)
+	took := time.Since(started)
+	after, err := guard.Take(e.Workspace, protected)
+	if err != nil {
+		return rec, nil, err
+	}
+	return e.ended(addr, rec, outcome, took), guard.Diff(before, after), nil
+}
+
+// ended completes the record of an action from its outcome and says how it
+// ended.
+func (e *execution) ended(addr factory.Address, rec journal.ActionRecord, outcome action.Outcome, took time.Duration) journal.ActionRecord {
+	switch {
+	case outcome.Skipped:
+		rec.Status = journal.ActionSkipped
+	case outcome.OK && outcome.Err == nil:
+		rec.Status = journal.ActionDone
+	default:
+		rec.Status = journal.ActionFailed
+	}
+	rec.Findings = outcome.Findings
+	if outcome.Err != nil {
+		rec.Error = outcome.Err.Error()
+	}
+	rec.DurationMS = took.Milliseconds()
+	e.emit(progress.ActionFinished{Addr: addr, Package: rec.Package, Action: rec.Action, Status: rec.Status, Err: outcome.Err})
+	return rec
+}
+
+// actionFindings is what the agent of a step is told when an action failed
+// after its work.
+func actionFindings(rec journal.ActionRecord) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "The action %s/%s could not do its work after yours:\n", rec.Package, rec.Action)
+	if rec.Error != "" {
+		fmt.Fprintf(&b, "- %s\n", rec.Error)
+	}
+	for _, f := range rec.Findings {
+		b.WriteString("- ")
+		if f.Artifact != "" {
+			b.WriteString(f.Artifact)
+			if f.Line > 0 {
+				fmt.Fprintf(&b, ":%d", f.Line)
+			}
+			b.WriteString(": ")
+		}
+		b.WriteString(f.Message + "\n")
+	}
+	return b.String()
+}
+
+// actionReason says in one line why an action failed: its error or its
+// first finding.
+func actionReason(rec journal.ActionRecord) string {
+	switch {
+	case rec.Error != "":
+		return rec.Error
+	case len(rec.Findings) > 0:
+		return rec.Findings[0].Message
+	}
+	return "it gave no finding"
 }
 
 // reports collects the reports of the steps that passed, for the agent of

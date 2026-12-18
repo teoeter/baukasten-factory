@@ -38,6 +38,12 @@ func (l Lines) Handle(event progress.Event) {
 		if n := len(e.Refused); n > 0 {
 			l.printf("step %s: %d tool call(s) outside the step's tools were refused; run.json names them", e.Addr, n)
 		}
+	case progress.ActionFinished:
+		if e.Err != nil {
+			l.printf("step %s: action %s/%s %s: %v", e.Addr, e.Package, e.Action, e.Status, e.Err)
+			return
+		}
+		l.printf("step %s: action %s/%s %s", e.Addr, e.Package, e.Action, e.Status)
 	case progress.GateFinished:
 		Text(l.W, e.Result)
 	case progress.RunFailed:

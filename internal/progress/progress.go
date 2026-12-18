@@ -145,6 +145,23 @@ type AgentFinished struct {
 	Stopped bool
 }
 
+// ActionStarted says an action of the step starts.
+type ActionStarted struct {
+	Addr    factory.Address
+	Package string
+	Action  string
+}
+
+// ActionFinished says how an action of the step ended. Status is done,
+// failed or skipped. A non-nil Err means the action broke.
+type ActionFinished struct {
+	Addr    factory.Address
+	Package string
+	Action  string
+	Status  string
+	Err     error
+}
+
 // GateStarted says the gate of the step starts, with the checks it plans.
 type GateStarted struct {
 	Addr   factory.Address
@@ -195,16 +212,18 @@ type RunFailed struct{ Message string }
 // end is: completed, failed, stopped or waiting for an approval.
 type RunFinished struct{ Run RunState }
 
-func (RunStarted) event()    {}
-func (LoopStarted) event()   {}
-func (NoGuidance) event()    {}
-func (ToolsDenied) event()   {}
-func (AgentStarted) event()  {}
-func (AgentActivity) event() {}
-func (AgentFinished) event() {}
-func (GateStarted) event()   {}
-func (CheckStarted) event()  {}
-func (CheckFinished) event() {}
-func (GateFinished) event()  {}
-func (RunFailed) event()     {}
-func (RunFinished) event()   {}
+func (RunStarted) event()     {}
+func (LoopStarted) event()    {}
+func (NoGuidance) event()     {}
+func (ToolsDenied) event()    {}
+func (AgentStarted) event()   {}
+func (AgentActivity) event()  {}
+func (AgentFinished) event()  {}
+func (ActionStarted) event()  {}
+func (ActionFinished) event() {}
+func (GateStarted) event()    {}
+func (CheckStarted) event()   {}
+func (CheckFinished) event()  {}
+func (GateFinished) event()   {}
+func (RunFailed) event()      {}
+func (RunFinished) event()    {}

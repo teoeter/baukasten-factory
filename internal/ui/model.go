@@ -243,6 +243,21 @@ func (m *Model) Apply(event progress.Event, now time.Time) {
 			}
 		}
 
+	case progress.ActionStarted:
+		// An action is work of the step, like its agent: the row shows it
+		// as the newest activity.
+		if row := m.Row(e.Addr); row != nil {
+			row.Phase, row.Checks = Agent, nil
+			row.Tool, row.Detail = "action", e.Package+"/"+e.Action
+			row.begin(now)
+		}
+
+	case progress.ActionFinished:
+		if row := m.Row(e.Addr); row != nil && e.Status == journal.ActionFailed {
+			// The attempt is over: no gate runs after a failed action.
+			row.end(now)
+		}
+
 	case progress.GateStarted:
 		if row := m.Row(e.Addr); row != nil {
 			row.Phase, row.Checks = Gate, make([]Check, 0, len(e.Checks))

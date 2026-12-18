@@ -123,3 +123,20 @@ func TestALongReportIsCut(t *testing.T) {
 		t.Error("a report longer than the limit was passed on whole")
 	}
 }
+
+func TestTheAgentIsToldWhichActionsFollow(t *testing.T) {
+	in := input()
+	in.Brief.Actions = []step.Action{{Package: "go-tdd", Name: "gofmt-fix", Component: contract.Component{
+		Type: contract.TypeAction, Description: "Formats the Go files that the change touched."}}}
+
+	got := System(in)
+
+	section := "## After you finish\n\n" +
+		"The factory then runs these programs on the workspace, in this order. Do not spend turns on what they do.\n\n" +
+		"- `go-tdd/gofmt-fix`: Formats the Go files that the change touched.\n\n" +
+		"## When you are done"
+	contains(t, got, section)
+	if strings.Contains(System(input()), "## After you finish") {
+		t.Error("a step without actions is told that programs follow")
+	}
+}

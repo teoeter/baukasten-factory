@@ -15,6 +15,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/teoeter/baukasten-factory/internal/check"
 	"github.com/teoeter/baukasten-factory/internal/factory"
 	"github.com/teoeter/baukasten-factory/internal/gate"
 )
@@ -42,6 +43,7 @@ const (
 	ReasonGate      = "gate"      // a gate still failed after the last attempt
 	ReasonIntegrity = "integrity" // an agent changed a protected file
 	ReasonBudget    = "budget"    // the run's budget is used up
+	ReasonAction    = "action"    // an action failed at a step that has no agent
 )
 
 var runsDir = filepath.Join(".factory", "runs")
@@ -106,16 +108,20 @@ type Step struct {
 // Address is the step's address in the factory.
 func (s *Step) Address() factory.Address { return factory.Address{Loop: s.Loop, Step: s.Step} }
 
-// Attempt is one pass through a step: the agent session, when one ran, and
-// the gate result, when the gate ran.
+// Attempt is one pass through a step: the agent session, when one ran, the
+// actions, when the step has any, and the gate result, when the gate ran.
 type Attempt struct {
 	Seq     int          `json:"seq"`
 	Loop    string       `json:"loop"`
 	Step    string       `json:"step"`
 	Attempt int          `json:"attempt"`
 	Agent   *AgentRecord `json:"agent,omitempty"`
-	Gate    *gate.Result `json:"gate,omitempty"`
-	// DurationMS is how long the attempt took: the agent session and the gate.
+	// Actions are the actions that ran after the agent, in order. An action
+	// that failed is the last one.
+	Actions []ActionRecord `json:"actions,omitempty"`
+	Gate    *gate.Result   `json:"gate,omitempty"`
+	// DurationMS is how long the attempt took: the agent session, the
+	// actions and the gate.
 	DurationMS int64 `json:"duration_ms,omitempty"`
 	// Dir holds the attempt's prompt, report and gate result, relative to
 	// the run's directory.
@@ -133,6 +139,23 @@ type AgentRecord struct {
 	// Denied names the tool calls the step's permission rules refused.
 	Denied []string `json:"denied,omitempty"`
 	Error  string   `json:"error,omitempty"`
+}
+
+// Statuses of an action.
+const (
+	ActionDone    = "done"
+	ActionFailed  = "failed"
+	ActionSkipped = "skipped" // no file matched its artifacts
+)
+
+// ActionRecord is how one action of a step ended.
+type ActionRecord struct {
+	Package    string          `json:"package"`
+	Action     string          `json:"action"`
+	Status     string          `json:"status"` // done, failed or skipped
+	Findings   []check.Finding `json:"findings,omitempty"`
+	Error      string          `json:"error,omitempty"`
+	DurationMS int64           `json:"duration_ms"`
 }
 
 // Create starts the record of a new run with one step per address of walk.

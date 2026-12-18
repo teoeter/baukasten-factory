@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/teoeter/baukasten-factory/internal/action"
 	"github.com/teoeter/baukasten-factory/internal/agent"
 	agentcli "github.com/teoeter/baukasten-factory/internal/agent/claudecli"
 	"github.com/teoeter/baukasten-factory/internal/apm"
@@ -72,6 +73,8 @@ func (s *Session) Warnings() []string {
 type Engine struct {
 	Judge check.Judge
 	Agent agent.Agent
+	// Actions runs the actions of a step. Nil means the action's program.
+	Actions action.Runner
 	// Analyst helps a person write an intent. Nil means the Claude CLI.
 	Analyst intent.Analyst
 	// JudgeTimeout limits one call of the default judge.
@@ -231,6 +234,10 @@ func (s *Session) Runner(e Engine, runnerFile string, events progress.Sink) (*ru
 	if worker == nil {
 		worker = agentcli.Agent{}
 	}
+	actions := e.Actions
+	if actions == nil {
+		actions = action.Exec{}
+	}
 	return &runner.Runner{
 		Workspace: s.Workspace,
 		Factory:   s.Factory,
@@ -238,6 +245,7 @@ func (s *Session) Runner(e Engine, runnerFile string, events progress.Sink) (*ru
 		Config:    cfg,
 		Agent:     worker,
 		Runners:   e.Runners(),
+		Actions:   actions,
 		Protected: protected(s.Workspace, s.Assembly.FactoryFile, file),
 		Events:    events,
 	}, nil

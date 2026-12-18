@@ -96,6 +96,19 @@ func System(in Input) string {
 		b.WriteString("\n")
 	}
 
+	if in.Brief != nil && len(in.Brief.Actions) > 0 {
+		b.WriteString("## After you finish\n\n")
+		b.WriteString("The factory then runs these programs on the workspace, in this order. Do not spend turns on what they do.\n\n")
+		for _, a := range in.Brief.Actions {
+			fmt.Fprintf(&b, "- `%s/%s`", a.Package, a.Name)
+			if a.Component.Description != "" {
+				fmt.Fprintf(&b, ": %s", a.Component.Description)
+			}
+			b.WriteString("\n")
+		}
+		b.WriteString("\n")
+	}
+
 	b.WriteString("## When you are done\n\n")
 	b.WriteString("End with one last message, the step report: what you did, every file you created or changed, and what the next steps need to know. Later steps and people read this message and nothing else you wrote.\n")
 	return b.String()

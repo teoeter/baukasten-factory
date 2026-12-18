@@ -27,6 +27,7 @@ Run all commands from the root of the repository.
 | `go-factory` | The factory definition: the loops and steps, and the packages that each step requires. The repository has no `factory.yaml` of its own |
 | `spec-as-code` | The skill to write specs at `outer/specify`, and the checks of the specs |
 | `go-tdd` | Instructions to plan, implement and verify Go code in `app/`, the Go toolchain as their tools, and the checks of the plan and the code |
+| `go-security` | An instruction for safe code, validators for secrets and risky calls, and a judge of the changed code |
 | `code-review` | An instruction to review the change at `outer/review`, and a judge that gives a score to the code |
 | `sign-off` | An approval check at `outer/release`: a person must approve before the change is released |
 
@@ -219,7 +220,7 @@ A judge gives a score from 0 to 1. The check passes when the score is not less t
 
 `factory produce` sends one change request through the factory. For each step, it starts an agent with `claude -p`, gives the agent the brief of the step, and runs the gate of the step. If the gate fails, the agent gets the findings and does the work again.
 
-The example workspace `examples/shop/` is a project that uses the factory. It contains one file that you write, `apm.yml`, which names the five packages. The factory definition and the settings of the runner come from the `go-factory` package.
+The example workspace `examples/shop/` is a project that uses the factory. It contains one file that you write, `apm.yml`, which names the six packages. The factory definition and the settings of the runner come from the `go-factory` package.
 
 ### Start a run
 

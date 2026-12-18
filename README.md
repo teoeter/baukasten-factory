@@ -74,13 +74,14 @@ This repository contains the engine (the `factory` command) and an example facto
 
 ![The workbench asks how to say what the factory should build: write or paste an intent, from a ticket, a wizard, an interview with Claude, or just a sentence. The review screen says for each section of an intent whether it meets the rules, and shows the text of the intent](docs/diagrams/workbench-intent.svg)
 
-The example factory is built from five packages:
+The example factory is built from six packages:
 
 | Package | Extends | With |
 |---|---|---|
 | [`go-factory`](packages/go-factory) | No step. It defines the steps | The factory definition |
 | [`spec-as-code`](packages/spec-as-code) | `outer/specify`, `inner/verify`, `outer/review` | A skill to write specifications, and checks for their structure and wording |
 | [`go-tdd`](packages/go-tdd) | `outer/plan`, `inner/implement`, `inner/verify`, `outer/build`, `outer/review` | Instructions to plan, implement and verify. Validators that run the tests |
+| [`go-security`](packages/go-security) | `inner/implement`, `inner/verify`, `outer/build`, `outer/review` | An instruction for safe code, validators for secrets and risky calls, and a judge of the changed code |
 | [`code-review`](packages/code-review) | `outer/review` | An instruction to review the change, and a judge that gives a score to the code |
 | [`sign-off`](packages/sign-off) | `outer/release` | The approval of a person |
 | [`git-release`](packages/git-release) | `outer/release` | An action that commits the change on the branch `factory/<run id>`, with the summary of the run. Not installed in the example |

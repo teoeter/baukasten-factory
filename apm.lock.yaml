@@ -1,5 +1,5 @@
 lockfile_version: '1'
-generated_at: '2026-12-18T22:44:37.918967+00:00'
+generated_at: '2026-12-18T23:35:00.297945+00:00'
 apm_version: 0.27.0
 dependencies:
 - repo_url: _local/code-review
@@ -18,6 +18,16 @@ dependencies:
   package_type: invalid
   source: local
   local_path: ./packages/go-factory
+- repo_url: _local/go-security
+  name: go-security
+  version: 0.1.0
+  package_type: apm_package
+  deployed_files:
+  - .claude/rules/secure-go.md
+  deployed_file_hashes:
+    .claude/rules/secure-go.md: sha256:a456c1adb748274b3a12131170422cb2b41f041aea3f1b491e19f5b3bfd92196
+  source: local
+  local_path: ./packages/go-security
 - repo_url: _local/go-tdd
   name: go-tdd
   version: 0.1.0
@@ -103,6 +113,15 @@ deployments:
   - ./packages/go-tdd
   active_owner: ./packages/go-tdd
   content_hash: sha256:0c41f148ee543c255f97bb8fe8f4c44e4bb478bae20c343cc10199b65f195e75
+- kind: project-relative
+  target: claude
+  value: .claude/rules/secure-go.md
+  runtime: null
+  scope: project
+  owners:
+  - ./packages/go-security
+  active_owner: ./packages/go-security
+  content_hash: sha256:a456c1adb748274b3a12131170422cb2b41f041aea3f1b491e19f5b3bfd92196
 - kind: project-relative
   target: claude
   value: .claude/skills/spec-as-code

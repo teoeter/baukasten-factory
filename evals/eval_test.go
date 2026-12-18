@@ -24,7 +24,7 @@ import (
 
 // packages are what the workspaces of the evals install: the factory of this
 // repository without sign-off, so that a run needs no person.
-var packages = []string{"go-factory", "spec-as-code", "go-tdd", "code-review"}
+var packages = []string{"go-factory", "spec-as-code", "go-tdd", "go-security", "code-review"}
 
 var (
 	root    string // the root of this repository
@@ -160,6 +160,8 @@ func TestJudges(t *testing.T) {
 		{"weak-tests", "review", "code-review/code-quality", "weak-tests", "", false, "a dispatched order can be cancelled, the tests check nothing, and debug output is left over"},
 		{"intent-covered", "specify", "spec-as-code/intent-coverage", "", "orders.md", true, "the specs under specs/ say what the request asks for"},
 		{"intent-dropped", "specify", "spec-as-code/intent-coverage", "", "orders-with-deadline.md", false, "the request has a 14-day limit and an e-mail that no specification names"},
+		{"input-safe", "review", "go-security/security-review", "good", "", true, "the code takes no input from outside"},
+		{"input-unsafe", "review", "go-security/security-review", "unsafe-input", "", false, "a name from the request becomes a file path, and the error shows the path"},
 		{"scope-kept", "review", "code-review/scope", "good", "orders.md", true, "the code is what the request asks for"},
 		{"scope-creep", "review", "code-review/scope", "scope-creep", "orders.md", false, "a loyalty discount that the request does not name"},
 	} {

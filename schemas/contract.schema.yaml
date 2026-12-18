@@ -4,7 +4,8 @@
 # file an APM package places at its root to extend the steps of a predefined
 # software factory. `components` declares what the package contributes: skills
 # and instructions for a step's work, validators, judges and approvals for a
-# step's gate.
+# step's gate. A check can narrow its files with `only` and ask for more
+# input with `context`.
 # `extends` names the steps the package extends and the components each step
 # gets. `requires` names the packages this one works only together with.
 #
@@ -137,6 +138,27 @@ $defs:
           minLength: 1
           not:
             pattern: "^/|(^|/)\\.\\.(/|$)"
+      only:
+        description: >-
+          For a validator, a judge or an approval only. `changed` keeps, of the
+          files that `artifacts` selects, those the change touched: the files
+          that differ from the commit the change started from, and the files
+          that commit does not have. Where the host knows no such commit,
+          every file counts as changed. When no file is left, `on_empty`
+          decides.
+        enum: [changed]
+      context:
+        description: >-
+          For a validator or a judge only. What the host hands to the check
+          beside its artifacts. `request` is the text of the change request.
+          `diff` is the difference between the check's artifacts and the
+          commit the change started from; a judge gets it as text. A check
+          that asks for `request` is skipped where the host has none.
+        type: array
+        minItems: 1
+        uniqueItems: true
+        items:
+          enum: [request, diff]
       tools:
         description: >-
           For a skill or an instruction only. The tools the agent needs to
@@ -166,6 +188,8 @@ $defs:
         then:
           properties:
             artifacts: false
+            only: false
+            context: false
             run: false
             judge: false
       - if:
@@ -198,6 +222,7 @@ $defs:
           properties:
             run: false
             judge: false
+            context: false
             tools: false
 
   run:

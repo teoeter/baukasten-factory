@@ -207,3 +207,46 @@ func TestParseRejectsToolsOnACheck(t *testing.T) {
 		t.Error("a validator with tools was accepted; tools are what an agent needs, and a check starts none")
 	}
 }
+
+func TestParseReadsOnlyAndContextOfACheck(t *testing.T) {
+	src := strings.Replace(valid, "    artifacts: [\"specs/*.md\"]\n", "    artifacts: [\"specs/*.md\"]\n    only: changed\n    context: [request, diff]\n", 1)
+
+	c, err := Parse([]byte(src))
+	if err != nil {
+		t.Fatalf("Parse: %v", err)
+	}
+	format := c.Components["format"]
+	if format.Only != OnlyChanged {
+		t.Errorf("Only = %q, want %q", format.Only, OnlyChanged)
+	}
+	if !format.Wants(ContextRequest) || !format.Wants(ContextDiff) {
+		t.Errorf("Context = %v, want request and diff", format.Context)
+	}
+	if c.Components["wording"].Wants(ContextRequest) {
+		t.Error("a component without context wants the request")
+	}
+}
+
+func TestParseRejectsOnlyAndContextOnGuidance(t *testing.T) {
+	for name, field := range map[string]string{
+		"only":    "    only: changed\n",
+		"context": "    context: [request]\n",
+	} {
+		src := strings.Replace(valid, "  writer:\n    type: skill\n", "  writer:\n    type: skill\n"+field, 1)
+		if _, err := Parse([]byte(src)); err == nil {
+			t.Errorf("Parse = nil error for a skill with %s", name)
+		}
+	}
+}
+
+func TestParseRejectsAnUnknownValueOfOnlyOrContext(t *testing.T) {
+	for name, field := range map[string]string{
+		"only":    "    only: all\n",
+		"context": "    context: [history]\n",
+	} {
+		src := strings.Replace(valid, "    artifacts: [\"specs/*.md\"]\n", "    artifacts: [\"specs/*.md\"]\n"+field, 1)
+		if _, err := Parse([]byte(src)); err == nil {
+			t.Errorf("Parse = nil error for %s", name)
+		}
+	}
+}

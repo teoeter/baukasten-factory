@@ -24,6 +24,9 @@ const (
 	OnFailWarn      = "warn"
 	OnEmptyFail     = "fail"
 	OnEmptySkip     = "skip"
+	OnlyChanged     = "changed"
+	ContextRequest  = "request"
+	ContextDiff     = "diff"
 )
 
 const (
@@ -54,9 +57,16 @@ type Component struct {
 	// instruction. Checks have none.
 	Tools     []string `yaml:"tools"`
 	Artifacts []string `yaml:"artifacts"`
-	Run       *Run     `yaml:"run"`
-	Judge     *Judge   `yaml:"judge"`
+	// Only narrows Artifacts to the files the change touched.
+	Only string `yaml:"only"`
+	// Context lists what the host hands to the check beside its artifacts.
+	Context []string `yaml:"context"`
+	Run     *Run     `yaml:"run"`
+	Judge   *Judge   `yaml:"judge"`
 }
+
+// Wants reports whether the check asks the host for this context.
+func (c Component) Wants(context string) bool { return slices.Contains(c.Context, context) }
 
 // IsGuidance reports whether the component is loaded for a step's work.
 func (c Component) IsGuidance() bool {

@@ -476,3 +476,14 @@ func TestPlanShowsWhatACheckReadsOfTheChange(t *testing.T) {
 		t.Errorf("code=%d, want the plan to say what the judge reads:\n%s", code, stdout)
 	}
 }
+
+func TestPlanShowsTheActionsOfAStep(t *testing.T) {
+	ws := workspace(t, passing)
+	rewriteContract(t, ws, "extends:\n", "  tidy:\n    type: action\n    run:\n      exec: [go, run, ./actions/tidy]\nextends:\n  - loop: outer\n    step: specify\n    with: [tidy]\n")
+
+	code, stdout, stderr := run(ws, nil, "plan")
+
+	if code != 0 || !strings.Contains(stdout, "runs action demo/tidy  go run ./actions/tidy") {
+		t.Errorf("code=%d stderr=%q, want the plan to show the action:\n%s", code, stderr, stdout)
+	}
+}

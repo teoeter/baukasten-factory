@@ -66,6 +66,9 @@ func Plan(w io.Writer, b *step.Brief, p gate.Plan) {
 	if len(b.Tools) > 0 {
 		fmt.Fprintf(w, "  needs tools %s\n", strings.Join(b.Tools, ", "))
 	}
+	for _, a := range b.Actions {
+		fmt.Fprintf(w, "  runs action %s/%s  %s\n", a.Package, a.Name, strings.Join(a.Command, " "))
+	}
 	if len(p.Checks) == 0 {
 		fmt.Fprintln(w, "  no checks attached")
 		return
@@ -129,6 +132,7 @@ type planView struct {
 	Instructions []primitiveView `json:"instructions"`
 	Skills       []primitiveView `json:"skills"`
 	Tools        []string        `json:"tools"`
+	Actions      []step.Action   `json:"actions"`
 	Checks       []planCheckView `json:"checks"`
 }
 
@@ -141,6 +145,7 @@ func PlanView(b *step.Brief, p gate.Plan) any {
 		Instructions: primitives(b.Instructions),
 		Skills:       primitives(b.Skills),
 		Tools:        b.Tools,
+		Actions:      b.Actions,
 		Checks:       []planCheckView{},
 	}
 	for _, c := range p.Checks {

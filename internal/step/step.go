@@ -25,6 +25,16 @@ type Entry struct {
 	Content string `json:"content"`
 }
 
+// Action is deterministic work a package gives to a step. The host runs it
+// after the step's agent and before the gate.
+type Action struct {
+	Package    string             `json:"package"`
+	Name       string             `json:"name"`
+	PackageDir string             `json:"-"`
+	Component  contract.Component `json:"-"`
+	Command    []string           `json:"command"`
+}
+
 // Brief is every skill and instruction the installed packages give to one
 // step, in the order it should be loaded. The engine produces it; whatever
 // launches the step's agent loads it.
@@ -37,6 +47,8 @@ type Brief struct {
 	// instructions and skills, as their packages declare them. Whatever
 	// launches the agent decides which of them it grants.
 	Tools []string `json:"tools"`
+	// Actions run after the agent, in this order.
+	Actions []Action `json:"actions"`
 }
 
 // Resolve builds the brief for the step at addr.
@@ -50,7 +62,7 @@ type Brief struct {
 // resolves them. A step that runs another loop does no work of its own,
 // so its brief is empty.
 func Resolve(f *factory.Factory, workspace string, pkgs []apm.Package, addr factory.Address) (*Brief, error) {
-	brief := &Brief{Loop: addr.Loop, Step: addr.Step, Instructions: []Entry{}, Skills: []Entry{}, Tools: []string{}}
+	brief := &Brief{Loop: addr.Loop, Step: addr.Step, Instructions: []Entry{}, Skills: []Entry{}, Tools: []string{}, Actions: []Action{}}
 	if f.RunsLoop(addr) {
 		return brief, nil
 	}
@@ -64,6 +76,11 @@ func Resolve(f *factory.Factory, workspace string, pkgs []apm.Package, addr fact
 			for _, id := range ext.With {
 				component := pkg.Contract.Components[id]
 				kind := component.Type
+				if component.IsAction() && !seen[id] && component.Run != nil {
+					seen[id] = true
+					brief.Actions = append(brief.Actions, Action{Package: pkg.Name, Name: id, PackageDir: pkg.Dir, Component: component, Command: component.Run.Exec})
+					continue
+				}
 				if !isGuidance(kind) || seen[id] {
 					continue
 				}
@@ -128,8 +145,8 @@ func Warnings(f *factory.Factory, pkgs []apm.Package) []string {
 				continue
 			}
 			for _, id := range ext.With {
-				if isGuidance(pkg.Contract.Components[id].Type) {
-					warnings = append(warnings, fmt.Sprintf("package %s: extends %d gives skills or instructions to %s, which runs another loop and does no work of its own; they are not loaded", pkg.Name, i+1, addr))
+				if c := pkg.Contract.Components[id]; isGuidance(c.Type) || c.IsAction() {
+					warnings = append(warnings, fmt.Sprintf("package %s: extends %d gives skills, instructions or actions to %s, which runs another loop and does no work of its own; they are not loaded or run", pkg.Name, i+1, addr))
 					break
 				}
 			}

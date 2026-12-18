@@ -186,7 +186,7 @@ func TestResolveAStepNobodyExtendsIsAnEmptyBrief(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := `{"loop":"outer","step":"specify","instructions":[],"skills":[],"tools":[]}`; string(out) != want {
+	if want := `{"loop":"outer","step":"specify","instructions":[],"skills":[],"tools":[],"actions":[]}`; string(out) != want {
 		t.Errorf("JSON = %s\nwant   %s", out, want)
 	}
 }
@@ -302,5 +302,58 @@ func TestABriefWithoutToolNeedsPrintsAnEmptyList(t *testing.T) {
 	raw, _ := json.Marshal(brief)
 	if !strings.Contains(string(raw), `"tools":[]`) {
 		t.Errorf("brief = %s, want tools as an empty list, not null", raw)
+	}
+}
+
+// doing adds actions to a package: one entry per call, the ids in order.
+func doing(pkg apm.Package, loop, step string, ids ...string) {
+	ext := contract.Extension{Loop: loop, Step: step}
+	for _, id := range ids {
+		pkg.Contract.Components[id] = contract.Component{Type: contract.TypeAction, Run: &contract.Run{Exec: []string{"run", id}}}
+		ext.With = append(ext.With, id)
+	}
+	pkg.Contract.Extends = append(pkg.Contract.Extends, ext)
+}
+
+func TestTheBriefListsTheActionsOfAStepInContractOrder(t *testing.T) {
+	ws := t.TempDir()
+	a := install(t, ws, "a", gives("outer", "specify", nil, []string{"writer"}))
+	doing(a, "outer", "specify", "fmt", "stage")
+	doing(a, "outer", "specify", "commit")
+
+	brief, err := Resolve(demoFactory(t), ws, []apm.Package{a}, specify)
+	if err != nil {
+		t.Fatalf("Resolve: %v", err)
+	}
+
+	var got []string
+	for _, act := range brief.Actions {
+		got = append(got, act.Package+"/"+act.Name+" "+strings.Join(act.Command, " "))
+	}
+	if want := "a/fmt run fmt, a/stage run stage, a/commit run commit"; strings.Join(got, ", ") != want {
+		t.Errorf("actions = %q, want %q", strings.Join(got, ", "), want)
+	}
+	if brief.Actions[0].PackageDir != a.Dir || !brief.Actions[0].Component.IsAction() {
+		t.Errorf("action = %+v, want the package directory and the component", brief.Actions[0])
+	}
+}
+
+func TestAStepThatRunsALoopGetsNoActionsAndAWarning(t *testing.T) {
+	ws := t.TempDir()
+	a := install(t, ws, "a")
+	doing(a, "outer", "build", "fmt")
+	build := factory.Address{Loop: "outer", Step: "build"}
+
+	brief, err := Resolve(demoFactory(t), ws, []apm.Package{a}, build)
+	if err != nil {
+		t.Fatalf("Resolve: %v", err)
+	}
+	warnings := Warnings(demoFactory(t), []apm.Package{a})
+
+	if len(brief.Actions) != 0 {
+		t.Errorf("actions = %v, want none", brief.Actions)
+	}
+	if len(warnings) != 1 || !strings.Contains(warnings[0], "extends 1") || !strings.Contains(warnings[0], "outer/build") {
+		t.Errorf("warnings = %q, want one naming extends 1 and outer/build", warnings)
 	}
 }

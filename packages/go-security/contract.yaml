@@ -1,0 +1,60 @@
+# Federated Gate Contract for the go-security package.
+# Specification: schemas/contract.schema.yaml (fgc/v1alpha1)
+apiVersion: fgc/v1alpha1
+kind: Contract
+package: go-security
+
+# The checks read the Go code that go-tdd writes under app/.
+requires: [go-tdd]
+
+components:
+  secure-go:
+    type: instruction
+    description: How to write Go code that takes input from outside safely.
+
+  secret-scan:
+    type: validator
+    description: No private key, token or hard-coded secret is in the specs, the plans or the code.
+    artifacts: ["specs/**/*.md", "plans/*.md", "app/**/*"]
+    run:
+      exec: [go, run, ./checks/secret-scan]
+
+  risky-calls:
+    type: validator
+    description: The code runs no shell, builds no SQL from values, and does not weaken TLS, randomness or the type system.
+    artifacts: ["app/**/*.go"]
+    run:
+      exec: [go, run, ./checks/risky-calls]
+
+  # What code cannot decide: whether an input is checked before it is used.
+  security-review:
+    type: judge
+    description: The changed code checks its input, enforces the access rules of the use cases, and shows a user no internals.
+    artifacts: ["specs/use-cases/*.md", "app/**/*.go"]
+    only: changed
+    context: [diff]
+    judge:
+      rubric: checks/security-review/rubric.md
+      threshold: 0.8
+
+extends:
+  # The agent that writes the code reads the rules before it starts.
+  - loop: inner
+    step: implement
+    with: [secure-go]
+
+  # Fast checks, every time the inner loop verifies its work.
+  - loop: inner
+    step: verify
+    with: [secret-scan, risky-calls]
+    on_empty: skip
+
+  - loop: outer
+    step: build
+    with: [secret-scan, risky-calls]
+
+  # A review can change code, so the fast checks run again. The judge reads
+  # the changed files once per change.
+  - loop: outer
+    step: review
+    with: [secret-scan, risky-calls, security-review]

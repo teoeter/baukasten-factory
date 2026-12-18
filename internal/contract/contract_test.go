@@ -155,6 +155,20 @@ func TestLoadTheSpecAsCodeContract(t *testing.T) {
 	}
 }
 
+func TestLoadTheGoSecurityContract(t *testing.T) {
+	c, err := Load("../../packages/go-security/contract.yaml")
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+
+	if c.Package != "go-security" || len(c.Components) != 4 {
+		t.Fatalf("package=%s components=%d, want go-security 4", c.Package, len(c.Components))
+	}
+	if !c.Components["security-review"].Wants(ContextDiff) {
+		t.Errorf("security-review context = %v, want the diff", c.Components["security-review"].Context)
+	}
+}
+
 func TestLoadTheGitReleaseContract(t *testing.T) {
 	c, err := Load("../../packages/git-release/contract.yaml")
 	if err != nil {

@@ -14,21 +14,40 @@ factory-merge-request:
   script:
     - |
       api="${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/merge_requests"
-      open="$(curl --silent --show-error --fail --get \
-        --header "PRIVATE-TOKEN: ${FACTORY_PUSH_TOKEN}" \
+      # Without FACTORY_PUSH_TOKEN, the calls use the credentials of the
+      # environment.
+      api_call() {
+        if [ -n "${FACTORY_PUSH_TOKEN:-}" ]; then
+          curl --header "PRIVATE-TOKEN: ${FACTORY_PUSH_TOKEN}" "$@"
+        else
+          curl "$@"
+        fi
+      }
+      open="$(api_call --silent --show-error --fail-with-body --get \
         --data-urlencode "source_branch=${CI_COMMIT_BRANCH}" \
         --data-urlencode "state=opened" \
-        "$api")"
+        "$api")" || { printf '%s\n' "$open" >&2; exit 1; }
       if [ "$open" != "[]" ]; then
         echo "A merge request for ${CI_COMMIT_BRANCH} exists."
         exit 0
       fi
-      curl --silent --show-error --fail --request POST \
-        --header "PRIVATE-TOKEN: ${FACTORY_PUSH_TOKEN}" \
+      description="$(mktemp)"
+      git log -1 --format=%b > "$description"
+      response="$(mktemp)"
+      if code="$(api_call --silent --show-error --fail-with-body --request POST \
+        --output "$response" --write-out '%{http_code}' \
         --data-urlencode "source_branch=${CI_COMMIT_BRANCH}" \
         --data-urlencode "target_branch=${CI_DEFAULT_BRANCH}" \
         --data-urlencode "title=$(git log -1 --format=%s)" \
-        --data-urlencode "description=$(git log -1 --format=%b)" \
+        --data-urlencode "description@${description}" \
         --data-urlencode "remove_source_branch=true" \
-        "$api" > /dev/null
-      echo "Opened a merge request for ${CI_COMMIT_BRANCH}."
+        "$api")"; then
+        echo "Opened a merge request for ${CI_COMMIT_BRANCH}."
+      elif [ "$code" = "409" ]; then
+        # Another pipeline of the branch opened it in the meantime.
+        echo "A merge request for ${CI_COMMIT_BRANCH} exists."
+      else
+        echo "Opening a merge request for ${CI_COMMIT_BRANCH} failed (HTTP ${code}):" >&2
+        cat "$response" >&2
+        exit 1
+      fi

@@ -2,6 +2,9 @@
 # that a run of the factory made. No judge runs here, so the job needs no
 # model and no key. The judges ran in the run, and their scores are in the
 # commit message.
+#
+# The request comes from the newest commit of the branch with a trailer
+# Factory-Run, so a fix that a developer pushed on top does not hide it.
 factory-gates:
   extends: .factory-tools
   stage: test
@@ -11,9 +14,11 @@ factory-gates:
     - |
       git fetch --quiet origin "${CI_DEFAULT_BRANCH}"
       base="$(git merge-base HEAD FETCH_HEAD)"
-      request="$(git log -1 --format='%(trailers:key=Factory-Request-File,valueonly)' | head -n 1)"
+      commit="$(git log --format='%H%x09%(trailers:key=Factory-Run,valueonly,separator=%x2C)' "${base}..HEAD" | awk -F '\t' '$2 != "" && !found { print $1; found = 1 }')"
+      commit="${commit:-HEAD}"
+      request="$(git log -1 --format='%(trailers:key=Factory-Request-File,valueonly)' "$commit" | head -n 1)"
       if [ -z "$request" ] || [ ! -f "$request" ]; then
         request="$(mktemp)"
-        git log -1 --format=%B > "$request"
+        git log -1 --format=%B "$commit" > "$request"
       fi
       factory run --checks validators --base "$base" --request-file "$request"

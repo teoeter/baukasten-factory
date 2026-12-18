@@ -10,7 +10,7 @@ factory-produce:
   extends: .factory-tools
   stage: build
   rules:
-    - if: $FACTORY_INTENT
+    - if: $FACTORY_INTENT && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
   timeout: 2h
   # One run at a time: two runs would start from the same commit.
   resource_group: factory-produce
@@ -26,7 +26,13 @@ factory-produce:
         factory/*) ;;
         *) echo "The run made no branch factory/<run id>. Is git-release installed?" >&2; exit 1 ;;
       esac
-      git push "https://oauth2:${FACTORY_PUSH_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git" "HEAD:refs/heads/${branch}"
+      # CI_SERVER_URL keeps the port and the relative root of the instance.
+      # Without FACTORY_PUSH_TOKEN, git uses the credentials of the environment.
+      remote="${CI_SERVER_URL}/${CI_PROJECT_PATH}.git"
+      if [ -n "${FACTORY_PUSH_TOKEN:-}" ]; then
+        remote="${CI_SERVER_URL%%://*}://oauth2:${FACTORY_PUSH_TOKEN}@${CI_SERVER_URL#*://}/${CI_PROJECT_PATH}.git"
+      fi
+      git push "$remote" "HEAD:refs/heads/${branch}"
   # The summary is printed also when the run failed: it says where.
   after_script:
     - export PATH="$HOME/.local/bin:$(go env GOPATH)/bin:$PATH"
@@ -34,6 +40,8 @@ factory-produce:
   # Everything every agent was told and did, and every gate result.
   artifacts:
     when: always
+    # The record holds the request and what the agents read: not for guests.
+    access: developer
     paths:
       - .factory/runs/
     expire_in: 30 days

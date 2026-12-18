@@ -105,7 +105,47 @@ func TestTheGitLabPipelineIsSound(t *testing.T) {
 				t.Errorf("%s: a line echoes a secret: %s", name, line)
 			}
 		}
+		for _, line := range unguardedPushToken(scriptLines(doc)) {
+			t.Errorf("%s: FACTORY_PUSH_TOKEN is used outside a test that it is set, so the job fails without it: %s", name, line)
+		}
 	}
+}
+
+// pushTokenSet is the test that guards every use of the push token. Without
+// the token a job uses the credentials that its environment gives it.
+const pushTokenSet = `[ -n "${FACTORY_PUSH_TOKEN:-}" ]`
+
+// unguardedPushToken returns the lines that use FACTORY_PUSH_TOKEN outside the
+// then-branch of an if whose test is pushTokenSet.
+func unguardedPushToken(lines []string) []string {
+	var bad []string
+	var guarded []bool // one entry for each open if: true in its guarded branch
+	for _, line := range lines {
+		fields := strings.Fields(line)
+		first := ""
+		if len(fields) > 0 {
+			first = strings.TrimSuffix(fields[0], ";")
+		}
+		switch {
+		case strings.HasPrefix(first, "#"):
+			continue // a comment runs nothing
+		case first == "if":
+			guarded = append(guarded, strings.Contains(line, pushTokenSet))
+			continue
+		case first == "else" || first == "elif":
+			if len(guarded) > 0 {
+				guarded[len(guarded)-1] = false
+			}
+		case first == "fi":
+			if len(guarded) > 0 {
+				guarded = guarded[:len(guarded)-1]
+			}
+		}
+		if strings.Contains(line, "FACTORY_PUSH_TOKEN") && !slices.Contains(guarded, true) {
+			bad = append(bad, line)
+		}
+	}
+	return bad
 }
 
 // scriptLines returns every line of every script, before_script and

@@ -140,3 +140,15 @@ func TestTheOutcomeOfAJudgeNamesItsModel(t *testing.T) {
 		t.Errorf("model = %q, want the model of the verdict", out.Model)
 	}
 }
+
+func TestTheJudgeIsGivenTheRequestAndTheDiffOfTheChange(t *testing.T) {
+	judge := &fakeJudge{verdict: JudgeVerdict{Score: 1}}
+	req := judgeRequestFor(t, 0.7)
+	req.Change = ChangeContext{Request: "R", Diff: "D"}
+
+	JudgeRunner{Judge: judge}.Run(context.Background(), req)
+
+	if judge.got.ChangeRequest != "R" || judge.got.Diff != "D" {
+		t.Errorf("judge saw request %q and diff %q, want R and D", judge.got.ChangeRequest, judge.got.Diff)
+	}
+}

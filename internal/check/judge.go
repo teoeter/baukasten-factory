@@ -18,6 +18,9 @@ type Artifact struct {
 type JudgeRequest struct {
 	Rubric    string
 	Artifacts []Artifact
+	// ChangeRequest and Diff are empty unless the contract asks for them.
+	ChangeRequest string
+	Diff          string
 	// Model is the contract's judge.model; empty means the backend's default.
 	Model string
 }
@@ -68,7 +71,13 @@ func (r JudgeRunner) Run(ctx context.Context, req Request) Outcome {
 		artifacts = append(artifacts, Artifact{Path: path, Content: string(content)})
 	}
 
-	verdict, err := r.Judge.Evaluate(ctx, JudgeRequest{Rubric: string(rubric), Artifacts: artifacts, Model: cfg.Model})
+	verdict, err := r.Judge.Evaluate(ctx, JudgeRequest{
+		Rubric:        string(rubric),
+		Artifacts:     artifacts,
+		ChangeRequest: req.Change.Request,
+		Diff:          req.Change.Diff,
+		Model:         cfg.Model,
+	})
 	if err != nil {
 		return Outcome{Err: fmt.Errorf("judge failed: %w", err)}
 	}

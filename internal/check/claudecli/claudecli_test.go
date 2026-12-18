@@ -129,3 +129,31 @@ func TestEvaluateNamesTheModelThatJudged(t *testing.T) {
 		t.Errorf("model = %q, err = %v; want the model that was asked for when the CLI names none", verdict.Model, err)
 	}
 }
+
+func TestThePromptPutsTheRequestAndTheDiffBeforeTheArtifacts(t *testing.T) {
+	req := request
+	req.ChangeRequest = "Add a refund."
+	req.Diff = "+refund"
+
+	got := Prompt(req)
+
+	i, j, k := strings.Index(got, "# Change request"), strings.Index(got, "# Diff"), strings.Index(got, "# Artifacts")
+	if i < 0 || j < 0 || k < 0 || !(i < j && j < k) {
+		t.Errorf("headings out of order (%d, %d, %d):\n%s", i, j, k, got)
+	}
+	if !strings.Contains(got, "# Change request\n\n````\nAdd a refund.\n````\n") || !strings.Contains(got, "# Diff\n\n````diff\n+refund\n````\n") {
+		t.Errorf("sections are not fenced as asked:\n%s", got)
+	}
+}
+
+func TestThePromptLeavesOutWhatTheJudgeDidNotAskFor(t *testing.T) {
+	got := Prompt(request)
+
+	if strings.Contains(got, "# Change request") || strings.Contains(got, "# Diff") {
+		t.Errorf("prompt has a section nobody asked for:\n%s", got)
+	}
+	want := "# Rubric\n\n# Rubric\nNo implementation terms.\n\n# Artifacts\n\n## File: specs/a.md\n\n````\nThe customer pays.\n````\n"
+	if got != want {
+		t.Errorf("prompt = %q, want %q", got, want)
+	}
+}

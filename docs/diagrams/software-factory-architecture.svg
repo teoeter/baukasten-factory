@@ -1,0 +1,148 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 812" width="1280" height="812" role="img" aria-labelledby="sf-title sf-desc">
+<title id="sf-title">Architecture of the software factory: packages, engine and steps</title>
+<desc id="sf-desc">Three layers from top to bottom. One: five packages. go-factory defines the steps. spec-as-code, go-tdd, code-review and sign-off extend the steps. Two: the engine. It assembles the factory, runs the steps and checks the gates. Three: the factory. The outer loop has the steps specify, plan, build, review, release and observe. The build step runs the inner loop with the steps implement, verify and refine. Each step shows the packages that extend it. In each step, an agent does the work and a gate checks the result. If the gate fails, the findings go back to the agent.</desc>
+<defs>
+<marker id="a-gray" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#667085"/></marker>
+<marker id="a-blue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#2E5FE6"/></marker>
+<marker id="a-red" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#C4320A"/></marker>
+</defs>
+<style>
+text { font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; fill: #101828; font-size: 13px; }
+.eyebrow { font-size: 11px; font-weight: 600; letter-spacing: 0.12em; fill: #667085; }
+.title { font-size: 25px; font-weight: 650; letter-spacing: -0.012em; }
+.cap { font-size: 10.5px; font-weight: 650; letter-spacing: 0.11em; fill: #667085; }
+.h { font-size: 14px; font-weight: 650; }
+.sm { font-size: 11.5px; fill: #667085; }
+.lbl { font-size: 12px; fill: #475467; }
+.pk, .pill { font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace; }
+.pk { font-size: 14px; font-weight: 700; }
+.pill { font-size: 10.5px; font-weight: 600; }
+.card { fill: #FFFFFF; stroke: #D0D5DD; stroke-width: 1; }
+.flow { fill: none; stroke: #667085; stroke-width: 1.5; }
+</style>
+<rect width="1280" height="812" fill="#F5F6F8"/>
+<text x="48" y="44" class="eyebrow">BAUKASTEN FACTORY · ARCHITECTURE</text>
+<text x="48" y="78" class="title">The packages define the factory. The engine runs it.</text>
+<text x="48" y="122" class="cap">PACKAGES</text>
+<text x="126" y="122" class="sm">each one is a unit that a team owns, and that a project can add or remove</text>
+<rect x="48" y="136" width="224" height="72" rx="10" class="card"/>
+<rect x="64" y="154" width="4" height="36" rx="2" fill="#2E5FE6"/>
+<text x="80" y="168" class="pk">go-factory</text>
+<text x="80" y="188" class="sm">defines the loops and steps</text>
+<rect x="288" y="136" width="224" height="72" rx="10" class="card"/>
+<rect x="304" y="154" width="4" height="36" rx="2" fill="#0E8C7F"/>
+<text x="320" y="168" class="pk">spec-as-code</text>
+<text x="320" y="188" class="sm">writes and checks specifications</text>
+<rect x="528" y="136" width="224" height="72" rx="10" class="card"/>
+<rect x="544" y="154" width="4" height="36" rx="2" fill="#C2570C"/>
+<text x="560" y="168" class="pk">go-tdd</text>
+<text x="560" y="188" class="sm">plans, builds and tests the code</text>
+<rect x="768" y="136" width="224" height="72" rx="10" class="card"/>
+<rect x="784" y="154" width="4" height="36" rx="2" fill="#6D4FD6"/>
+<text x="800" y="168" class="pk">code-review</text>
+<text x="800" y="188" class="sm">reviews the change as a whole</text>
+<rect x="1008" y="136" width="224" height="72" rx="10" class="card"/>
+<rect x="1024" y="154" width="4" height="36" rx="2" fill="#C2306B"/>
+<text x="1040" y="168" class="pk">sign-off</text>
+<text x="1040" y="188" class="sm">asks a person before release</text>
+<path d="M160,208 V265" class="flow" style="stroke:#2E5FE6" marker-end="url(#a-blue)"/>
+<text x="174" y="244" class="lbl">defines the steps</text>
+<path d="M400,208 V230 H1120 V208 M640,208 V230 M880,208 V230" class="flow"/>
+<path d="M760,230 V265" class="flow" marker-end="url(#a-gray)"/>
+<text x="774" y="254" class="lbl">extend the steps</text>
+<rect x="48" y="270" width="1184" height="92" rx="12" fill="#101828"/>
+<text x="72" y="300" class="cap" style="fill:#98A2B3">ENGINE</text>
+<text x="72" y="324" class="h" style="fill:#FFFFFF;font-size:16px">Has no features of its own</text>
+<text x="72" y="344" class="sm" style="fill:#98A2B3">All that the factory does comes from the packages</text>
+<rect x="440" y="286" width="240" height="60" rx="8" fill="#1D2939" stroke="#344054" stroke-width="1"/>
+<text x="456" y="311" class="h" style="fill:#FFFFFF;font-size:13.5px">Assembles the factory</text>
+<text x="456" y="330" class="sm" style="fill:#98A2B3">from the installed packages</text>
+<path d="M685,316 H701" class="flow" style="stroke:#98A2B3" marker-end="url(#a-gray)"/>
+<rect x="706" y="286" width="240" height="60" rx="8" fill="#1D2939" stroke="#344054" stroke-width="1"/>
+<text x="722" y="311" class="h" style="fill:#FFFFFF;font-size:13.5px">Runs the steps</text>
+<text x="722" y="330" class="sm" style="fill:#98A2B3">one agent for each step</text>
+<path d="M951,316 H967" class="flow" style="stroke:#98A2B3" marker-end="url(#a-gray)"/>
+<rect x="972" y="286" width="240" height="60" rx="8" fill="#1D2939" stroke="#344054" stroke-width="1"/>
+<text x="988" y="311" class="h" style="fill:#FFFFFF;font-size:13.5px">Checks the gates</text>
+<text x="988" y="330" class="sm" style="fill:#98A2B3">with the checks of the packages</text>
+<path d="M640,362 V399" class="flow" marker-end="url(#a-gray)"/>
+<text x="654" y="388" class="lbl">assembles and runs</text>
+<rect x="48" y="404" width="1184" height="368" rx="14" fill="#FAFBFF" stroke="#B9C6F5" stroke-width="1.5"/>
+<text x="72" y="434" class="cap" style="fill:#2E5FE6">THE FACTORY</text>
+<text x="172" y="434" class="sm">one change request goes through the steps of the outer loop</text>
+<rect x="72.0" y="450" width="160" height="120" rx="10" class="card"/>
+<text x="88.0" y="478" class="h">specify</text>
+<rect x="88.0" y="492" width="94.0" height="18" rx="9" fill="#E6F5F3"/>
+<text x="96.0" y="504.5" class="pill">spec-as-code</text>
+<path d="M225.0,510.0 L232.0,503.0 L239.0,510.0 L232.0,517.0 z" fill="#FFFFFF" stroke="#475467" stroke-width="1.5"/>
+<path d="M243.0,510.0 H262.2" class="flow" marker-end="url(#a-gray)"/>
+<rect x="267.2" y="450" width="160" height="120" rx="10" class="card"/>
+<text x="283.2" y="478" class="h">plan</text>
+<rect x="283.2" y="492" width="55.0" height="18" rx="9" fill="#FDF1E4"/>
+<text x="291.2" y="504.5" class="pill">go-tdd</text>
+<path d="M420.2,510.0 L427.2,503.0 L434.2,510.0 L427.2,517.0 z" fill="#FFFFFF" stroke="#475467" stroke-width="1.5"/>
+<path d="M438.2,510.0 H457.4" class="flow" marker-end="url(#a-gray)"/>
+<rect x="462.4" y="450" width="160" height="120" rx="10" class="card"/>
+<text x="478.4" y="478" class="h">build</text>
+<rect x="478.4" y="492" width="55.0" height="18" rx="9" fill="#FDF1E4"/>
+<text x="486.4" y="504.5" class="pill">go-tdd</text>
+<text x="478.4" y="528" class="sm">runs the inner loop</text>
+<path d="M615.4,510.0 L622.4,503.0 L629.4,510.0 L622.4,517.0 z" fill="#FFFFFF" stroke="#475467" stroke-width="1.5"/>
+<path d="M633.4,510.0 H652.5999999999999" class="flow" marker-end="url(#a-gray)"/>
+<rect x="657.5999999999999" y="450" width="160" height="120" rx="10" class="card"/>
+<text x="673.5999999999999" y="478" class="h">review</text>
+<rect x="673.5999999999999" y="492" width="55.0" height="18" rx="9" fill="#FDF1E4"/>
+<text x="681.5999999999999" y="504.5" class="pill">go-tdd</text>
+<rect x="673.5999999999999" y="515" width="87.5" height="18" rx="9" fill="#F0ECFD"/>
+<text x="681.5999999999999" y="527.5" class="pill">code-review</text>
+<rect x="673.5999999999999" y="538" width="94.0" height="18" rx="9" fill="#E6F5F3"/>
+<text x="681.5999999999999" y="550.5" class="pill">spec-as-code</text>
+<path d="M810.5999999999999,510.0 L817.5999999999999,503.0 L824.5999999999999,510.0 L817.5999999999999,517.0 z" fill="#FFFFFF" stroke="#475467" stroke-width="1.5"/>
+<path d="M828.5999999999999,510.0 H847.8" class="flow" marker-end="url(#a-gray)"/>
+<rect x="852.8" y="450" width="160" height="120" rx="10" class="card"/>
+<text x="868.8" y="478" class="h">release</text>
+<rect x="868.8" y="492" width="68.0" height="18" rx="9" fill="#FCE9F1"/>
+<text x="876.8" y="504.5" class="pill">sign-off</text>
+<path d="M1005.8,510.0 L1012.8,503.0 L1019.8,510.0 L1012.8,517.0 z" fill="#FFFFFF" stroke="#475467" stroke-width="1.5"/>
+<path d="M1023.8,510.0 H1043.0" class="flow" marker-end="url(#a-gray)"/>
+<rect x="1048.0" y="450" width="160" height="120" rx="10" class="card"/>
+<text x="1064.0" y="478" class="h">observe</text>
+<text x="1064.0" y="505" class="sm">no package</text>
+<path d="M1201.0,510.0 L1208.0,503.0 L1215.0,510.0 L1208.0,517.0 z" fill="#FFFFFF" stroke="#475467" stroke-width="1.5"/>
+<path d="M542.4,575 V601" class="flow" style="stroke:#2E5FE6" marker-start="url(#a-blue)" marker-end="url(#a-blue)"/>
+<rect x="72" y="606" width="598" height="142" rx="12" fill="#F1F5FF" stroke="#B9C6F5" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="96" y="632" class="cap" style="fill:#2E5FE6">INNER LOOP</text>
+<text x="188" y="632" class="sm">the work on the code</text>
+<rect x="96.0" y="644" width="160" height="88" rx="10" class="card"/>
+<text x="112.0" y="672" class="h">implement</text>
+<rect x="112.0" y="686" width="55.0" height="18" rx="9" fill="#FDF1E4"/>
+<text x="120.0" y="698.5" class="pill">go-tdd</text>
+<path d="M249.0,688.0 L256.0,681.0 L263.0,688.0 L256.0,695.0 z" fill="#FFFFFF" stroke="#475467" stroke-width="1.5"/>
+<path d="M267.0,688.0 H286.2" class="flow" marker-end="url(#a-gray)"/>
+<rect x="291.2" y="644" width="160" height="88" rx="10" class="card"/>
+<text x="307.2" y="672" class="h">verify</text>
+<rect x="307.2" y="686" width="55.0" height="18" rx="9" fill="#FDF1E4"/>
+<text x="315.2" y="698.5" class="pill">go-tdd</text>
+<rect x="307.2" y="709" width="94.0" height="18" rx="9" fill="#E6F5F3"/>
+<text x="315.2" y="721.5" class="pill">spec-as-code</text>
+<path d="M444.2,688.0 L451.2,681.0 L458.2,688.0 L451.2,695.0 z" fill="#FFFFFF" stroke="#475467" stroke-width="1.5"/>
+<path d="M462.2,688.0 H481.4" class="flow" marker-end="url(#a-gray)"/>
+<rect x="486.4" y="644" width="160" height="88" rx="10" class="card"/>
+<text x="502.4" y="672" class="h">refine</text>
+<text x="502.4" y="699" class="sm">no package</text>
+<path d="M639.4,688.0 L646.4,681.0 L653.4,688.0 L646.4,695.0 z" fill="#FFFFFF" stroke="#475467" stroke-width="1.5"/>
+<rect x="706" y="606" width="502" height="142" rx="12" class="card"/>
+<text x="730" y="632" class="cap">EACH STEP</text>
+<text x="810" y="632" class="sm">the packages add the content of both parts</text>
+<rect x="730" y="646" width="210" height="52" rx="8" fill="#F8FAFC" stroke="#D0D5DD" stroke-width="1"/>
+<text x="746" y="668" class="h" style="font-size:13.5px">Agent does the work</text>
+<text x="746" y="686" class="sm">with skills and instructions</text>
+<path d="M945,672 H969" class="flow" marker-end="url(#a-gray)"/>
+<rect x="974" y="646" width="210" height="52" rx="8" fill="#F8FAFC" stroke="#D0D5DD" stroke-width="1"/>
+<path d="M990,663 L996,657 L1002,663 L996,669 z" fill="#FFFFFF" stroke="#475467" stroke-width="1.5"/>
+<text x="1010" y="668" class="h" style="font-size:13.5px">Gate checks the result</text>
+<text x="990" y="686" class="sm">with validators, judges, approval</text>
+<path d="M1079,698 V714 H835 V703" class="flow" style="stroke:#C4320A" marker-end="url(#a-red)"/>
+<text x="730" y="736" class="sm" style="fill:#C4320A">Fail: the findings go back to the agent</text>
+<text x="1184" y="736" class="sm" text-anchor="end" style="fill:#067647">Pass: the next step starts</text>
+</svg>

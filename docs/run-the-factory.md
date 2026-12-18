@@ -521,4 +521,4 @@ A factory is a package with a `factory.yaml`. To use a different one, install th
 - [Contract schema](../schemas/contract.schema.yaml)
 - [Factory schema](../schemas/factory.schema.yaml)
 - [Runner settings schema](../schemas/runner.schema.yaml)
-- [Baukasten: the pattern and the format](https://github.com/teoeter/baukasten)
+- [Federated Gate Contracts: the pattern and the format](https://github.com/teoeter/baukasten)

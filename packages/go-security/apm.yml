@@ -1,0 +1,3 @@
+name: go-security
+version: 0.1.0
+description: Keep secrets and risky calls out of Go code. Extends a software factory's implement, verify, build and review steps with an instruction, two validators and a judge through a Federated Gate Contract.

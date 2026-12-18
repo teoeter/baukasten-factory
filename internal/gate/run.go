@@ -83,6 +83,19 @@ func RunObserved(ctx context.Context, workspace string, plan Plan, runners Runne
 	blocked := false          // any blocking check failed
 	pending := false          // a blocking approval is missing
 
+	// skip records cr as skipped, with a finding that says why when there
+	// is a message. A skipped check ends without a start.
+	skip := func(i int, cr CheckResult, message string) {
+		cr.Status = check.StatusSkipped
+		if message != "" {
+			cr.Findings = []check.Finding{{Message: message}}
+		}
+		result.Checks = append(result.Checks, cr)
+		if observer != nil {
+			observer.CheckFinished(i, cr)
+		}
+	}
+
 	for i, pc := range plan.Checks {
 		kind := pc.Check.Type
 		cr := CheckResult{Package: pc.Package, Check: pc.ID, Type: kind, OnFail: pc.OnFail, Findings: []check.Finding{}}
@@ -92,21 +105,20 @@ func RunObserved(ctx context.Context, workspace string, plan Plan, runners Runne
 		}
 
 		if (kind == contract.TypeJudge && validatorBlocked) || (kind == contract.TypeApproval && blocked) {
-			cr.Status = check.StatusSkipped
-			result.Checks = append(result.Checks, cr)
-			if observer != nil {
-				observer.CheckFinished(i, cr)
-			}
+			skip(i, cr, "")
 			continue
 		}
 		files, err := expand(workspace, pc.Check.Artifacts)
+		changed := plan.Change.Touched(files)
+		if pc.Check.Only == contract.OnlyChanged {
+			files = changed
+		}
 		if err == nil && len(files) == 0 && pc.OnEmpty == contract.OnEmptySkip {
-			cr.Status = check.StatusSkipped
-			cr.Findings = []check.Finding{{Message: "no file matches " + strings.Join(pc.Check.Artifacts, ", ") + ": skipped, as on_empty says"}}
-			result.Checks = append(result.Checks, cr)
-			if observer != nil {
-				observer.CheckFinished(i, cr)
-			}
+			skip(i, cr, nothingMatches(pc)+": skipped, as on_empty says")
+			continue
+		}
+		if err == nil && pc.Check.Wants(contract.ContextRequest) && (plan.Change == nil || plan.Change.Request == "") {
+			skip(i, cr, "this check reads the change request, and this gate has none: give one with --request-file")
 			continue
 		}
 		if observer != nil {
@@ -120,7 +132,7 @@ func RunObserved(ctx context.Context, workspace string, plan Plan, runners Runne
 		case contract.TypeApproval:
 			runner = runners.Approval
 		}
-		outcome := runOne(ctx, workspace, plan, pc, runner, files, err)
+		outcome := runOne(ctx, workspace, plan, pc, runner, files, changed, err)
 
 		cr.Score = outcome.Score
 		cr.Model = outcome.Model
@@ -164,19 +176,42 @@ func RunObserved(ctx context.Context, workspace string, plan Plan, runners Runne
 	return result
 }
 
-// runOne hands the files the check's patterns matched to runner. A check
-// with nothing to read fails closed without running.
-func runOne(ctx context.Context, workspace string, plan Plan, pc PlannedCheck, runner check.Runner, artifacts []string, err error) check.Outcome {
+// runOne hands runner the files the check reads and what the gate knows
+// about the change: the base and the changed files always, the request and
+// the diff when the check asks for them. A check with nothing to read fails
+// closed without running.
+func runOne(ctx context.Context, workspace string, plan Plan, pc PlannedCheck, runner check.Runner, artifacts, changed []string, err error) check.Outcome {
 	if err != nil {
 		return check.Outcome{Err: err}
 	}
 	if len(artifacts) == 0 {
+		message := "no artifacts matched: "
+		if pc.Check.Only == contract.OnlyChanged {
+			message = "no changed artifacts matched: "
+		}
 		return check.Outcome{Findings: []check.Finding{{
-			Message: "no artifacts matched: " + strings.Join(pc.Check.Artifacts, ", "),
+			Message: message + strings.Join(pc.Check.Artifacts, ", "),
 		}}}
 	}
 	if runner == nil {
 		return check.Outcome{Err: fmt.Errorf("no runner configured for %s checks", pc.Check.Type)}
+	}
+	var change check.ChangeContext
+	if plan.Change != nil {
+		change.Base = plan.Change.Base
+		if pc.Check.Wants(contract.ContextRequest) {
+			change.Request = plan.Change.Request
+		}
+	}
+	if change.Base != "" {
+		change.Changed = changed
+	}
+	if pc.Check.Wants(contract.ContextDiff) {
+		diff, err := plan.Change.Diff(artifacts)
+		if err != nil {
+			return check.Outcome{Err: err}
+		}
+		change.Diff = diff
 	}
 	return runner.Run(ctx, check.Request{
 		Workspace: workspace,
@@ -184,7 +219,16 @@ func runOne(ctx context.Context, workspace string, plan Plan, pc PlannedCheck, r
 		Step:      plan.Address.Step,
 		Spec:      pc.Spec,
 		Artifacts: artifacts,
+		Change:    change,
 	})
+}
+
+// nothingMatches says that no file is left for the check to read.
+func nothingMatches(pc PlannedCheck) string {
+	if pc.Check.Only == contract.OnlyChanged {
+		return "the change touched no file that matches " + strings.Join(pc.Check.Artifacts, ", ")
+	}
+	return "no file matches " + strings.Join(pc.Check.Artifacts, ", ")
 }
 
 // expand returns the files under workspace that match any pattern, sorted and

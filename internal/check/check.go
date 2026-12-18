@@ -47,6 +47,21 @@ type Request struct {
 	Spec      Spec
 	// Artifacts are the files the check reads, relative to Workspace.
 	Artifacts []string
+	// Change is what the gate knows about the change it checks.
+	Change ChangeContext
+}
+
+// ChangeContext is what a check is told about the change it checks. A check
+// gets the request and the diff only when its contract asks for them.
+type ChangeContext struct {
+	// Request is the text of the change request.
+	Request string
+	// Base is the commit the change started from. Empty without one.
+	Base string
+	// Changed are the files of Artifacts the change touched. Nil without a base.
+	Changed []string
+	// Diff is what the change did to Artifacts.
+	Diff string
 }
 
 // Outcome is what a Runner returns. A non-nil Err means the check produced no

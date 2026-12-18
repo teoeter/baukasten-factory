@@ -5,11 +5,13 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
 	"github.com/teoeter/baukasten-factory/internal/check"
 	"github.com/teoeter/baukasten-factory/internal/contract"
+	"github.com/teoeter/baukasten-factory/internal/factorytest"
 )
 
 // fakeRunner returns a canned outcome per check id and records what it ran.
@@ -215,5 +217,141 @@ func TestRunACheckWithNoArtifactsIsSkippedUnderOnEmptySkip(t *testing.T) {
 	}
 	if validators.ran() != "" {
 		t.Errorf("ran %q, want nothing: there was no file to read", validators.ran())
+	}
+}
+
+// changedSpecs commits the two specifications of workspaceWithSpecs, edits
+// specs/b.md when edit is set, and loads the change with request.
+func changedSpecs(t *testing.T, request string, edit bool) (ws string, change *Change) {
+	t.Helper()
+	ws = workspaceWithSpecs(t)
+	factorytest.Commit(t, ws)
+	base := head(t, ws)
+	if edit {
+		factorytest.Write(t, ws, "specs/b.md", "# B, edited\n")
+	}
+	change, err := LoadChange(ws, request, base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return ws, change
+}
+
+func TestRunHandsACheckOnlyTheChangedFilesWhenItAsks(t *testing.T) {
+	ws, change := changedSpecs(t, "", true)
+	validators := &fakeRunner{outcomes: map[string]check.Outcome{"v": pass}}
+	pc := planned("v", contract.TypeValidator, contract.OnFailBlock)
+	pc.Check.Only = contract.OnlyChanged
+	plan := Plan{Address: verify, Checks: []PlannedCheck{pc}, Change: change}
+
+	Run(context.Background(), ws, plan, Runners{Validator: validators})
+
+	if len(validators.requests) != 1 {
+		t.Fatalf("ran %q, want the validator once", validators.ran())
+	}
+	if got := validators.requests[0].Artifacts; !reflect.DeepEqual(got, []string{"specs/b.md"}) {
+		t.Errorf("artifacts = %v, want only the changed specs/b.md", got)
+	}
+}
+
+func TestRunHandsEveryCheckTheBaseAndTheChangedFiles(t *testing.T) {
+	ws, change := changedSpecs(t, "Cancel an order", true)
+	validators := &fakeRunner{outcomes: map[string]check.Outcome{"v": pass}}
+	plan := Plan{Address: verify, Checks: []PlannedCheck{planned("v", contract.TypeValidator, contract.OnFailBlock)}, Change: change}
+
+	Run(context.Background(), ws, plan, Runners{Validator: validators})
+
+	if len(validators.requests) != 1 {
+		t.Fatalf("ran %q, want the validator once", validators.ran())
+	}
+	req := validators.requests[0]
+	if want := []string{"specs/a.md", "specs/b.md"}; !reflect.DeepEqual(req.Artifacts, want) {
+		t.Errorf("artifacts = %v, want %v", req.Artifacts, want)
+	}
+	if want := []string{"specs/b.md"}; !reflect.DeepEqual(req.Change.Changed, want) {
+		t.Errorf("changed = %v, want %v", req.Change.Changed, want)
+	}
+	if req.Change.Base != change.Base || req.Change.Base == "" {
+		t.Errorf("base = %q, want the commit %q", req.Change.Base, change.Base)
+	}
+	if req.Change.Request != "" || req.Change.Diff != "" {
+		t.Errorf("change = %+v, want no request and no diff: the check asked for neither", req.Change)
+	}
+}
+
+func TestRunHandsTheRequestAndTheDiffToAJudgeThatAsks(t *testing.T) {
+	ws, change := changedSpecs(t, "Cancel an order", true)
+	judges := &fakeRunner{outcomes: map[string]check.Outcome{"j": pass}}
+	pc := planned("j", contract.TypeJudge, contract.OnFailBlock)
+	pc.Check.Context = []string{contract.ContextRequest, contract.ContextDiff}
+	plan := Plan{Address: verify, Checks: []PlannedCheck{pc}, Change: change}
+
+	Run(context.Background(), ws, plan, Runners{Judge: judges})
+
+	if len(judges.requests) != 1 {
+		t.Fatalf("ran %q, want the judge once", judges.ran())
+	}
+	got := judges.requests[0].Change
+	if got.Request != "Cancel an order" {
+		t.Errorf("request = %q, want the change request", got.Request)
+	}
+	if !strings.Contains(got.Diff, "specs/b.md") {
+		t.Errorf("diff = %q, want the diff of specs/b.md", got.Diff)
+	}
+}
+
+func TestRunSkipsACheckThatNeedsARequestWhenThereIsNone(t *testing.T) {
+	judges := &fakeRunner{outcomes: map[string]check.Outcome{"j": pass}}
+	pc := planned("j", contract.TypeJudge, contract.OnFailBlock)
+	pc.Check.Context = []string{contract.ContextRequest}
+	plan := Plan{Address: verify, Checks: []PlannedCheck{pc}}
+
+	result := Run(context.Background(), workspaceWithSpecs(t), plan, Runners{Judge: judges})
+
+	if result.Status != StatusPass {
+		t.Errorf("gate status = %s, want pass: a skipped check does not block", result.Status)
+	}
+	c := result.Checks[0]
+	want := "this check reads the change request, and this gate has none: give one with --request-file"
+	if c.Status != check.StatusSkipped || len(c.Findings) != 1 || c.Findings[0].Message != want {
+		t.Errorf("check = %+v, want skipped with the finding %q", c, want)
+	}
+	if judges.ran() != "" {
+		t.Errorf("ran %q, want nothing: there was no request to read", judges.ran())
+	}
+}
+
+func TestRunSkipsACheckOfChangedFilesWhenNothingChangedAndOnEmptySaysSkip(t *testing.T) {
+	ws, change := changedSpecs(t, "", false)
+	validators := &fakeRunner{outcomes: map[string]check.Outcome{"v": pass}}
+	pc := planned("v", contract.TypeValidator, contract.OnFailBlock)
+	pc.Check.Only = contract.OnlyChanged
+	pc.OnEmpty = contract.OnEmptySkip
+	plan := Plan{Address: verify, Checks: []PlannedCheck{pc}, Change: change}
+
+	result := Run(context.Background(), ws, plan, Runners{Validator: validators})
+
+	if c := result.Checks[0]; c.Status != check.StatusSkipped {
+		t.Errorf("check = %+v, want skipped: the change touched none of its files", c)
+	}
+	if validators.ran() != "" {
+		t.Errorf("ran %q, want nothing", validators.ran())
+	}
+}
+
+func TestRunFailsACheckOfChangedFilesWhenNothingChanged(t *testing.T) {
+	ws, change := changedSpecs(t, "", false)
+	validators := &fakeRunner{outcomes: map[string]check.Outcome{"v": pass}}
+	pc := planned("v", contract.TypeValidator, contract.OnFailBlock)
+	pc.Check.Only = contract.OnlyChanged
+	plan := Plan{Address: verify, Checks: []PlannedCheck{pc}, Change: change}
+
+	result := Run(context.Background(), ws, plan, Runners{Validator: validators})
+
+	if c := result.Checks[0]; c.Status != check.StatusFail {
+		t.Errorf("check = %+v, want fail: a check with nothing to read fails closed", c)
+	}
+	if validators.ran() != "" {
+		t.Errorf("ran %q, want nothing", validators.ran())
 	}
 }

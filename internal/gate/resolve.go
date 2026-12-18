@@ -27,6 +27,10 @@ type PlannedCheck struct {
 type Plan struct {
 	Address factory.Address
 	Checks  []PlannedCheck
+	// Change is what the gate knows about the change it checks. Nil when it
+	// knows nothing: every file then counts as changed and no check gets a
+	// request.
+	Change *Change
 }
 
 // Resolve collects the validators and judges every installed contract

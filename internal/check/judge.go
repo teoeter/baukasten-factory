@@ -33,6 +33,9 @@ type JudgeFinding struct {
 type JudgeVerdict struct {
 	Score    float64        `json:"score"`
 	Findings []JudgeFinding `json:"findings"`
+	// Model names the model that judged, as the backend reports it. It is
+	// not part of the reply of the model.
+	Model string `json:"-"`
 }
 
 // Judge scores artifacts against a rubric. Backends call a model; tests use a fake.
@@ -78,5 +81,5 @@ func (r JudgeRunner) Run(ctx context.Context, req Request) Outcome {
 		findings = append(findings, Finding{Artifact: f.Artifact, Criterion: f.Criterion, Message: f.Message})
 	}
 	score := verdict.Score
-	return Outcome{Passed: score >= cfg.PassScore(), Score: &score, Findings: findings}
+	return Outcome{Passed: score >= cfg.PassScore(), Score: &score, Findings: findings, Model: verdict.Model}
 }

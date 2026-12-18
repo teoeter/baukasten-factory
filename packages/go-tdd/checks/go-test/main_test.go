@@ -59,6 +59,54 @@ func TestCodeThatDoesNotCompileIsReportedByVet(t *testing.T) {
 	}
 }
 
+func TestCodeThatGofmtWouldChangeIsReported(t *testing.T) {
+	req := fixture.Request(t, map[string]string{
+		"app/go.mod":         goMod,
+		"app/double.go":      "package app\n\nfunc Double(n int) int {\nreturn 2 * n\n}\n",
+		"app/double_test.go": strings.Replace(test, "WANT", "4", 1),
+	})
+
+	findings, err := check(req)
+
+	if err != nil || !slices.Equal(fixture.Rules(findings), []string{"gofmt"}) {
+		t.Fatalf("findings = %+v, err = %v; want the unformatted file reported", findings, err)
+	}
+	if !strings.Contains(findings[0].Message, "double.go") {
+		t.Errorf("message = %q, want the name of the file", findings[0].Message)
+	}
+}
+
+func TestADependencyIsReportedWithoutRunningGo(t *testing.T) {
+	for name, mod := range map[string]string{
+		"one line": goMod + "\nrequire example.com/lib v1.2.3\n",
+		"a block":  goMod + "\nrequire (\n\texample.com/lib v1.2.3\n)\n",
+	} {
+		req := fixture.Request(t, map[string]string{
+			"app/go.mod":         mod,
+			"app/double.go":      source,
+			"app/double_test.go": strings.Replace(test, "WANT", "4", 1),
+		})
+
+		findings, err := check(req)
+
+		if err != nil || !slices.Equal(fixture.Rules(findings), []string{"dependency"}) {
+			t.Errorf("%s: findings = %+v, err = %v; want the dependency reported", name, findings, err)
+		}
+	}
+}
+
+func TestAModuleThatOnlyMentionsRequireInACommentPasses(t *testing.T) {
+	req := fixture.Request(t, map[string]string{
+		"app/go.mod":         goMod + "\n// require nothing: the standard library is enough\n",
+		"app/double.go":      source,
+		"app/double_test.go": strings.Replace(test, "WANT", "4", 1),
+	})
+
+	if findings, err := check(req); err != nil || len(findings) != 0 {
+		t.Errorf("findings = %+v, err = %v; want none", findings, err)
+	}
+}
+
 func TestAMissingModuleOrMissingTestsAreReportedWithoutRunningGo(t *testing.T) {
 	noModule := fixture.Request(t, map[string]string{"app/double.go": source})
 	noTests := fixture.Request(t, map[string]string{"app/go.mod": goMod, "app/double.go": source})

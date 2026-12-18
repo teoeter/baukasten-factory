@@ -57,6 +57,9 @@ type Run struct {
 	StartedAt time.Time `json:"started_at"`
 	UpdatedAt time.Time `json:"updated_at"`
 	CostUSD   float64   `json:"cost_usd"`
+	// Origin says what the run started from. A run that was recorded before
+	// the factory kept it has none.
+	Origin *Origin `json:"origin,omitempty"`
 	// Steps is the current state of every step, in the order the factory
 	// reaches its gates.
 	Steps []*Step `json:"steps"`
@@ -64,6 +67,20 @@ type Run struct {
 	Attempts []Attempt `json:"attempts"`
 
 	dir string
+}
+
+// Origin says what a run started from, so that a person can tell later
+// which code, which packages and which engine a change came from.
+type Origin struct {
+	// Commit is the git commit the workspace was at. Empty when the
+	// workspace is not in a git repository, or the repository has no commit.
+	Commit string `json:"commit,omitempty"`
+	// Dirty says that files of the workspace differed from Commit.
+	Dirty bool `json:"dirty,omitempty"`
+	// Lock is the SHA-256 of apm.lock.yaml: which packages, in which versions.
+	Lock string `json:"lock,omitempty"`
+	// Engine is the version of the factory command.
+	Engine string `json:"engine,omitempty"`
 }
 
 // Step is where one step stands. When a loop is run again, its steps start
@@ -103,7 +120,9 @@ type Attempt struct {
 
 // AgentRecord is what one agent session cost and how it ended.
 type AgentRecord struct {
-	SessionID  string  `json:"session_id,omitempty"`
+	SessionID string `json:"session_id,omitempty"`
+	// Model names the model, or the models, that the session used.
+	Model      string  `json:"model,omitempty"`
 	CostUSD    float64 `json:"cost_usd"`
 	Turns      int     `json:"turns"`
 	DurationMS int64   `json:"duration_ms"`
@@ -176,6 +195,26 @@ func Latest(workspace string) (*Run, error) {
 		return nil, fmt.Errorf("no runs in %s: start one with `factory produce`", workspace)
 	}
 	return Load(workspace, slices.Max(ids))
+}
+
+// All reads the record of every run in the workspace, oldest first.
+func All(workspace string) ([]*Run, error) {
+	entries, err := os.ReadDir(filepath.Join(workspace, runsDir))
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return nil, err
+	}
+	runs := []*Run{}
+	for _, e := range entries {
+		if !e.IsDir() {
+			continue
+		}
+		run, err := Load(workspace, e.Name())
+		if err != nil {
+			return nil, err
+		}
+		runs = append(runs, run)
+	}
+	return runs, nil
 }
 
 // Save writes the record. It replaces the file in one step, so a reader

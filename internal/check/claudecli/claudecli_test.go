@@ -115,3 +115,17 @@ func TestEvaluateFailsClosed(t *testing.T) {
 		})
 	}
 }
+
+func TestEvaluateNamesTheModelThatJudged(t *testing.T) {
+	reported := &stub{out: `{"is_error":false,"structured_output":{"score":0.9,"findings":[]},"modelUsage":{"claude-sonnet-5-5":{"costUSD":0.02}}}`}
+	silent := &stub{out: `{"is_error":false,"structured_output":{"score":0.9,"findings":[]}}`}
+	asked := request
+	asked.Model = "haiku"
+
+	if verdict, err := reported.judge().Evaluate(context.Background(), asked); err != nil || verdict.Model != "claude-sonnet-5-5" {
+		t.Errorf("model = %q, err = %v; want the model the CLI reports", verdict.Model, err)
+	}
+	if verdict, err := silent.judge().Evaluate(context.Background(), asked); err != nil || verdict.Model != "haiku" {
+		t.Errorf("model = %q, err = %v; want the model that was asked for when the CLI names none", verdict.Model, err)
+	}
+}

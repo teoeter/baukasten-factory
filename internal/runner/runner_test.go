@@ -681,3 +681,86 @@ func TestAnAgentGetsTheToolsThatTheGuidanceOfItsStepNeeds(t *testing.T) {
 		t.Errorf("log = %q, want the denied tool named", log.String())
 	}
 }
+
+const protectYAML = `apiVersion: factory-runner/v1alpha1
+kind: Runner
+steps:
+  inner/implement:
+    protect: [specs/]
+`
+
+func TestAStepThatProtectsAPathTellsItsAgentAndNoOtherAgent(t *testing.T) {
+	fx := setup(t, contractYAML, passing)
+	cfg, err := runcfg.Parse([]byte(protectYAML), fx.runner.Factory)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fx.runner.Config = cfg
+
+	fx.start(Options{})
+
+	if fx.run.Status != journal.Completed || len(fx.agent.tasks) != 2 {
+		t.Fatalf("status = %s after %d session(s); want a completed run with two", fx.run.Status, len(fx.agent.tasks))
+	}
+	writer, coder := fx.agent.tasks[0], fx.agent.tasks[1]
+	if slices.Contains(writer.Protected, "specs/") {
+		t.Errorf("the agent of outer/specify is told to keep %v: it must write the specs", writer.Protected)
+	}
+	if !slices.Contains(coder.Protected, "specs/") || !slices.Contains(coder.Protected, "apm_modules/") {
+		t.Errorf("the agent of inner/implement is told to keep %v, want the paths of the factory and specs/", coder.Protected)
+	}
+	if !strings.Contains(coder.System, "`specs/`") {
+		t.Errorf("the system prompt of inner/implement does not name specs/")
+	}
+}
+
+func TestAnAgentThatChangesAPathItsStepProtectsStopsTheRun(t *testing.T) {
+	fx := setup(t, contractYAML, passing)
+	cfg, err := runcfg.Parse([]byte(protectYAML), fx.runner.Factory)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fx.runner.Config = cfg
+	fx.agent.do = func(_ int, task agent.Task) (agent.Result, error) {
+		if strings.Contains(task.System, "step outer/specify") {
+			write(t, fx.ws, "specs/a.md", "ok")
+			return agent.Result{Report: "Wrote specs/a.md."}, nil
+		}
+		write(t, fx.ws, "app/code.txt", "v2")
+		write(t, fx.ws, "specs/a.md", "ok, and whatever the code does")
+		return agent.Result{Report: "Done."}, nil
+	}
+
+	fx.start(Options{})
+
+	if fx.run.Status != journal.Failed || fx.run.Reason != journal.ReasonIntegrity {
+		t.Fatalf("status = %s, reason = %s; want failed for integrity", fx.run.Status, fx.run.Reason)
+	}
+	if !strings.Contains(fx.run.Message, "specs/a.md") || fx.status(specify) != journal.StepPassed {
+		t.Errorf("message = %q, specify = %s; want the changed spec named and the step that wrote it passed", fx.run.Message, fx.status(specify))
+	}
+}
+
+func TestTheModelOfEverySessionIsRecorded(t *testing.T) {
+	fx := setup(t, contractYAML, passing)
+	fx.agent.do = func(_ int, task agent.Task) (agent.Result, error) {
+		if strings.Contains(task.System, "step outer/specify") {
+			write(t, fx.ws, "specs/a.md", "ok")
+			return agent.Result{Report: "Wrote specs/a.md.", Model: "claude-sonnet-5-5"}, nil
+		}
+		write(t, fx.ws, "app/code.txt", "v2")
+		return agent.Result{Report: "Wrote app/code.txt."}, nil
+	}
+
+	fx.start(Options{})
+
+	var models []string
+	for _, a := range fx.run.Attempts {
+		if a.Agent != nil {
+			models = append(models, a.Agent.Model)
+		}
+	}
+	if !slices.Equal(models, []string{"claude-sonnet-5-5", ""}) {
+		t.Errorf("models = %q, want the model each session reported", models)
+	}
+}

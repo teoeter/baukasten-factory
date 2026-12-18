@@ -37,9 +37,11 @@ type CheckResult struct {
 	Status  check.Status `json:"status"`
 	Score   *float64     `json:"score,omitempty"`
 	// Threshold is the lowest score at which a judge check passes.
-	Threshold *float64        `json:"threshold,omitempty"`
-	Findings  []check.Finding `json:"findings"`
-	Error     string          `json:"error,omitempty"`
+	Threshold *float64 `json:"threshold,omitempty"`
+	// Model names the model that judged, when the check is a judge that ran.
+	Model    string          `json:"model,omitempty"`
+	Findings []check.Finding `json:"findings"`
+	Error    string          `json:"error,omitempty"`
 }
 
 // Result is the verdict of one gate.
@@ -111,6 +113,7 @@ func RunObserved(ctx context.Context, workspace string, plan Plan, runners Runne
 		outcome := runOne(ctx, workspace, plan, pc, runner)
 
 		cr.Score = outcome.Score
+		cr.Model = outcome.Model
 		if outcome.Findings != nil {
 			cr.Findings = outcome.Findings
 		}

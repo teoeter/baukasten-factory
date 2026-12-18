@@ -187,3 +187,15 @@ func TestRunAnEmptyPlanPasses(t *testing.T) {
 		t.Errorf("result = %+v, want a pass with an empty, non-nil check list", result)
 	}
 }
+
+func TestRunRecordsTheModelOfAJudge(t *testing.T) {
+	score := 0.9
+	judges := &fakeRunner{outcomes: map[string]check.Outcome{"j": {Passed: true, Score: &score, Model: "claude-sonnet-5-5"}}}
+	plan := Plan{Address: verify, Checks: []PlannedCheck{planned("j", "judge", "block")}}
+
+	result := Run(context.Background(), workspaceWithSpecs(t), plan, Runners{Judge: judges})
+
+	if got := result.Checks[0].Model; got != "claude-sonnet-5-5" {
+		t.Errorf("model = %q, want the model that judged", got)
+	}
+}

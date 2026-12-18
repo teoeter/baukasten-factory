@@ -9,7 +9,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"os/exec"
+	"slices"
 	"strings"
 	"time"
 
@@ -47,6 +49,8 @@ type cliResult struct {
 	IsError          bool            `json:"is_error"`
 	Result           string          `json:"result"`
 	StructuredOutput json.RawMessage `json:"structured_output"`
+	// ModelUsage has one entry per model that the call used.
+	ModelUsage map[string]json.RawMessage `json:"modelUsage"`
 }
 
 // Evaluate sends the rubric and artifacts to the model and returns its verdict.
@@ -89,6 +93,7 @@ func (j Judge) Evaluate(ctx context.Context, req check.JudgeRequest) (check.Judg
 	if err := json.Unmarshal(result.StructuredOutput, &verdict); err != nil {
 		return check.JudgeVerdict{}, fmt.Errorf("claude returned a verdict of the wrong shape: %w", err)
 	}
+	verdict.Model = cmp.Or(strings.Join(slices.Sorted(maps.Keys(result.ModelUsage)), ", "), req.Model)
 	return verdict, nil
 }
 

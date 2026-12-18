@@ -26,6 +26,7 @@ import (
 	"github.com/teoeter/baukasten-factory/internal/report"
 	"github.com/teoeter/baukasten-factory/internal/runcfg"
 	"github.com/teoeter/baukasten-factory/internal/runner"
+	"github.com/teoeter/baukasten-factory/internal/stats"
 	"github.com/teoeter/baukasten-factory/internal/ui"
 )
 
@@ -38,6 +39,7 @@ const defaultRunnerFile = "runner.yaml"
 
 func (a App) produceCmd(opts *options) *cobra.Command {
 	var requestFile, resume, from, until, mode string
+	var allowDirty bool
 	cmd := &cobra.Command{
 		Use:   "produce [request]",
 		Short: "Run a change through the factory: an agent does the work of each step and the step's gate checks it",
@@ -88,7 +90,16 @@ func (a App) produceCmd(opts *options) *cobra.Command {
 				if err != nil {
 					return err
 				}
+				start, changed := origin(s.workspace)
+				if len(changed) > 0 && !allowDirty {
+					return fmt.Errorf("the workspace has %d file(s) with changes that are not committed, for example %s. "+
+						"The run could not tell its own changes from these. Commit them, or start the run with --allow-dirty", len(changed), changed[0])
+				}
 				if run, err = journal.Create(s.workspace, request, s.factory.Walk(), time.Now()); err != nil {
+					return err
+				}
+				run.Origin = &start
+				if err := run.Save(); err != nil {
 					return err
 				}
 			}
@@ -159,6 +170,7 @@ func (a App) produceCmd(opts *options) *cobra.Command {
 	cmd.Flags().StringVar(&resume, "resume", "", "continue the run with this id, or `latest`")
 	cmd.Flags().StringVar(&from, "from", "", "start at this step, as loop/step; earlier steps are skipped")
 	cmd.Flags().StringVar(&until, "until", "", "stop after the gate of this step passed, as loop/step")
+	cmd.Flags().BoolVar(&allowDirty, "allow-dirty", false, "start a run also when files of the workspace have changes that are not committed")
 	cmd.Flags().StringVar(&mode, "progress", progressAuto, "how the run is shown: auto, live (a view that is repainted in the terminal) or plain (one line per event)")
 	return cmd
 }
@@ -318,6 +330,33 @@ func (a App) statusCmd(opts *options) *cobra.Command {
 	cmd.Flags().BoolVar(&findings, "findings", false, "print in full the newest gate result of the run that has findings")
 	cmd.Flags().StringVar(&gateFlag, "gate", "", "print in full the newest result of this gate, as loop/step")
 	return cmd
+}
+
+func (a App) statsCmd(opts *options) *cobra.Command {
+	return &cobra.Command{
+		Use:   "stats",
+		Short: "Sum up all recorded runs: how many completed, what they cost, and which steps and checks failed",
+		Long: "Sum up all recorded runs of the workspace: how many completed, what a completed run costs, how often\n" +
+			"the work of each step was done again, which checks failed most often, and which tool calls were\n" +
+			"refused. Compare the numbers before and after you change an instruction, a check or a model.",
+		Args: cobra.NoArgs,
+		RunE: func(*cobra.Command, []string) error {
+			workspace, err := filepath.Abs(opts.workspace)
+			if err != nil {
+				return err
+			}
+			runs, err := journal.All(workspace)
+			if err != nil {
+				return err
+			}
+			summary := stats.Summarise(runs)
+			if opts.json {
+				return report.JSON(a.Stdout, summary)
+			}
+			stats.Text(a.Stdout, summary)
+			return nil
+		},
+	}
 }
 
 // gateResult picks the gate result that `status --findings` prints: the

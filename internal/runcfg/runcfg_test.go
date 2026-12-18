@@ -147,3 +147,29 @@ func TestWithoutADenyListEveryNeededToolIsGranted(t *testing.T) {
 		t.Errorf("tools = %v, refused = %v", tools, refused)
 	}
 }
+
+func TestAStepCanProtectPathsOfTheWorkspace(t *testing.T) {
+	cfg, err := Parse([]byte(runnerYAML+"    protect: [specs/, plans/PLAN.md]\n"), demo(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if got := cfg.For(implement).Protect; !slices.Equal(got, []string{"specs/", "plans/PLAN.md"}) {
+		t.Errorf("protect of the step = %v, want the paths of the file", got)
+	}
+	if got := cfg.For(specify).Protect; len(got) != 0 {
+		t.Errorf("protect of a step that sets none = %v, want none", got)
+	}
+}
+
+func TestAProtectedPathMustBeInsideTheWorkspace(t *testing.T) {
+	for _, path := range []string{"../specs/", "/etc/passwd", "specs/../../x", `""`, "[]"} {
+		src := runnerYAML + "    protect: [" + path + "]\n"
+		if path == "[]" {
+			src = runnerYAML + "    protect: []\n"
+		}
+		if _, err := Parse([]byte(src), demo(t)); err == nil {
+			t.Errorf("protect %s was accepted", path)
+		}
+	}
+}

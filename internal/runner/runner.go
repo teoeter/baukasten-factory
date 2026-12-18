@@ -39,7 +39,8 @@ type Runner struct {
 	Config    *runcfg.Config
 	Agent     agent.Agent
 	Runners   gate.Runners
-	// Protected are the workspace paths no agent may change.
+	// Protected are the workspace paths no agent may change. The settings of
+	// a step can add paths for the agent of that step.
 	Protected []string
 	// Events receives what happens, for the person watching the run. Nil
 	// means nobody watches.
@@ -296,6 +297,15 @@ func (e *execution) work(addr factory.Address, def factory.Step, st *journal.Ste
 		e.emit(progress.ToolsDenied{Addr: addr, Tools: refused})
 	}
 
+	// The agent must keep the paths of the factory and the paths its step
+	// protects, for example the specs in a step that writes code.
+	protected := slices.Clone(e.Protected)
+	for _, path := range settings.Protect {
+		if !slices.Contains(protected, path) {
+			protected = append(protected, path)
+		}
+	}
+
 	st.Attempts++
 	in := prompt.Input{
 		Addr:        addr,
@@ -303,7 +313,7 @@ func (e *execution) work(addr factory.Address, def factory.Step, st *journal.Ste
 		Request:     e.run.Request,
 		Brief:       brief,
 		Plan:        plan,
-		Protected:   e.Protected,
+		Protected:   protected,
 		Tools:       tools,
 		Attempt:     st.Attempts,
 		MaxAttempts: settings.MaxAttempts,
@@ -318,7 +328,7 @@ func (e *execution) work(addr factory.Address, def factory.Step, st *journal.Ste
 		Model:     settings.Model,
 		Tools:     tools,
 		DenyTools: e.Config.DenyTools,
-		Protected: e.Protected,
+		Protected: protected,
 		BudgetUSD: budget,
 		Timeout:   settings.Timeout,
 		OnActivity: func(a agent.Activity) {
@@ -337,13 +347,13 @@ func (e *execution) work(addr factory.Address, def factory.Step, st *journal.Ste
 
 	// Nothing of the host may write below the protected paths between the
 	// two snapshots: a difference is then the agent's doing.
-	before, err := guard.Take(e.Workspace, e.Protected)
+	before, err := guard.Take(e.Workspace, protected)
 	if err != nil {
 		return halted, err
 	}
 	e.emit(progress.AgentStarted{Addr: addr, Attempt: st.Attempts, MaxAttempts: settings.MaxAttempts})
 	result, agentErr := e.Agent.Run(e.ctx, task)
-	after, err := guard.Take(e.Workspace, e.Protected)
+	after, err := guard.Take(e.Workspace, protected)
 	if err != nil {
 		return halted, err
 	}
@@ -351,6 +361,7 @@ func (e *execution) work(addr factory.Address, def factory.Step, st *journal.Ste
 	attempt.Attempt = st.Attempts
 	attempt.Agent = &journal.AgentRecord{
 		SessionID:  result.SessionID,
+		Model:      result.Model,
 		CostUSD:    result.CostUSD,
 		Turns:      result.Turns,
 		Denied:     result.Denied,
@@ -365,7 +376,7 @@ func (e *execution) work(addr factory.Address, def factory.Step, st *journal.Ste
 
 	if changed := guard.Diff(before, after); len(changed) > 0 {
 		e.run.Attempts = append(e.run.Attempts, *attempt)
-		return halted, e.fail(st, journal.ReasonIntegrity, fmt.Sprintf("the agent of step %s changed protected files: %s. Restore them, for example with `apm install`, before you trust a gate again", addr, strings.Join(changed, ", ")))
+		return halted, e.fail(st, journal.ReasonIntegrity, fmt.Sprintf("the agent of step %s changed protected files: %s. Restore them, for example with `apm install` or `git restore`, before you trust a gate again", addr, strings.Join(changed, ", ")))
 	}
 
 	finished := progress.AgentFinished{

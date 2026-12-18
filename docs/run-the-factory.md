@@ -92,21 +92,24 @@ inner/verify
   needs tools Bash(go *), Bash(gofmt *)
   1. go-tdd/go-test  validator  block  go run ./checks/go-test
   2. go-tdd/use-case-tests  validator  block  go run ./checks/use-case-tests
-  3. spec-as-code/use-case-template  validator  block  go run ./checks/use-case-template
-  4. spec-as-code/rule-references  validator  block  go run ./checks/rule-references
+  3. go-tdd/test-integrity  validator  block  go run ./checks/test-integrity
+  4. spec-as-code/use-case-template  validator  block  go run ./checks/use-case-template
+  5. spec-as-code/rule-references  validator  block  go run ./checks/rule-references
 inner/refine
   no checks attached
 outer/build
   1. go-tdd/go-test  validator  block  go run ./checks/go-test
   2. go-tdd/use-case-tests  validator  block  go run ./checks/use-case-tests
+  3. go-tdd/test-integrity  validator  block  go run ./checks/test-integrity
 outer/review
   loads instruction code-review/code-review
   needs tools Bash(go *), Bash(gofmt *)
   1. go-tdd/go-test  validator  block  go run ./checks/go-test
   2. go-tdd/use-case-tests  validator  block  go run ./checks/use-case-tests
-  3. code-review/code-quality  judge  block  rubric checks/code-quality/rubric.md
-  4. spec-as-code/business-wording  judge  block  rubric checks/business-wording/rubric.md
-  5. spec-as-code/actor-consistency  judge  block  rubric checks/actor-consistency/rubric.md
+  3. go-tdd/test-integrity  validator  block  go run ./checks/test-integrity
+  4. code-review/code-quality  judge  block  rubric checks/code-quality/rubric.md
+  5. spec-as-code/business-wording  judge  block  rubric checks/business-wording/rubric.md
+  6. spec-as-code/actor-consistency  judge  block  rubric checks/actor-consistency/rubric.md
 outer/release
   1. sign-off/release-sign-off  approval  block  sign-off by a person
 outer/observe
@@ -202,6 +205,8 @@ apm install
 
 A run uses your Claude account. The `runner.yaml` of the `go-factory` package sets an upper limit for the cost of one run.
 
+A run starts from a commit. If the workspace is in a git repository and has changes that are not committed, `factory produce` does not start: the run could not tell its own changes from yours. Commit the changes, or add `--allow-dirty`. The example workspace of this repository has specs and code that are committed, so a run there starts without the flag. A workspace that is not in a git repository has no such check.
+
 In a terminal, the run is shown as a live view: see [Watch a run](#watch-a-run). In a pipe, in a CI job and with `--progress plain`, the output is one line per event. This is that output for a run with this request. The findings of the judges are left out here:
 
 ```
@@ -224,6 +229,7 @@ step inner/verify: agent finished: 5 turn(s), $0.05, 8s
 gate inner/verify: PASS
   pass    go-tdd/go-test (validator, block)
   pass    go-tdd/use-case-tests (validator, block)
+  pass    go-tdd/test-integrity (validator, block)
   pass    spec-as-code/use-case-template (validator, block)
   pass    spec-as-code/rule-references (validator, block)
 step inner/refine: no guidance installed, no agent started
@@ -232,11 +238,13 @@ gate inner/refine: PASS
 gate outer/build: PASS
   pass    go-tdd/go-test (validator, block)
   pass    go-tdd/use-case-tests (validator, block)
+  pass    go-tdd/test-integrity (validator, block)
 step outer/review: agent started, attempt 1 of 3
 step outer/review: agent finished: 5 turn(s), $0.08, 11s
 gate outer/review: PASS
   pass    go-tdd/go-test (validator, block)
   pass    go-tdd/use-case-tests (validator, block)
+  pass    go-tdd/test-integrity (validator, block)
   pass    code-review/code-quality (judge, block) score 0.95
   pass    spec-as-code/business-wording (judge, block) score 0.95
   pass    spec-as-code/actor-consistency (judge, block) score 1.00
@@ -332,7 +340,7 @@ The command chooses the live view when its output is a terminal, `--json` is not
 1. **It resolves the brief.** If no package gives a skill or an instruction to the step, the runner starts no agent. The factory has no features of its own.
 2. **It decides the tools of the agent.** The agent gets the tools that `runner.yaml` gives to the step, and the tools that the skills and instructions of the step need. It does not get a tool that `deny_tools` names.
 3. **It starts the agent.** Each attempt is a new session. The agent sees the brief of this step, the checks of the gate, the change request, the reports of the earlier steps, and the findings of the last failed gate. It does not see `CLAUDE.md` or the skills and rules that APM copied to `.claude/`.
-4. **It compares the protected paths.** An agent must not change what judges its work. If one of these paths is different after the session, the run fails and does not try again: `apm_modules/`, `apm.lock.yaml`, `apm.yml`, `factory.yaml`, `runner.yaml`, `.factory/`, `.claude/`.
+4. **It compares the protected paths.** An agent must not change what judges its work. If one of these paths is different after the session, the run fails and does not try again: `apm_modules/`, `apm.lock.yaml`, `apm.yml`, `factory.yaml`, `runner.yaml`, `.factory/`, `.claude/`. A step can protect more paths with `protect` in `runner.yaml`. In this factory, the agents that write code cannot change `specs/` and `plans/`.
 5. **It runs the gate.** A gate that passes lets the run go to the next step.
 6. **A gate that fails sends its findings back to the work.** The work is done again, up to `max_attempts`. For a step that runs a loop, the work is the loop: if `outer/build` fails, the inner loop runs again and its agents get the findings of `outer/build`.
 
@@ -354,6 +362,7 @@ step inner/implement: agent finished: 8 turn(s), $0.06, 14s
 gate outer/build: PASS
   pass    go-tdd/go-test (validator, block)
   pass    go-tdd/use-case-tests (validator, block)
+  pass    go-tdd/test-integrity (validator, block)
 ```
 
 ### Approve or reject
@@ -409,9 +418,11 @@ To run the factory without a person, remove `sign-off` from `apm.yml` and run `a
 | `factory produce "<request>"` | Starts a run. `--request-file <file>` reads the request from a file |
 | `factory produce "<request>" --until outer/plan` | Stops after the gate of `outer/plan` passed |
 | `factory produce "<request>" --from outer/plan` | Starts at `outer/plan`. The steps before it do not run |
+| `factory produce "<request>" --allow-dirty` | Starts a run also when the workspace has changes that are not committed |
 | `factory produce --resume <run-id>` | Continues a run that is not completed. `latest` is the newest run |
 | `factory status [run-id]` | Shows each step of a run, the number of agent sessions, and the cost. In a terminal, it shows the tree of the live view |
 | `factory status --findings` | Prints all findings of the newest gate result that has findings. `--gate <loop/step>` prints the newest result of that gate |
+| `factory stats` | Sums up all runs of the workspace: see [Measure the factory](#measure-the-factory) |
 
 A run that continues does not do the steps again that passed. The first step that did not pass starts with its gate, because you can repair a file or give an approval between two runs. If the gate fails, the agent starts with a new count of attempts.
 
@@ -419,11 +430,11 @@ Each run has a record in `.factory/runs/<run-id>/`:
 
 | File | Content |
 |---|---|
-| `run.json` | The state of the run: each step, each attempt with its duration, session ids, cost, and each tool call that was refused |
+| `run.json` | The state of the run: each step, each attempt with its duration, session ids, model, cost, and each tool call that was refused. `origin` says what the run started from: the git commit, the hash of `apm.lock.yaml` and the version of the engine |
 | `<nnn>-<loop>-<step>/system.md` | The rules, the gate and the brief that the agent got |
 | `<nnn>-<loop>-<step>/task.md` | The task of this attempt, with the findings of the last failed gate |
 | `<nnn>-<loop>-<step>/report.md` | The last message of the agent |
-| `<nnn>-<loop>-<step>/gate.json` | The result of the gate |
+| `<nnn>-<loop>-<step>/gate.json` | The result of the gate. The result of a judge names the model that gave the score |
 
 To see all that an agent did, use the session id from `run.json`: `claude --resume <session-id>`.
 
@@ -441,7 +452,13 @@ kind: Runner
 budget_usd: 10
 
 # No agent gets these, also when a package asks for them.
-deny_tools: ["Bash(go install *)"]
+deny_tools:
+  - "Bash(go install *)"
+  - "Bash(go * install *)"
+  - "Bash(go env -w *)"
+  - "Bash(go * env -w *)"
+  - "Bash(go env -u *)"
+  - "Bash(go * env -u *)"
 
 defaults:
   model: sonnet
@@ -453,9 +470,19 @@ defaults:
 steps:
   inner/implement:
     budget_usd: 3
+    protect: [specs/, plans/]
   inner/verify:
     budget_usd: 3
+    protect: [specs/, plans/]
+  inner/refine:
+    protect: [specs/, plans/]
+  outer/review:
+    protect: [plans/]
 ```
+
+The agent of a step cannot install programs with `go install`, and it cannot change the Go settings of your user with `go env -w`. These settings are outside the workspace, and the checks of the gates run with them. The second form of each rule is for a flag before the command, as in `go -C app install`.
+
+The gate of `outer/review` also has the two judges of the specs. Only the agent of that step can repair what these judges find, so `specs/` is not protected there.
 
 The file does not give a shell to a step. The agents of `inner/implement`, `inner/verify` and `outer/review` get `Bash(go *)` and `Bash(gofmt *)` because the instructions of `go-tdd` and `code-review` declare these tools in their contracts. If you add a package, you do not change `runner.yaml`.
 
@@ -469,10 +496,70 @@ The file does not give a shell to a step. The agents of `inner/implement`, `inne
 | `max_attempts` | How many times the work of the step is done. For a step that runs a loop: how many times the loop runs |
 | `budget_usd` in a step | Upper limit for one agent session |
 | `timeout_minutes` | Time limit for one agent session |
+| `protect` | Paths of the workspace that the agent of the step must not change. A `/` at the end is for a directory and all files in it. The agent gets no tool to edit these paths. If one of them is different after the session, the run fails, as for the protected paths of the factory. Use it for a rule that an instruction gives, for example "do not change the specs" |
 
 To see which tools a package asks for, run `factory plan` before you run `factory produce`.
 
 > **Security:** an agent with a shell tool runs commands on your machine, and `go test` runs code that an agent wrote. A package that you install can give a shell tool to the agent of a step. The protected paths keep the gate safe, not the machine. Use a container or a virtual machine for requests that you do not trust.
+
+## Measure the factory
+
+If you change an instruction, a rubric, a check or a model, the factory can become better or worse. Measure it before and after the change.
+
+### Sum up the runs of a workspace
+
+```sh
+../../bin/factory stats
+```
+
+```
+2 run(s): 2 awaiting-approval
+cost: $1.00 in 11 agent session(s)
+
+steps
+  step             runs  sessions for each run  gate failed  cost for each run
+  outer/specify    2     1.0                    0 of 2       $0.10
+  outer/plan       2     1.0                    0 of 2       $0.06
+  inner/implement  2     1.0                    0 of 2       $0.11
+  inner/verify     2     1.0                    0 of 2       $0.05
+  outer/review     2     1.5                    1 of 3       $0.18
+  ...
+
+checks, the ones that failed most often first
+  check                           type       failed
+  spec-as-code/business-wording   judge      1 of 3  mean score 0.79
+  code-review/code-quality        judge      0 of 3  mean score 0.92
+  go-tdd/go-test                  validator  0 of 7
+  ...
+```
+
+| Number | Meaning |
+|---|---|
+| `for each completed run` | The cost of all runs, divided by the number of runs that completed. A run that failed is in the cost |
+| `sessions for each run` | More than 1.0: the gate sent the work back to the agent |
+| `gate failed` | How many times the gate of the step failed, of the times it ran |
+| `failed` of a check | How many times the check did not pass, of the times it gave a result. A check that often fails shows a weak instruction, or a check that is too strict |
+| `tool call(s) were refused` | What agents tried outside the tools of their step |
+
+The cost is the cost of the agent sessions. The calls of the judges are not in it. Add `--json` to get the numbers as data.
+
+### Run the evals
+
+The evals in [`evals/`](../evals) run the agents and the judges of the factory in this repository. They use your Claude account and need `apm`, `claude` and `git`.
+
+```sh
+go test -tags eval ./evals -run TestJudges -v
+go test -tags eval ./evals -run TestRequests -v -timeout 60m
+```
+
+| Eval | Does |
+|---|---|
+| `TestJudges` | Gives two code samples to the gate of `outer/review`. One sample is good. The other sample lets a customer cancel an order that was dispatched, and its tests check nothing. All validators pass for the two samples. The eval fails if the judge `code-quality` passes the bad sample or fails the good one |
+| `TestRequests` | Sends each change request in `evals/testdata/requests/` through the factory, without `sign-off`. The eval fails if a run does not complete. It writes the numbers of `factory stats` for these runs to `evals/results/<time>/summary.txt` |
+
+The workspace of each eval stays in `evals/results/<time>/`. To look at a run, use `factory status --workspace <directory>`. Git ignores `evals/results/`.
+
+To add a request, put a Markdown file into `evals/testdata/requests/`. To add a sample for a judge, put its `app/` directory into `evals/testdata/judges/<name>/` and add it to the list in `evals/eval_test.go`.
 
 ## Exit codes and flags
 
@@ -492,7 +579,7 @@ To see which tools a package asks for, run `factory plan` before you run `factor
 | `--runner` | The settings of `factory produce`, relative to the workspace. The file is optional | `runner.yaml` of the workspace. If there is none, the one of the package that contains the factory |
 | `--progress` | How `factory produce` shows a run: `auto`, `live` or `plain` | `auto`: the live view in a terminal, lines everywhere else |
 
-In a CI pipeline, run `bin/factory gate` or `bin/factory run` and use the exit code. Use `--json` to keep the report.
+In a CI pipeline, run `bin/factory gate` or `bin/factory run` and use the exit code. Use `--json` to keep the report. The workflow [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) of this repository runs the tests and the gates that have validators only, so it needs no Claude account.
 
 ## After you change a package
 

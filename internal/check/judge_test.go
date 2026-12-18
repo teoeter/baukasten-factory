@@ -132,3 +132,11 @@ func TestJudgeFailsClosed(t *testing.T) {
 		})
 	}
 }
+
+func TestTheOutcomeOfAJudgeNamesItsModel(t *testing.T) {
+	judge := &fakeJudge{verdict: JudgeVerdict{Score: 0.9, Model: "claude-sonnet-5-5"}}
+
+	if out := (JudgeRunner{Judge: judge}).Run(context.Background(), judgeRequestFor(t, 0.8)); out.Model != "claude-sonnet-5-5" {
+		t.Errorf("model = %q, want the model of the verdict", out.Model)
+	}
+}

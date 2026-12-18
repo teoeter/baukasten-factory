@@ -51,7 +51,10 @@ type Result struct {
 	// SessionID identifies the session in the backend, for inspection.
 	SessionID string
 	// Report is the agent's last message.
-	Report  string
+	Report string
+	// Model names the model, or the models, that did the work, as the
+	// backend reports them. Empty when the backend does not tell.
+	Model   string
 	CostUSD float64
 	Turns   int
 	// Denied names every tool call the permission rules refused, as the

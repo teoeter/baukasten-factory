@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"maps"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"time"
@@ -32,6 +33,10 @@ type Settings struct {
 	BudgetUSD float64
 	// Timeout limits one agent session.
 	Timeout time.Duration
+	// Protect are the workspace paths the agent of the step must not change,
+	// beside the paths of the factory itself. A trailing slash marks a
+	// directory.
+	Protect []string
 }
 
 // Config is a parsed runner.yaml.
@@ -51,6 +56,7 @@ type override struct {
 	MaxAttempts    int      `yaml:"max_attempts"`
 	BudgetUSD      float64  `yaml:"budget_usd"`
 	TimeoutMinutes int      `yaml:"timeout_minutes"`
+	Protect        []string `yaml:"protect"`
 }
 
 type file struct {
@@ -103,6 +109,9 @@ func Parse(src []byte, f *factory.Factory) (*Config, error) {
 	cfg := Default()
 	cfg.BudgetUSD = raw.BudgetUSD
 	cfg.DenyTools = raw.DenyTools
+	if err := inWorkspace("defaults", raw.Defaults.Protect); err != nil {
+		return nil, err
+	}
 	cfg.defaults = raw.Defaults.apply(cfg.defaults)
 	for _, key := range slices.Sorted(maps.Keys(raw.Steps)) {
 		loop, step, _ := strings.Cut(key, "/")
@@ -110,9 +119,23 @@ func Parse(src []byte, f *factory.Factory) (*Config, error) {
 		if !f.Has(addr) {
 			return nil, fmt.Errorf("steps names %s, which is not a step of factory %q", key, f.Name)
 		}
+		if err := inWorkspace("steps."+key, raw.Steps[key].Protect); err != nil {
+			return nil, err
+		}
 		cfg.steps[addr] = raw.Steps[key]
 	}
 	return cfg, nil
+}
+
+// inWorkspace checks that every protected path is a relative path that does
+// not leave the workspace.
+func inWorkspace(where string, paths []string) error {
+	for _, path := range paths {
+		if !filepath.IsLocal(filepath.FromSlash(strings.TrimSuffix(path, "/"))) {
+			return fmt.Errorf("%s protects %q, which is not a path inside the workspace", where, path)
+		}
+	}
+	return nil
 }
 
 // For returns the settings of the step at addr: the defaults with the step's
@@ -158,6 +181,10 @@ func (o override) apply(base Settings) Settings {
 	if o.TimeoutMinutes != 0 {
 		base.Timeout = time.Duration(o.TimeoutMinutes) * time.Minute
 	}
+	if o.Protect != nil {
+		base.Protect = o.Protect
+	}
 	base.Tools = slices.Clone(base.Tools)
+	base.Protect = slices.Clone(base.Protect)
 	return base
 }

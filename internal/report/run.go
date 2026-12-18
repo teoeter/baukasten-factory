@@ -22,6 +22,16 @@ func Run(w io.Writer, r *journal.Run) {
 	fmt.Fprintf(w, "run %s: %s\n", r.ID, r.Status)
 	fmt.Fprintf(w, "  request: %s\n", oneLine(r.Request))
 	fmt.Fprintf(w, "  cost:    $%.2f in %d agent session(s)\n", r.CostUSD, sessions)
+	if o := r.Origin; o != nil && o.Commit != "" {
+		base := o.Commit
+		if len(base) > 12 {
+			base = base[:12]
+		}
+		if o.Dirty {
+			base += ", with changes that were not committed"
+		}
+		fmt.Fprintf(w, "  base:    %s\n", base)
+	}
 	if r.Message != "" {
 		fmt.Fprintf(w, "  note:    %s\n", r.Message)
 	}

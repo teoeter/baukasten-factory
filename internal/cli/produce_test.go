@@ -3,8 +3,11 @@ package cli
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/json"
+	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -353,5 +356,131 @@ func TestPlanAndStepShowTheToolsThatGuidanceNeeds(t *testing.T) {
 	}
 	if _, stdout, _ := run(ws, nil, "step", "--loop", "outer", "--step", "specify"); !strings.Contains(stdout, "tools the agent needs: Bash(go *)\n") {
 		t.Errorf("step = %q, want the tools in the brief", stdout)
+	}
+}
+
+// commit makes the workspace a git repository with one commit of its files.
+func commit(t *testing.T, ws string) string {
+	t.Helper()
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git is not installed")
+	}
+	for _, args := range [][]string{
+		{"init", "--quiet"},
+		{"add", "."},
+		{"-c", "user.name=test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false", "commit", "--quiet", "-m", "start"},
+	} {
+		cmd := exec.Command("git", args...)
+		cmd.Dir = ws
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("git %s: %v\n%s", strings.Join(args, " "), err, out)
+		}
+	}
+	cmd := exec.Command("git", "rev-parse", "HEAD")
+	cmd.Dir = ws
+	head, err := cmd.Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return strings.TrimSpace(string(head))
+}
+
+type recordedOrigin struct {
+	Origin struct {
+		Commit string `json:"commit"`
+		Dirty  bool   `json:"dirty"`
+		Lock   string `json:"lock"`
+		Engine string `json:"engine"`
+	} `json:"origin"`
+}
+
+func TestProduceRecordsWhatTheRunStartedFrom(t *testing.T) {
+	ws := workspace(t, passing)
+	head := commit(t, ws)
+	// The records of earlier runs and approvals are not changes of the work.
+	if err := os.MkdirAll(filepath.Join(ws, ".factory", "approvals"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(ws, ".factory", "approvals", "old.json"), []byte("{}"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	code, stdout, stderr := produce(ws, &writingAgent{}, "produce", "Customers can cancel an order.", "--json")
+
+	var run recordedOrigin
+	if err := json.Unmarshal([]byte(stdout), &run); code != 0 || err != nil {
+		t.Fatalf("code=%d err=%v stdout=%q stderr=%q", code, err, stdout, stderr)
+	}
+	lock, _ := os.ReadFile(filepath.Join(ws, "apm.lock.yaml"))
+	if want := fmt.Sprintf("sha256:%x", sha256.Sum256(lock)); run.Origin.Lock != want {
+		t.Errorf("lock = %q, want %q", run.Origin.Lock, want)
+	}
+	if run.Origin.Commit != head || run.Origin.Dirty || run.Origin.Engine == "" {
+		t.Errorf("origin = %+v, want commit %s, not dirty, and the version of the engine", run.Origin, head)
+	}
+}
+
+func TestProduceRefusesAWorkspaceWithChangesThatAreNotCommitted(t *testing.T) {
+	ws := workspace(t, passing)
+	commit(t, ws)
+	if err := os.WriteFile(filepath.Join(ws, "specs", "a.md"), []byte("# A, changed by hand\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	worker := &writingAgent{}
+
+	code, _, stderr := produce(ws, worker, "produce", "Customers can cancel an order.")
+
+	if code != 2 || !strings.Contains(stderr, "specs/a.md") || !strings.Contains(stderr, "--allow-dirty") {
+		t.Errorf("code=%d stderr=%q; want a refusal that names the file and the flag", code, stderr)
+	}
+	if _, err := os.Stat(filepath.Join(ws, ".factory", "runs")); err == nil || worker.sessions != 0 {
+		t.Errorf("a run was started: %d session(s)", worker.sessions)
+	}
+
+	code, stdout, stderr := produce(ws, worker, "produce", "Customers can cancel an order.", "--allow-dirty", "--json")
+
+	var run recordedOrigin
+	if err := json.Unmarshal([]byte(stdout), &run); code != 0 || err != nil || !run.Origin.Dirty {
+		t.Errorf("with --allow-dirty: code=%d err=%v origin=%+v stderr=%q; want a run that records the changes", code, err, run.Origin, stderr)
+	}
+}
+
+func TestProduceRunsInAWorkspaceThatIsNotInARepository(t *testing.T) {
+	ws := workspace(t, passing)
+
+	code, stdout, stderr := produce(ws, &writingAgent{}, "produce", "Customers can cancel an order.", "--json")
+
+	var run recordedOrigin
+	if err := json.Unmarshal([]byte(stdout), &run); code != 0 || err != nil || run.Origin.Commit != "" || run.Origin.Lock == "" {
+		t.Errorf("code=%d err=%v origin=%+v stderr=%q; want a run without a commit", code, err, run.Origin, stderr)
+	}
+}
+
+func TestStatsSumsUpTheRunsOfTheWorkspace(t *testing.T) {
+	ws := workspace(t, passing)
+	if code, stdout, _ := produce(ws, nil, "stats"); code != 0 || !strings.Contains(stdout, "no runs") {
+		t.Errorf("without runs: code=%d stdout=%q", code, stdout)
+	}
+	for range 2 {
+		if code, _, stderr := produce(ws, &writingAgent{}, "produce", "Customers can cancel an order."); code != 0 {
+			t.Fatalf("code=%d stderr=%q", code, stderr)
+		}
+	}
+
+	code, stdout, _ := produce(ws, nil, "stats")
+
+	for _, want := range []string{"2 run(s): 2 completed", "$0.50 in 2 agent session(s), $0.25 for each completed run", "outer/specify", "demo/format"} {
+		if code != 0 || !strings.Contains(stdout, want) {
+			t.Errorf("code=%d, stdout lacks %q:\n%s", code, want, stdout)
+		}
+	}
+
+	code, stdout, _ = produce(ws, nil, "stats", "--json")
+
+	var summary struct {
+		Runs int `json:"runs"`
+	}
+	if err := json.Unmarshal([]byte(stdout), &summary); code != 0 || err != nil || summary.Runs != 2 {
+		t.Errorf("--json: code=%d err=%v summary=%+v", code, err, summary)
 	}
 }

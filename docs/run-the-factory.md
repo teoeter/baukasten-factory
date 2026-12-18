@@ -177,6 +177,26 @@ gate outer/specify: FAIL
 
 Each finding shows the package, the check, the file and the rule. Give the findings to the agent, let it correct the files, and run the gate again.
 
+### What a check can read of the change
+
+A check sees the files its `artifacts` patterns select. A contract can narrow that set to the files the change touched, and can hand the check the change request and the diff:
+
+```yaml
+components:
+  format:
+    type: validator
+    artifacts: ["**/*.go"]
+    only: changed
+    context: [request, diff]
+    run: checks/format
+```
+
+`only: changed` keeps, of the selected files, those that differ from the commit the run started from, and the files that commit does not have. `factory gate` has no run, so you give the commit with `--base <commit>`. Without a commit, every file counts as changed.
+
+`context: [request, diff]` hands the check the text of the change request and the diff of its files against that commit. A validator gets them as the JSON keys `request`, `base` and `changed`. A judge gets the sections `# Change request` and `# Diff` in its prompt. `factory gate` has no request of its own: give it with `--request-file <file>`, or `-` for stdin. A check that asks for the request is skipped when there is none.
+
+`on_empty: skip` now takes effect. When no file is left, also after `only: changed`, the check is skipped when the contract says `on_empty: skip` and fails when it says `fail`.
+
 ## 7. Run all gates
 
 ```sh

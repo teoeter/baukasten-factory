@@ -20,6 +20,15 @@ type Request struct {
 	Workspace string `json:"workspace"`
 	// Artifacts are paths relative to Workspace, with forward slashes.
 	Artifacts []string `json:"artifacts"`
+	// Request is the change request, for a check whose contract asks for it
+	// with `context: [request]`.
+	Request string `json:"request,omitempty"`
+	// Base is the commit the change started from. Empty when the factory
+	// knows none: Changed then says nothing, and every artifact counts as
+	// changed.
+	Base string `json:"base,omitempty"`
+	// Changed are the artifacts the change touched.
+	Changed []string `json:"changed,omitempty"`
 }
 
 // Finding is one problem a validator found.

@@ -24,6 +24,13 @@ import (
 
 func main() { protocol.Main(check) }
 
+// The two parts of a private key header. They are built from pieces so that
+// no line of this source matches the rule it implements.
+const (
+	beginMark = "-----" + "BEGIN "
+	endMark   = "PRIVATE " + "KEY-----"
+)
+
 // binarySniff is how many bytes of a file are looked at for a NUL byte.
 const binarySniff = 8000
 
@@ -59,11 +66,14 @@ func check(req protocol.Request) ([]protocol.Finding, error) {
 
 func scanLines(artifact string, src []byte) []protocol.Finding {
 	var findings []protocol.Finding
-	scanner := bufio.NewScanner(bytes.NewReader(src))
-	scanner.Buffer(nil, 1<<20)
-	for n := 1; scanner.Scan(); n++ {
-		text := scanner.Text()
-		if strings.Contains(text, "-----BEGIN ") && strings.Contains(text, "PRIVATE KEY-----") {
+	reader := bufio.NewReader(bytes.NewReader(src))
+	for n := 1; ; n++ {
+		// ReadString has no limit on the length of a line.
+		text, err := reader.ReadString('\n')
+		if err != nil && text == "" {
+			break
+		}
+		if strings.Contains(text, beginMark) && strings.Contains(text, endMark) {
 			findings = append(findings, protocol.Finding{
 				Artifact: artifact,
 				Line:     n,

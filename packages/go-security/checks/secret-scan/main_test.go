@@ -31,7 +31,7 @@ func TestCleanFilesPass(t *testing.T) {
 
 func TestAPrivateKeyIsReportedAtItsLine(t *testing.T) {
 	req := fixture.Request(t, map[string]string{
-		"app/key.pem": "header\n-----BEGIN RSA " + "PRIVATE KEY-----\nabc\n",
+		"app/key.pem": "header\n-----" + "BEGIN RSA " + "PRIVATE " + "KEY-----\nabc\n",
 	})
 
 	findings, err := check(req)
@@ -125,6 +125,42 @@ func TestABinaryFileIsSkipped(t *testing.T) {
 	findings, err := check(req)
 
 	if err != nil || !slices.Equal(fixture.Rules(findings), []string{}) {
+		t.Errorf("findings = %+v, err = %v; want none", findings, err)
+	}
+}
+
+func TestALineOverOneMegabyteDoesNotEndTheScan(t *testing.T) {
+	long := strings.Repeat("x", 1<<20+10)
+	req := fixture.Request(t, map[string]string{"plans/a.md": long + "\n" + awsKey + "\n"})
+
+	findings, err := check(req)
+
+	if err != nil || !slices.Equal(fixture.Rules(findings), []string{"aws-access-key"}) {
+		t.Fatalf("findings = %+v, err = %v; want the key on the later line", findings, err)
+	}
+	if findings[0].Line != 2 {
+		t.Errorf("line = %d, want 2", findings[0].Line)
+	}
+}
+
+func TestAMultiValueDeclarationGivesNoFinding(t *testing.T) {
+	src := "package app\n\nfunc f() (string, string) { return \"\", \"\" }\n\nvar password, token = f()\n"
+	req := fixture.Request(t, map[string]string{"app/client.go": src})
+
+	findings, err := check(req)
+
+	if err != nil || len(findings) != 0 {
+		t.Errorf("findings = %+v, err = %v; want none", findings, err)
+	}
+}
+
+func TestAGoFileThatDoesNotParseGivesNoCodeFinding(t *testing.T) {
+	src := "package app\n\nconst apiToken = \"" + mixed + "\" +\n"
+	req := fixture.Request(t, map[string]string{"app/client.go": src})
+
+	findings, err := check(req)
+
+	if err != nil || len(findings) != 0 {
 		t.Errorf("findings = %+v, err = %v; want none", findings, err)
 	}
 }

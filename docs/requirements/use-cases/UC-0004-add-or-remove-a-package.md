@@ -20,9 +20,9 @@ The factory operator wants to change what the factory can do by adding a package
 ## Main flow
 1. The factory operator adds the package to the list of packages of the project.
 2. The factory operator asks the package manager to install the packages.
-3. The package manager copies the package, with its contract, to the installed packages and writes the lockfile again.
+3. The package manager copies the package, with its contract, to the installed packages and writes the record of the installed packages again.
 4. The factory operator asks the factory to validate the factory.
-5. The factory reads the installed packages in the order of the lockfile, with the new package among them.
+5. The factory reads the installed packages in the order of that record, with the new package among them.
 6. The factory checks the contract of the new package, and checks that every package that it requires is installed.
 7. The factory reports the factory and the number of valid contracts, one more than before.
 8. The factory operator asks the factory for the plan of the factory.
@@ -30,15 +30,15 @@ The factory operator wants to change what the factory can do by adding a package
 
 ## Alternative flows
 - 1a. The factory operator removes a package from the list instead: after the install, the factory reads the installed packages without it, reports one valid contract less, and the plan shows the steps without what the package gave them; the flow continues at step 4.
-- 2a. The factory operator does not install again: the lockfile does not name the new package, and the factory assembles the factory and shows the plan without it.
-- 5a. The lockfile names a package that is not installed: the factory reports a configuration error that asks to install the packages, and the use case ends.
+- 2a. The factory operator does not install again: the record of the installed packages does not name the new package, and the factory assembles the factory and shows the plan without it.
+- 5a. The record of the installed packages names a package that is not installed: the factory reports a configuration error that asks to install the packages, and the use case ends.
 - 6a. The contract of the new package is not valid, or declares a skill, an instruction or a rubric that the package does not ship: the factory reports a configuration error that names the contract, and the use case ends.
 - 6b. The new package requires a package that is not installed, or the removed package is one that another package requires: the factory reports a configuration error that names both packages, and the use case ends.
 - 6c. The removed package is one that a step requires: the factory reports a configuration error that names the step and the package, and the use case ends.
 - 9a. The contract of the new package extends a step that the factory does not have: the factory warns that the extension never applies, and the plan does not show it.
 
 ## Postconditions
-- The lockfile names the new package and its version.
+- The record of the installed packages names the new package and its version.
 - Each step that the contract of the new package extends gets what the package gives it, beside what the other packages give it.
 - The factory definition and the engine are unchanged.
 
@@ -53,13 +53,14 @@ The factory operator wants to change what the factory can do by adding a package
 ### Main flow
 ```gherkin
 @AC-0004-01 @main @BR-0002 @BR-0003
-Scenario: A new package adds to a step beside the packages that were there
-  # Verified by: internal/step/step_test.go::TestResolveCollectsInPackageThenEntryThenListedOrder
-  Given an installed package that gives an instruction and a skill to a step
-  And a second installed package that gives other instructions and skills to the same step
-  When the factory resolves what that step loads
-  Then the step gets the instructions and the skills of both packages
-  And those of the package that comes first in the lockfile come first
+Scenario: A new package shows at the steps that it extends, beside the packages that were there
+  # Verified by: nothing yet
+  Given a valid factory with an installed package that gives guidance to a step
+  When the factory operator adds a second package whose contract gives an instruction and a tool to the same step, and installs the packages again
+  And the factory operator asks the factory to validate the factory
+  Then the factory reports one valid contract more than before
+  When the factory operator asks the factory for the plan
+  Then the step shows the guidance of both packages, and the tool that the new package asks for
 ```
 
 ### 1a. A package is removed
@@ -78,9 +79,9 @@ Scenario: A removed package no longer extends its steps
 ### 2a. The package is not installed again
 ```gherkin
 @AC-0004-03 @alt-2a @BR-0003
-Scenario: A package that the lockfile does not name extends no step
+Scenario: A package that the record of the installed packages does not name extends no step
   # Verified by: nothing yet
-  Given a package that is listed for the project but is not in the lockfile
+  Given a package that is listed for the project but is not in the record of the installed packages
   When the factory operator asks the factory for the plan
   Then the plan shows no component of that package
 ```
@@ -90,7 +91,7 @@ Scenario: A package that the lockfile does not name extends no step
 @AC-0004-04 @alt-5a @BR-0003
 Scenario: A locked package that is not installed is a configuration error
   # Verified by: internal/apm/apm_test.go::TestDiscoverErrors
-  Given a lockfile that names a package that is not installed
+  Given a record of the installed packages that names a package that is not installed
   When the factory reads the installed packages
   Then the factory reports an error that asks to install the packages
 ```

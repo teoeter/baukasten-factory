@@ -19,7 +19,7 @@ The factory operator wants to know, before the first run and after each change t
 
 ## Main flow
 1. The factory operator asks the factory to validate the factory.
-2. The factory reads the lockfile and finds each package it names among the installed packages.
+2. The factory reads the record of the installed packages and finds each package it names among the installed packages.
 3. The factory checks each contract against the contract format, and checks that each extension names components that the contract defines.
 4. The factory checks that each contract is for the package that ships it, and that each skill, instruction and rubric it declares is a file inside that package.
 5. The factory finds the factory definition and checks it against the factory format: the entry loop, the steps of each loop, the loops they run, and the task files.
@@ -28,7 +28,7 @@ The factory operator wants to know, before the first run and after each change t
 
 ## Alternative flows
 - 1a. The pipeline asks for the validation before each of its jobs: the flow is the same, and a configuration error stops the job.
-- 2a. The project has no lockfile, or the lockfile names a package that is not installed: the factory reports a configuration error that asks to install the packages, and the use case ends.
+- 2a. The project has no record of the installed packages, or that record names a package that is not installed: the factory reports a configuration error that asks to install the packages, and the use case ends.
 - 3a. A contract breaks the contract format, or an extension names a component that the contract does not define: the factory reports a configuration error that names the contract, and the use case ends.
 - 4a. A contract is for another package, or it declares a skill, an instruction or a rubric that is not a file inside its package: the factory reports a configuration error that names the contract, and the use case ends.
 - 5a. The project has no factory definition and no installed package ships one, or more than one installed package ships one: the factory reports a configuration error, and the use case ends.
@@ -77,9 +77,9 @@ Scenario: A configuration error stops a job of the pipeline
 ### 2a. Packages not installed
 ```gherkin
 @AC-0002-03 @alt-2a @BR-0003
-Scenario: A project without a lockfile is a configuration error
+Scenario: A project without a record of the installed packages is a configuration error
   # Verified by: internal/cli/cli_test.go::TestValidateFailsWithoutALockfile
-  Given a project whose lockfile is missing
+  Given a project whose record of the installed packages is missing
   When the factory operator asks the factory to validate the factory
   Then the command reports a configuration error
   And the message asks to install the packages

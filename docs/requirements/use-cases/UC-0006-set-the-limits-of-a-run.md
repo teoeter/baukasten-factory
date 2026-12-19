@@ -25,18 +25,20 @@ The factory operator wants to decide how the agents of a run work and how far th
 5. Before each agent session, the factory takes the settings of its step: the settings for every step, with each field that the step sets laid over them.
 6. The factory gives the agent the tools of its step and the tools that the guidance of the step needs, without the denied tools.
 7. The factory gives the agent session the model, the time limit and the cost limit of its step, and at most what is left of the cost limit of the run.
-8. The factory tells the agent the paths that its step protects, and gives it no tool to change them.
+8. The factory tells the agent the paths that its step protects, and refuses the agent session its edit and write tools for those paths and for the protected paths of the factory.
 9. The factory repeats the work of a step at most as many times as the attempts of that step allow.
 
 ## Alternative flows
-- 3a. The project has no runner settings and the factory definition comes from a package: the factory reads the runner settings of that package, and the flow continues at step 4.
+- 3a. The project has no runner settings and the factory found the factory definition in an installed package: the factory reads the runner settings of that package, and the flow continues at step 4. When the factory operator named the file of that factory definition, the factory does not read them (UC-0005 flow 1c).
 - 3b. Neither the project nor the package of the factory definition has runner settings: the factory uses the built-in settings, which give an agent read and edit tools, 3 attempts, 30 minutes for each session and no cost limit, and the flow continues at step 5.
 - 3c. The requester names a file of runner settings for the run: the factory reads that file, and when the file does not exist it uses the built-in settings; the flow continues at step 4.
 - 4a. The runner settings break their format, name a step that the factory does not have, or protect a path outside the project: the factory reports a configuration error and starts no run, and the use case ends.
 - 6a. The guidance of a step needs a tool that the runner settings deny: the factory leaves the tool out, reports it as refused, and the flow continues at step 7.
 - 7a. The run works through tasks: the cost limit of the run grows by what each task adds, for every task of the plan, and the flow continues at step 8.
 - 7b. The agent sessions of the run have spent its cost limit: the factory starts no further session, and the run fails because of its budget.
-- 8a. An agent changes a path that its step protects: the run fails without a further attempt.
+- 7c. The agent session ends with an error, for example because it reached its time limit: the session counts as an attempt, its cost counts against the cost limit of the run, no gate runs, and the next attempt is told what went wrong; the flow continues at step 9.
+- 7d. The run is interrupted while an agent session works: the run stops instead of trying again, and it can be continued later (UC-0304).
+- 8a. An agent changes a protected path, one that its step protects or one of the fixed protected paths of the factory, by any means: the factory finds the change after the session, and the run fails without a further attempt.
 - 9a. The work of a step uses up its attempts and the gate still fails: the run fails at that step, and no later step starts.
 
 ## Postconditions
@@ -47,6 +49,7 @@ The factory operator wants to decide how the agents of a run work and how far th
 - BR-0202
 - BR-0204
 - BR-0205
+- BR-0301
 - BR-0302
 - BR-0303
 
@@ -130,6 +133,7 @@ Scenario: Each task adds to the cost limit of the run
   And a plan with two tasks
   When the run works through the tasks
   Then the cost limit of the run is 2 US dollars
+  And the session of the second task may spend what is left of those 2 US dollars
   And the run completes
 ```
 
@@ -146,10 +150,33 @@ Scenario: The run stops when it has spent its cost limit
   And the run fails because of its budget
 ```
 
+### 7c. An agent session ends with an error
+```gherkin
+@AC-0006-11 @alt-7c @BR-0202 @BR-0204
+Scenario: An agent session that ends with an error uses up an attempt and skips the gate
+  # Verified by: internal/runner/runner_test.go::TestAnAgentErrorCountsAsAnAttemptAndSkipsTheGate
+  Given an agent whose first session ends with the error that it timed out, after it spent 0.2 US dollars
+  When the run starts
+  Then the first attempt records the error and its cost, and no gate result
+  And the second session is told what went wrong and that it is attempt 2 of 3
+  And the cost of the failed session counts in the cost of the run
+  And the run completes
+```
+
+### 7d. The run is interrupted
+```gherkin
+@AC-0006-12 @alt-7d
+Scenario: An interrupted run stops instead of trying again
+  # Verified by: internal/runner/runner_test.go::TestACancelledRunStopsAndCanBeResumed
+  Given a run whose first agent session is interrupted
+  When the session ends
+  Then the run stops after that one session
+```
+
 ### 8a. A protected path is changed
 ```gherkin
-@AC-0006-09 @alt-8a @BR-0302 @BR-0303
-Scenario: An agent that changes a path its step protects stops the run
+@AC-0006-09 @alt-8a @BR-0301 @BR-0302 @BR-0303
+Scenario: An agent that changes a protected path stops the run
   # Verified by: internal/runner/runner_test.go::TestAnAgentThatChangesAPathItsStepProtectsStopsTheRun
   Given runner settings that protect the specifications at a step that writes code
   When the agent of that step changes a specification

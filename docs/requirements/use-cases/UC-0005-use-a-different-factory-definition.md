@@ -28,15 +28,17 @@ The factory operator wants the factory to run other loops and steps: those of an
 ## Alternative flows
 - 1a. The factory operator puts a factory definition into the project instead: the factory uses that one, warns that the factory definition of the installed package is not used, and the flow continues at step 5.
 - 1b. The factory operator names the file of a factory definition when calling the factory: the factory uses that file, relative to the project or as an absolute path, and the flow continues at step 5.
+- 1c. The file that the factory operator names is the factory definition inside an installed package: the factory uses it, but does not count it as coming from that package; it names the file, not the package, as the origin, and when a run starts it reads only the runner settings of the project, never those of the package. The flow continues at step 5.
 - 4a. More than one installed package ships a factory definition, and the project has none: the factory reports a configuration error that names the packages and asks to install one of them or to name the one to use, and the use case ends.
 - 4b. No installed package ships a factory definition, and the project has none: the factory reports a configuration error that says there is no factory, and the use case ends.
-- 5a. The factory definition that the factory operator names does not exist, or the factory definition breaks the factory format: the factory reports a configuration error, and the use case ends.
+- 5a. The factory definition that the factory operator names does not exist: the factory reports a configuration error and does not fall back to the factory definition of a package, and the use case ends.
 - 5b. A step of the factory definition requires a package that is not installed, or that adds no blocking check to the gate of that step: the factory reports a configuration error that names the step and the package, and the use case ends.
 - 5c. An installed contract extends a step that the factory definition does not have: the factory warns that this extension never applies, and the flow continues at step 6.
+- 5d. The factory definition breaks the factory format: the factory reports a configuration error that says what is wrong, and the use case ends.
 
 ## Postconditions
 - Every command of the factory uses the loops and steps of the other factory definition.
-- When a run starts, the factory reads the runner settings of the project, and without them the runner settings of the package that ships the factory definition.
+- When a run starts, the factory reads the runner settings of the project, and without them the runner settings of the package that ships the factory definition. This holds only when the factory found the factory definition in that package itself, not when the factory operator named its file (flow 1c).
 
 ## Business rules
 - BR-0001
@@ -76,6 +78,18 @@ Scenario: The factory reads the factory definition from the file that is named
   Given a factory definition outside the project
   When the factory operator asks the factory to validate the factory and names that file by its absolute path
   Then the command succeeds
+```
+
+### 1c. A named factory definition inside a package
+```gherkin
+@AC-0005-09 @alt-1c @BR-0001
+Scenario: A named factory definition inside a package does not bring the runner settings of that package
+  # Verified by: nothing yet
+  Given an installed package that ships a factory definition and runner settings
+  And a project without runner settings of its own
+  When the factory operator names the factory definition inside that package and the requester starts a run
+  Then the factory names the file, not the package, as the origin of the factory
+  And the factory uses the built-in runner settings, not those of the package
 ```
 
 ### 4a. More than one package ships a factory definition
@@ -131,6 +145,16 @@ Scenario: An extension of a step that the factory definition lacks gives a warni
   When the factory operator asks the factory to validate the factory
   Then the command succeeds
   And the factory warns and names the step
+```
+
+### 5d. The factory definition breaks the format
+```gherkin
+@AC-0005-10 @alt-5d @BR-0001
+Scenario: A factory definition that breaks the format is rejected
+  # Verified by: internal/factory/factory_test.go::TestParseRejectsInvalidFactories
+  Given a factory definition whose entry loop is not defined, whose loop repeats a step, whose step runs an unknown loop, whose loops form a cycle, or that has an unknown key
+  When the factory reads the factory definition
+  Then the factory rejects it and says what is wrong
 ```
 
 ## Traceability

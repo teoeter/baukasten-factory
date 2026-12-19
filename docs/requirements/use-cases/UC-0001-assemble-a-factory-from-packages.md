@@ -24,9 +24,9 @@ The factory operator wants a working factory in a new project, built only from i
 1. The factory operator asks the package manager to install the package that ships the factory definition and the packages that extend its steps.
 2. The package manager adds the packages to the list of packages of the project.
 3. The package manager copies each package, with its contract, to the installed packages of the project.
-4. The package manager writes the lockfile with the installed version of each package.
+4. The package manager writes the record of the installed packages, with the installed version of each package.
 5. The factory operator asks the factory to validate the factory.
-6. The factory reads the installed packages in the order of the lockfile.
+6. The factory reads the installed packages in the order of the record of the installed packages.
 7. The factory takes the factory definition of the one installed package that ships one, because the project has no factory definition of its own.
 8. The factory loads the contract of every installed package that ships one, and each contract extends the steps that it names.
 9. The factory checks that every package that a contract or a step requires is installed, and that each package a step requires adds a blocking check to the gate of that step.
@@ -34,16 +34,16 @@ The factory operator wants a working factory in a new project, built only from i
 11. The factory operator commits the factory, so that a run starts from a commit.
 
 ## Alternative flows
-- 6a. The project has no lockfile, or the lockfile names a package that is not installed: the factory reports a configuration error that asks to install the packages, and the use case ends.
+- 6a. The project has no record of the installed packages, or that record names a package that is not installed: the factory reports a configuration error that asks to install the packages, and the use case ends.
 - 7a. No installed package ships a factory definition: the factory reports a configuration error that says there is no factory, and the use case ends.
 - 9a. A contract requires a package that is not installed: the factory reports a configuration error that names both packages, and the use case ends.
 - 9b. A step requires a package that is not installed, or that adds no blocking check to the gate of that step: the factory reports a configuration error that names the step and the package, and the use case ends.
 
 ## Postconditions
-- The lockfile names every installed package and its version.
+- The record of the installed packages names every installed package and its version.
 - The factory has the loops and steps of the factory definition of the installed package.
-- Each step gets what the installed contracts give it, in the order of the lockfile.
-- The factory and the lockfile are committed.
+- Each step gets what the installed contracts give it, in the order of the record of the installed packages.
+- The factory and the record of the installed packages are committed.
 
 ## Business rules
 - BR-0001
@@ -59,8 +59,8 @@ The factory operator wants a working factory in a new project, built only from i
 Scenario: A factory is assembled from the installed packages
   # Verified by: internal/cli/produce_test.go::TestTheFactoryComesFromAnInstalledPackage
   Given a project without a factory definition of its own
-  And an installed package that ships the factory definition
-  And an installed package that ships a contract
+  And an installed package that ships the factory definition and no contract
+  And a second installed package that ships a contract
   When the factory operator asks the factory to validate the factory
   Then the factory reports the factory by name, with the package it comes from
   And the factory reports one valid contract
@@ -69,9 +69,9 @@ Scenario: A factory is assembled from the installed packages
 ### 6a. Packages not installed
 ```gherkin
 @AC-0001-02 @alt-6a @BR-0003
-Scenario: A project without a lockfile has no factory
+Scenario: A project without a record of the installed packages has no factory
   # Verified by: internal/cli/cli_test.go::TestValidateFailsWithoutALockfile
-  Given a project whose lockfile is missing
+  Given a project whose record of the installed packages is missing
   When the factory operator asks the factory to validate the factory
   Then the command reports a configuration error
   And the message asks to install the packages

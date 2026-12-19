@@ -18,7 +18,7 @@ The request of a run is a text or an intent: a Markdown file with a title, an au
 - A judge can compare the change with the intent, such as `spec-as-code/intent-coverage` at `outer/specify`.
 - The workbench offers four ways to write an intent and a fifth that is a sentence. Each of the four ends on a review of the rules.
 - A pipeline passes an intent as a path or as a text with `factory produce --intent` (see ADR-0017).
-- BR-0208 and BR-0601 follow from this decision.
+- BR-0601 follows from this decision.
 
 ## Alternatives
 - The rules of an intent as a gate: not taken. A gate reads each file that matches its pattern, so each run would check all earlier intents again. The rules are a command.

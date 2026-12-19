@@ -3,7 +3,7 @@ id: ADR-0015
 title: The person reviews in the merge request, and the factory ends with a commit
 status: accepted
 date: 2026-12-18
-source: user
+source: design
 ---
 # ADR-0015 The person reviews in the merge request, and the factory ends with a commit
 

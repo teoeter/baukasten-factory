@@ -3,7 +3,7 @@ id: ADR-0017
 title: The workbench at a terminal and the commands in a pipeline share one layer of operations
 status: accepted
 date: 2026-12-18
-source: user
+source: inferred
 ---
 # ADR-0017 The workbench at a terminal and the commands in a pipeline share one layer of operations
 
@@ -21,7 +21,7 @@ The package `internal/ops` holds what a person or a pipeline can ask the factory
 - BR-0207 follows from this decision.
 
 ## Alternatives
-- Each pipeline script decides whether its value is a path or a text: not taken, so that no pipeline script has to.
+None recorded.
 
 ## Evidence
 - `internal/ops/ops.go`

@@ -22,7 +22,7 @@ The package `internal/progress` defines the events of a run and the interface `S
 
 ## Alternatives
 - A full-screen mode for the live view of `factory produce`: not taken. The view is inline, so that the tree stays in the scrollback when the run ends.
-- Keys other than Ctrl-C in the live view: out of scope. The view is something to watch, not something to operate.
+- Keys other than Ctrl-C in the live view: not taken. The view is something to watch, not something to operate.
 
 ## Evidence
 - `internal/progress/progress.go`

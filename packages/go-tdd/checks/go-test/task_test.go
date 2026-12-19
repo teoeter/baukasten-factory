@@ -77,7 +77,8 @@ func TestAFailureInsideATaskSaysWhatWasLeftOut(t *testing.T) {
 	}
 }
 
-// Scenarios of one module may share helpers across files. Here the scenario
+// The rule shared-helper of go-acceptance forbids scenarios that share
+// helpers across files, but go-test still copes with them. Here the scenario
 // of UC-001, which is due, calls a helper in the file of UC-002, which is
 // pending. The scenario of UC-002 compiles but fails: its code is not built
 // yet.

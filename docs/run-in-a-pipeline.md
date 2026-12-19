@@ -97,7 +97,9 @@ A run with `--allow-dirty` commits the changes that were in the workspace before
 
 5. Add `.factory/` to `.gitignore`. It holds the records of the runs.
 
-The variables `FACTORY_VERSION` (the engine: a tag, a commit or a branch), `FACTORY_APM_VERSION` and `FACTORY_IMAGE` are in `factory-tools.gitlab-ci.yml`. Set one in your own `.gitlab-ci.yml` or in the project settings to change it.
+The variables `FACTORY_VERSION` (the engine: a tag, a commit or a branch), `FACTORY_APM_VERSION`, `FACTORY_IMAGE` and `FACTORY_PACKAGES_PATH` are in `factory-tools.gitlab-ci.yml`. Set one in your own `.gitlab-ci.yml` or in the project settings to change it.
+
+If you installed the packages from a clone of the factory beside the repository, as in step 1, `apm.yml` records paths like `../baukasten-factory/packages/git-release`. A job has no such clone. So before `apm install`, every job clones `https://github.com/teoeter/baukasten-factory` at `FACTORY_VERSION` into `FACTORY_PACKAGES_PATH`, when nothing is there. The default is `../baukasten-factory`, relative to the directory of the project. If your clone has another name, set `FACTORY_PACKAGES_PATH` to the path that `apm.yml` uses. The packages then have the version of the engine.
 
 ## 4. Run the factory in the pipeline
 
@@ -174,7 +176,7 @@ If your repository runs merge request pipelines (`workflow:rules`), it gets no b
 | File | What it is for |
 |---|---|
 | `factory.gitlab-ci.yml` | Includes the four files below. Include this one to use everything |
-| `factory-tools.gitlab-ci.yml` | The variables and the setup that every job needs: APM, the engine, `factory validate`. It starts no job |
+| `factory-tools.gitlab-ci.yml` | The variables and the setup that every job needs: APM, the engine, the packages, `factory validate`. It starts no job |
 | `factory-produce.gitlab-ci.yml` | The job that runs the factory alone from `FACTORY_INTENT` and pushes the branch. Leave it out if developers run the factory on their machines |
 | `factory-gates.gitlab-ci.yml` | The job that runs the validators again on a clean machine |
 | `factory-merge-request.gitlab-ci.yml` | The job that opens the merge request |

@@ -47,6 +47,7 @@ func TestTheGitLabPipelineIsSound(t *testing.T) {
 	if _, ok := tools["before_script"]; !ok {
 		t.Error(".factory-tools has no before_script")
 	}
+	checkPackagesClone(t, files["factory-tools.gitlab-ci.yml"], tools)
 
 	jobs := map[string]string{
 		"factory-produce":       "factory-produce.gitlab-ci.yml",
@@ -182,4 +183,37 @@ func commandLines(script any) []string {
 		return lines
 	}
 	return nil
+}
+
+// checkPackagesClone checks that the tools clone the factory beside the
+// repository before apm install, when the path is not there. A repository
+// that installed the packages from such a clone records the path in
+// apm.yml, and apm install fails without it.
+func checkPackagesClone(t *testing.T, doc map[string]any, tools map[string]any) {
+	t.Helper()
+	variables, _ := doc["variables"].(map[string]any)
+	if got := variables["FACTORY_PACKAGES_PATH"]; got != "../baukasten-factory" {
+		t.Errorf("FACTORY_PACKAGES_PATH = %v, want ../baukasten-factory", got)
+	}
+	lines := commandLines(tools["before_script"])
+	clone, checkout, install, guard := -1, -1, -1, -1
+	for i, line := range lines {
+		line = strings.TrimSpace(line)
+		switch {
+		case strings.HasPrefix(line, "if ") && strings.Contains(line, `[ ! -e "${FACTORY_PACKAGES_PATH}" ]`):
+			guard = i
+		case strings.Contains(line, "git clone") && strings.Contains(line, "https://github.com/teoeter/baukasten-factory") && strings.Contains(line, `"${FACTORY_PACKAGES_PATH}"`):
+			clone = i
+		case strings.Contains(line, "checkout") && strings.Contains(line, `"${FACTORY_VERSION}"`) && strings.Contains(line, `"${FACTORY_PACKAGES_PATH}"`):
+			checkout = i
+		case line == "apm install":
+			install = i
+		}
+	}
+	if guard < 0 || clone < 0 || checkout < 0 || install < 0 {
+		t.Fatalf(".factory-tools must clone the factory into FACTORY_PACKAGES_PATH at FACTORY_VERSION when the path is not there, before apm install: guard %d, clone %d, checkout %d, install %d", guard, clone, checkout, install)
+	}
+	if !(guard < clone && clone < checkout && checkout < install) {
+		t.Errorf("want the test of the path, the clone, the checkout and apm install in this order: %d, %d, %d, %d", guard, clone, checkout, install)
+	}
 }

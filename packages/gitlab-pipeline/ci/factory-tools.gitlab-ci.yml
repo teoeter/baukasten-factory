@@ -12,6 +12,11 @@ variables:
   # Go must be at least the version in the go.mod of the engine, and the one
   # in the go.mod of the repository, whose tests the gates run.
   FACTORY_IMAGE: "golang:1.26-bookworm"
+  # Where apm.yml finds the packages when they were installed from a clone
+  # of the factory beside the repository, as in ../baukasten-factory/packages/go-tdd.
+  # The path is relative to the directory of the project. When nothing is
+  # there, the job clones the factory there, at FACTORY_VERSION.
+  FACTORY_PACKAGES_PATH: "../baukasten-factory"
 
 .factory-tools:
   image: $FACTORY_IMAGE
@@ -22,5 +27,10 @@ variables:
     - export PATH="$HOME/.local/bin:$(go env GOPATH)/bin:$PATH"
     - curl -sSL https://aka.ms/apm-unix | sh -s -- "@v${FACTORY_APM_VERSION}"
     - go install "github.com/teoeter/baukasten-factory/cmd/factory@${FACTORY_VERSION}"
+    - |
+      if [ ! -e "${FACTORY_PACKAGES_PATH}" ]; then
+        git clone --quiet https://github.com/teoeter/baukasten-factory "${FACTORY_PACKAGES_PATH}"
+        git -C "${FACTORY_PACKAGES_PATH}" checkout --quiet "${FACTORY_VERSION}"
+      fi
     - apm install
     - factory validate

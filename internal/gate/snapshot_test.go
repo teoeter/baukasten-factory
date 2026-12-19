@@ -208,6 +208,12 @@ func TestASnapshotWorksWhenGitHasNoIdentity(t *testing.T) {
 	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
 	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
 	t.Setenv("HOME", t.TempDir())
+	// Without this, git makes up an identity from the user and the host
+	// name, and the test passes whatever Snapshot does.
+	t.Setenv("GIT_CONFIG_COUNT", "1")
+	t.Setenv("GIT_CONFIG_KEY_0", "user.useConfigOnly")
+	t.Setenv("GIT_CONFIG_VALUE_0", "true")
+	t.Setenv("EMAIL", "")
 
 	if _, err := Snapshot(ws, base, "refs/factory/r1/T1/base"); err != nil {
 		t.Fatal(err)

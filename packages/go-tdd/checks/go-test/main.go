@@ -2,8 +2,9 @@
 // standard library only, and passes go vet and its own tests. It runs the
 // commands itself, so a passing gate does not rest on what an agent reported.
 // Inside a task, the acceptance scenarios of the use cases that later tasks
-// cover do not run: vet and the tests run in a copy of the module without
-// them.
+// cover do not run. When the whole module passes vet, the tests skip them.
+// Else vet and the tests run in a copy of the module without their files,
+// because a scenario of a later task may call code that does not exist yet.
 package main
 
 import (
@@ -72,21 +73,26 @@ func check(req protocol.Request) ([]protocol.Finding, error) {
 	runDir, where := dir, "app/"
 	testArgs := []string{"test", "./..."}
 	if nums := pendingNumbers(req.Task); len(nums) > 0 {
-		copyDir, err := os.MkdirTemp("", "go-test-")
-		if err != nil {
-			return nil, err
-		}
-		defer os.RemoveAll(copyDir)
-		if err := copyModule(dir, copyDir, nums); err != nil {
-			return nil, err
-		}
 		ids := make([]string, len(nums))
 		for i, n := range nums {
 			ids[i] = "UC-" + n
 		}
-		runDir = copyDir
-		where = "a copy of app/ without the scenarios of the pending use cases " + strings.Join(ids, ", ")
+		where = "app/, skipping the scenarios of the pending use cases " + strings.Join(ids, ", ")
 		testArgs = []string{"test", "-skip", "^TestUC(" + strings.Join(nums, "|") + ")_", "./..."}
+		// A scenario that is due may call a helper in the file of a pending
+		// one. So the files stay when the whole module passes vet.
+		if _, err := run(dir, "go", "vet", "./..."); err != nil {
+			copyDir, err := os.MkdirTemp("", "go-test-")
+			if err != nil {
+				return nil, err
+			}
+			defer os.RemoveAll(copyDir)
+			if err := copyModule(dir, copyDir, nums); err != nil {
+				return nil, err
+			}
+			runDir = copyDir
+			where = "a copy of app/ without the scenarios of the pending use cases " + strings.Join(ids, ", ")
+		}
 	}
 
 	for _, step := range []struct {

@@ -76,3 +76,45 @@ func TestAFailureInsideATaskSaysWhatWasLeftOut(t *testing.T) {
 		t.Errorf("findings = %+v, want the failed test, with what was left out", findings)
 	}
 }
+
+// Scenarios of one module may share helpers across files. Here the scenario
+// of UC-001, which is due, calls a helper in the file of UC-002, which is
+// pending. The scenario of UC-002 compiles but fails: its code is not built
+// yet.
+const (
+	dueScenario     = "package acceptance_test\n\nimport (\n\t\"testing\"\n\n\t\"app\"\n)\n\n// UC-001: doubling.\nfunc TestUC001_Main(t *testing.T) {\n\tif app.Double(two()) != 4 {\n\t\tt.Fatal(\"wrong\")\n\t}\n}\n"
+	sharingScenario = "package acceptance_test\n\nimport \"testing\"\n\nfunc two() int { return 2 }\n\n// UC-002: later.\nfunc TestUC002_Main(t *testing.T) {\n\tt.Fatal(\"not built yet\")\n}\n"
+)
+
+func TestInsideATaskAScenarioThatIsDueMayUseAHelperOfAPendingOne(t *testing.T) {
+	req := fixture.Request(t, map[string]string{
+		"app/go.mod":                          goMod,
+		"app/double.go":                       source,
+		"app/double_test.go":                  strings.Replace(test, "WANT", "4", 1),
+		"app/acceptance/uc001_double_test.go": dueScenario,
+		"app/acceptance/uc002_later_test.go":  sharingScenario,
+	})
+	req.Task = &protocol.Task{ID: "T1", Due: []string{"UC-001"}, Pending: []string{"UC-002"}}
+
+	findings, err := check(req)
+
+	if err != nil || len(findings) != 0 {
+		t.Errorf("findings = %+v, err = %v; want none: every scenario compiles, so the pending one is skipped, not left out", findings, err)
+	}
+}
+
+func TestInsideATaskAPendingScenarioThatFailsStillDoesNotRun(t *testing.T) {
+	req := fixture.Request(t, map[string]string{
+		"app/go.mod":                         goMod,
+		"app/double.go":                      source,
+		"app/double_test.go":                 strings.Replace(test, "WANT", "4", 1),
+		"app/acceptance/uc002_later_test.go": sharingScenario,
+	})
+	req.Task = &protocol.Task{ID: "T1", Pending: []string{"UC-002"}}
+
+	findings, err := check(req)
+
+	if err != nil || len(findings) != 0 {
+		t.Errorf("findings = %+v, err = %v; want none", findings, err)
+	}
+}

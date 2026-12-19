@@ -26,6 +26,7 @@ const product = "app"
 const (
 	maxMutants  = 40               // how many mutants one run tries
 	threshold   = 0.70             // the share that must be killed
+	minMutants  = 5                // with fewer tried mutants the score cannot fail a change
 	perMutant   = 30 * time.Second // the deadline of the tests for one mutant
 	budget      = 10 * time.Minute // after this, no new mutant is tried
 	maxReported = 15               // how many survivors are named
@@ -106,7 +107,9 @@ func judge(dir string, mutants []Mutant, originals map[string][]byte, start time
 	if tried == 0 && slow > 0 {
 		return nil, fmt.Errorf("the build of every mutant took longer than %s: no mutant was tried", limit)
 	}
-	if tried == 0 {
+	// One survivor of three mutants is a score of 0.67. So few mutants say
+	// too little about the tests to fail a change.
+	if tried < minMutants {
 		return nil, nil
 	}
 	score := float64(killed) / float64(tried)

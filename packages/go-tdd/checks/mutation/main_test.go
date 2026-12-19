@@ -93,10 +93,13 @@ func TestStrongTestsPass(t *testing.T) {
 }
 
 func TestTestsThatCheckNothingFail(t *testing.T) {
+	// Greater and Less have four mutants each: enough for the score to count.
 	req := fixture.Request(t, map[string]string{
 		"app/go.mod":       goMod,
 		"app/calc.go":      greaterSrc,
 		"app/calc_test.go": greaterWeak,
+		"app/less.go":      lessSrc,
+		"app/less_test.go": lessWeak,
 	})
 	got := run(t, req)
 	rules := fixture.Rules(got)
@@ -113,6 +116,18 @@ func TestTestsThatCheckNothingFail(t *testing.T) {
 	b, err := os.ReadFile(filepath.Join(req.Workspace, "app", "calc.go"))
 	if err != nil || string(b) != greaterSrc {
 		t.Errorf("the check changed the file in the workspace: %v\n%s", err, b)
+	}
+}
+
+func TestASmallChangeDoesNotFailOnItsScore(t *testing.T) {
+	// Greater has four mutants, fewer than minMutants: too few for a score.
+	req := fixture.Request(t, map[string]string{
+		"app/go.mod":       goMod,
+		"app/calc.go":      greaterSrc,
+		"app/calc_test.go": greaterWeak,
+	})
+	if got := run(t, req); len(got) != 0 {
+		t.Fatalf("findings = %+v, want none", got)
 	}
 }
 
@@ -136,6 +151,8 @@ func TestNothingChangedPasses(t *testing.T) {
 		"app/go.mod":       goMod,
 		"app/calc.go":      greaterSrc,
 		"app/calc_test.go": greaterWeak,
+		"app/less.go":      lessSrc,
+		"app/less_test.go": lessWeak,
 	})
 	req.Base = "abc"
 	if got := run(t, req); len(got) != 0 {

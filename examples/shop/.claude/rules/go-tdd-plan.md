@@ -5,11 +5,11 @@ paths:
 
 # Plan the change
 
-The specs under `specs/` say what the system must do. Your plan says how the code in `app/` gets there. You write the plan and nothing else.
+The specs under `specs/` say what the system must do. Your plan says how the code in `app/` gets there. You write the plan, and its task file when an installed instruction asks for one, and nothing else.
 
 ## What to write
 
-One file for this change: `plans/PLAN-<nnn>-<slug>.md`. Take the next free three-digit number. Never rename or renumber a plan that exists.
+One plan for this change: `plans/PLAN-<nnn>-<slug>.md`. Take the next free three-digit number. Never rename or renumber a plan that exists.
 
 Use these sections, in this order:
 

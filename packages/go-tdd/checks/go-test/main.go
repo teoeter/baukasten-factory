@@ -1,14 +1,20 @@
 // Command go-test checks that the product code in app/ is formatted, uses the
 // standard library only, and passes go vet and its own tests. It runs the
 // commands itself, so a passing gate does not rest on what an agent reported.
+// Inside a task, the acceptance scenarios of the use cases that later tasks
+// cover do not run: vet and the tests run in a copy of the module without
+// them.
 package main
 
 import (
 	"context"
 	"fmt"
+	"io/fs"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -63,18 +69,38 @@ func check(req protocol.Request) ([]protocol.Finding, error) {
 		}}, nil
 	}
 
+	runDir, where := dir, "app/"
+	testArgs := []string{"test", "./..."}
+	if nums := pendingNumbers(req.Task); len(nums) > 0 {
+		copyDir, err := os.MkdirTemp("", "go-test-")
+		if err != nil {
+			return nil, err
+		}
+		defer os.RemoveAll(copyDir)
+		if err := copyModule(dir, copyDir, nums); err != nil {
+			return nil, err
+		}
+		ids := make([]string, len(nums))
+		for i, n := range nums {
+			ids[i] = "UC-" + n
+		}
+		runDir = copyDir
+		where = "a copy of app/ without the scenarios of the pending use cases " + strings.Join(ids, ", ")
+		testArgs = []string{"test", "-skip", "^TestUC(" + strings.Join(nums, "|") + ")_", "./..."}
+	}
+
 	for _, step := range []struct {
 		rule string
 		args []string
 	}{
 		{"go-vet", []string{"vet", "./..."}},
-		{"go-test", []string{"test", "./..."}},
+		{"go-test", testArgs},
 	} {
-		if out, err := run(dir, "go", step.args...); err != nil {
+		if out, err := run(runDir, "go", step.args...); err != nil {
 			return []protocol.Finding{{
 				Artifact: module,
 				Rule:     step.rule,
-				Message:  fmt.Sprintf("`go %s` failed in app/: %v\n%s", strings.Join(step.args, " "), err, tail(out)),
+				Message:  fmt.Sprintf("`go %s` failed in %s: %v\n%s", strings.Join(step.args, " "), where, err, tail(out)),
 			}}, nil
 		}
 	}
@@ -90,6 +116,62 @@ func requireLine(mod string) int {
 		}
 	}
 	return 0
+}
+
+var useCaseID = regexp.MustCompile(`^UC-(\d{3})$`)
+
+// pendingNumbers returns the numbers of the use cases that later tasks
+// cover, as 002 for UC-002. Outside a task there are none.
+func pendingNumbers(task *protocol.Task) []string {
+	if task == nil {
+		return nil
+	}
+	var nums []string
+	for _, ref := range task.Pending {
+		if m := useCaseID.FindStringSubmatch(ref); m != nil {
+			nums = append(nums, m[1])
+		}
+	}
+	return nums
+}
+
+// leftOut reports whether rel, a slash path inside the module, is the
+// scenario file of a pending use case: acceptance/uc<nnn>_<slug>_test.go.
+func leftOut(rel string, nums []string) bool {
+	dir, name := path.Split(rel)
+	if dir != "acceptance/" || !strings.HasSuffix(name, "_test.go") {
+		return false
+	}
+	return slices.ContainsFunc(nums, func(n string) bool { return strings.HasPrefix(name, "uc"+n+"_") })
+}
+
+// copyModule copies the module at src to dst, without the scenario files
+// of the pending use cases.
+func copyModule(src, dst string, nums []string) error {
+	return filepath.WalkDir(src, func(p string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		rel, err := filepath.Rel(src, p)
+		if err != nil {
+			return err
+		}
+		target := filepath.Join(dst, rel)
+		if d.IsDir() {
+			if d.Name() == ".git" {
+				return filepath.SkipDir
+			}
+			return os.MkdirAll(target, 0o755)
+		}
+		if !d.Type().IsRegular() || leftOut(filepath.ToSlash(rel), nums) {
+			return nil
+		}
+		data, err := os.ReadFile(p)
+		if err != nil {
+			return err
+		}
+		return os.WriteFile(target, data, 0o644)
+	})
 }
 
 // run executes a command of the Go toolchain in the product module. The

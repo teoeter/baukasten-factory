@@ -1,5 +1,6 @@
 // Command use-case-tests checks that every use case is named in at least one
 // test, so a reader can go from a requirement to the test that shows it.
+// Inside a task, a use case that a later task covers is not reported.
 package main
 
 import (
@@ -20,9 +21,16 @@ func check(req protocol.Request) ([]protocol.Finding, error) {
 		return nil, err
 	}
 
+	pending := map[string]bool{}
+	if req.Task != nil {
+		for _, id := range req.Task.Pending {
+			pending[id] = true
+		}
+	}
+
 	var findings []protocol.Finding
 	for _, id := range slices.Sorted(maps.Keys(useCases)) {
-		if !tested[id] {
+		if !tested[id] && !pending[id] {
 			findings = append(findings, protocol.Finding{
 				Artifact: useCases[id],
 				Rule:     "untested-use-case",

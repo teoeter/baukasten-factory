@@ -31,12 +31,33 @@ type Request struct {
 	Changed []string `json:"changed,omitempty"`
 	// Run says where the run record is. Only set inside a run.
 	Run *RunInfo `json:"run,omitempty"`
+	// Task is the task of the plan that the step works on. Only set for a
+	// gate inside a task.
+	Task *Task `json:"task,omitempty"`
 }
 
 // RunInfo names the run that sends a request.
 type RunInfo struct {
 	ID  string `json:"id"`
 	Dir string `json:"dir"`
+}
+
+// Task is the task of the plan that a step works on. Base is the snapshot
+// of the workspace when the task started, and Changed holds the artifacts
+// that differ from it; both are empty without git. Due use cases must pass
+// now; pending ones belong to later tasks.
+type Task struct {
+	ID      string   `json:"id"`
+	Title   string   `json:"title"`
+	Covers  []string `json:"covers"`
+	Files   []string `json:"files"`
+	Needs   []string `json:"needs"`
+	Index   int      `json:"index"`
+	Total   int      `json:"total"`
+	Base    string   `json:"base"`
+	Changed []string `json:"changed"`
+	Due     []string `json:"due"`
+	Pending []string `json:"pending"`
 }
 
 // Finding is one problem a validator found.

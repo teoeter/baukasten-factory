@@ -49,6 +49,20 @@ func Run(w io.Writer, r *journal.Run) {
 		}
 		fmt.Fprintln(w, line)
 	}
+	Tasks(w, r)
+}
+
+// Tasks prints the tasks of a run's ledger with their status. It prints
+// nothing for a run without one.
+func Tasks(w io.Writer, r *journal.Run) {
+	l := r.Ledger
+	if l == nil {
+		return
+	}
+	fmt.Fprintf(w, "\n  tasks of %s, from %s:\n", l.Step, l.File)
+	for _, t := range l.Tasks {
+		fmt.Fprintf(w, "  %-17s %s  %s\n", t.Status, t.ID, t.Title)
+	}
 }
 
 // oneLine shortens a request to its first line, for a summary.

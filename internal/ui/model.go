@@ -51,7 +51,10 @@ type Row struct {
 	// Depth is how many loops the step is nested in below the entry loop.
 	Depth int
 	// Runs is the loop the step runs, when it runs one.
-	Runs  string
+	Runs string
+	// Task is the task the loop of the step works on, as "task 2 of 7 · T2".
+	// Empty when the loop runs without a task.
+	Task  string
 	Phase Phase
 
 	// Attempt is the attempt of the agent that works now, or the pass of the
@@ -214,6 +217,22 @@ func (m *Model) Apply(event progress.Event, now time.Time) {
 		row.Phase, row.Attempt, row.MaxAttempts = Loop, e.Pass, e.MaxPasses
 		if e.Pass > 1 {
 			m.restart(e.Addr)
+		}
+
+	case progress.TaskStarted:
+		if row := m.Row(e.Addr); row != nil {
+			// A new task starts the steps of the loop over.
+			m.restart(e.Addr)
+			row.Phase = Loop
+			row.Task = fmt.Sprintf("task %d of %d · %s", e.Index, e.Total, e.ID)
+		}
+		if e.BudgetUSD > 0 {
+			m.BudgetUSD = e.BudgetUSD
+		}
+
+	case progress.TaskFinished:
+		if row := m.Row(e.Addr); row != nil && e.Status == journal.TaskPassed {
+			row.Task = ""
 		}
 
 	case progress.AgentStarted:
@@ -459,6 +478,8 @@ func (m *Model) settle(run progress.RunState) {
 				row.Reason = "changed protected files"
 			case journal.ReasonBudget:
 				row.Reason = "budget used up"
+			case journal.ReasonTasks:
+				row.Reason = "the tasks could not run"
 			default:
 				row.Reason = gateFailed(row)
 			}

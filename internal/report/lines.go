@@ -23,6 +23,10 @@ func (l Lines) Handle(event progress.Event) {
 		if e.Pass > 1 {
 			l.printf("loop %s: pass %d of %d, sent back by gate %s", e.Loop, e.Pass, e.MaxPasses, e.Addr)
 		}
+	case progress.TaskStarted:
+		l.printf("task %s (%d of %d): started: %s", e.ID, e.Index, e.Total, e.Title)
+	case progress.TaskFinished:
+		l.printf("task %s (%d of %d): %s", e.ID, e.Index, e.Total, e.Status)
 	case progress.NoGuidance:
 		l.printf("step %s: no guidance installed, no agent started", e.Addr)
 	case progress.ToolsDenied:

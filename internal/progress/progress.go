@@ -101,6 +101,30 @@ type LoopStarted struct {
 	MaxPasses int
 }
 
+// TaskStarted says the step at Addr starts a pass of its loop for one task
+// of its task file. Index counts from 1. BudgetUSD is the limit of the run
+// with its tasks; zero means no limit.
+type TaskStarted struct {
+	Addr      factory.Address
+	ID        string
+	Title     string
+	Index     int
+	Total     int
+	BudgetUSD float64
+}
+
+// TaskFinished says how the pass of the loop for a task ended: Status is
+// journal.TaskPassed or journal.TaskFailed. A run that stops or waits for
+// a person inside a task sends none.
+type TaskFinished struct {
+	Addr   factory.Address
+	ID     string
+	Title  string
+	Index  int
+	Total  int
+	Status string
+}
+
 // NoGuidance says no installed package gives guidance to the step, so no
 // agent starts.
 type NoGuidance struct{ Addr factory.Address }
@@ -214,6 +238,8 @@ type RunFinished struct{ Run RunState }
 
 func (RunStarted) event()     {}
 func (LoopStarted) event()    {}
+func (TaskStarted) event()    {}
+func (TaskFinished) event()   {}
 func (NoGuidance) event()     {}
 func (ToolsDenied) event()    {}
 func (AgentStarted) event()   {}

@@ -269,6 +269,7 @@ func (a App) statusCmd(opts *options) *cobra.Command {
 				model.Apply(progress.RunFinished{Run: state}, now)
 				out := colorprofile.NewWriter(tty, os.Environ())
 				fmt.Fprintf(out, "\n%s\n\n", model.View(columns(tty), 0, now, ui.Colours()))
+				report.Tasks(out, run)
 				return nil
 			}
 			report.Run(a.Stdout, run)

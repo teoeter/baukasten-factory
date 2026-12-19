@@ -22,7 +22,8 @@ type SummaryInput struct {
 
 // Summary prints one Markdown page about a run. It becomes the description
 // of a merge request. A section with nothing to say is left out, except
-// "What changed".
+// "What changed". The tasks of the run, when it worked through a task file,
+// come after what changed.
 func Summary(w io.Writer, in SummaryInput) {
 	run := in.Run
 	newest := newestGates(run)
@@ -45,6 +46,14 @@ func Summary(w io.Writer, in SummaryInput) {
 		fmt.Fprintf(w, "Not known: the change could not be read (%s).\n\n", in.StatErr)
 	} else {
 		fmt.Fprintf(w, "Not known: the run did not start from a commit.\n\n")
+	}
+
+	if l := run.Ledger; l != nil && len(l.Tasks) > 0 {
+		fmt.Fprintf(w, "## Tasks\n\nThe step %s worked through `%s`, one task after the other.\n\n| Task | Title | Status |\n|---|---|---|\n", l.Step, l.File)
+		for _, t := range l.Tasks {
+			fmt.Fprintf(w, "| %s | %s | %s |\n", t.ID, strings.ReplaceAll(t.Title, "|", `\|`), t.Status)
+		}
+		fmt.Fprintln(w)
 	}
 
 	var rows, open []string

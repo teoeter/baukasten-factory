@@ -344,10 +344,14 @@ func (m *Model) state(r *Row) string {
 		}
 		return fmt.Sprintf("gate · %d of %s", ended, count(len(r.Checks), "check"))
 	case Loop:
+		text := r.Runs + " loop"
 		if r.Attempt > 1 {
-			return fmt.Sprintf("%s loop · pass %d of %d", r.Runs, r.Attempt, r.MaxAttempts)
+			text = fmt.Sprintf("%s loop · pass %d of %d", r.Runs, r.Attempt, r.MaxAttempts)
 		}
-		return r.Runs + " loop"
+		if r.Task != "" {
+			text += " · " + r.Task
+		}
+		return text
 	case Passed:
 		var parts []string
 		switch {

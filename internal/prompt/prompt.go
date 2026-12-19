@@ -45,6 +45,34 @@ type Input struct {
 	// Rework is the report of the failed gate of the step that runs this
 	// step's loop, when the loop is run again because of it.
 	Rework string
+	// Task is the task of the plan this step works on, when the step runs
+	// inside one. Nil otherwise.
+	Task *TaskBrief
+}
+
+// TaskBrief is the task of a plan that a step inside a task works on.
+type TaskBrief struct {
+	ID    string
+	Title string
+	// Index counts from 1; Total is the number of tasks.
+	Index int
+	Total int
+	// Covers and Files are what the task file says.
+	Covers []string
+	Files  []string
+	// Due are the references whose tests must pass when the task ends.
+	// Pending are those that later tasks cover.
+	Due     []string
+	Pending []string
+	// Handoffs are the handoffs of the tasks this one needs, in the order
+	// of its needs.
+	Handoffs []Handoff
+}
+
+// Handoff is what the engine wrote down when a task passed.
+type Handoff struct {
+	Task string // the id of the task
+	Text string
 }
 
 // System is the text added to the agent's system prompt. It does not change
@@ -136,6 +164,9 @@ func Task(in Input) string {
 		fmt.Fprintf(&b, ": %s", in.Description)
 	}
 	fmt.Fprintf(&b, "\n\nThis is attempt %d of %d.\n", in.Attempt, in.MaxAttempts)
+	if in.Task != nil {
+		taskSection(&b, in.Task)
+	}
 
 	if len(in.Reports) > 0 {
 		b.WriteString("\n# Reports of earlier steps\n")
@@ -162,4 +193,73 @@ func cut(text string) string {
 		return text
 	}
 	return strings.ToValidUTF8(text[:maxReport], "") + "\n[report cut here]"
+}
+
+// taskSection writes what a session inside a task is told about the task,
+// and the handoffs of the tasks it needs.
+func taskSection(b *strings.Builder, t *TaskBrief) {
+	fmt.Fprintf(b, "\n# Your task\n\nTask %d of %d: `%s` %s\n\n", t.Index, t.Total, t.ID, t.Title)
+	b.WriteString("The plan of this change is split into tasks. The factory runs the steps of this loop once for each task, one task after the other. Do the part of this task that belongs to your step, and nothing of the other tasks.\n\n")
+	fmt.Fprintf(b, "- Covers: %s\n", names(t.Covers))
+	fmt.Fprintf(b, "- Files: %s\n", names(t.Files))
+	if len(t.Due) == 0 {
+		b.WriteString("- Due: none.\n")
+	} else {
+		fmt.Fprintf(b, "- Due: %s. Their tests and acceptance scenarios must pass when this task ends.\n", names(t.Due))
+	}
+	if len(t.Pending) == 0 {
+		b.WriteString("- Pending: none.\n")
+	} else {
+		fmt.Fprintf(b, "- Pending: %s. Later tasks cover these. Their acceptance scenarios do not run yet: leave them to those tasks.\n", names(t.Pending))
+	}
+	if len(t.Handoffs) > 0 {
+		b.WriteString("\n# Handoffs of the tasks this one needs\n")
+		for _, h := range t.Handoffs {
+			fmt.Fprintf(b, "\n%s\n", demote(strings.TrimSpace(h.Text)))
+		}
+	}
+}
+
+// HandoffText is the handoff of a task that passed, which the engine writes
+// for the tasks that need it: the task, the files that differ between the
+// snapshot at its start and the one at its end, and the report of each
+// step of its loop, cut as the reports of earlier steps are cut. A nil
+// files means they are not known, because the run has no snapshots.
+func HandoffText(id, title string, files []string, reports []Report) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "# Handoff of task %s: %s\n\n## Files changed\n\n", id, title)
+	switch {
+	case files == nil:
+		b.WriteString("Not known: the run did not start from a git commit.\n")
+	case len(files) == 0:
+		b.WriteString("None.\n")
+	default:
+		for _, f := range files {
+			fmt.Fprintf(&b, "- `%s`\n", f)
+		}
+	}
+	for _, r := range reports {
+		fmt.Fprintf(&b, "\n## Report of %s\n\n%s\n", r.Step, cut(strings.TrimSpace(r.Text)))
+	}
+	return b.String()
+}
+
+// names writes references or files in backticks, or says none.
+func names(list []string) string {
+	if len(list) == 0 {
+		return "none"
+	}
+	return "`" + strings.Join(list, "`, `") + "`"
+}
+
+// demote puts every heading of text two levels lower, so that a document
+// fits below a heading of the prompt.
+func demote(text string) string {
+	lines := strings.Split(text, "\n")
+	for i, line := range lines {
+		if strings.HasPrefix(line, "#") {
+			lines[i] = "##" + line
+		}
+	}
+	return strings.Join(lines, "\n")
 }

@@ -159,3 +159,106 @@ func TestALocalNameThatHidesAHelperOfAnotherFileIsNotReported(t *testing.T) {
 
 	wantRules(t, findings, err)
 }
+
+// lender is a scenario of UC-001 that declares a type, a variable, a
+// constant and a function, and uses them itself.
+const lender = `package acceptance_test
+
+import (
+	"testing"
+
+	"app"
+)
+
+type uc001Case struct{ in, want int }
+
+var uc001Cases = []uc001Case{{2, 4}}
+
+const uc001Limit = 2
+
+func uc001Two() int { return 2 }
+
+func TestUC001_Main(t *testing.T) {
+	for _, c := range uc001Cases {
+		if c.in > uc001Limit || app.Double(c.in) != c.want || uc001Two() != 2 {
+			t.Fatal("wrong")
+		}
+	}
+}
+`
+
+func TestAScenarioFileThatUsesItsOwnTypesVariablesAndConstantsPasses(t *testing.T) {
+	findings, err := check(fixture.Request(t, map[string]string{
+		"app/acceptance/uc001_test.go": lender,
+		"app/acceptance/uc002_test.go": strings.ReplaceAll(lender, "001", "002"),
+	}))
+
+	wantRules(t, findings, err)
+}
+
+func TestAScenarioFileThatUsesATypeVariableConstantOrFunctionValueOfAnotherFileIsReported(t *testing.T) {
+	for _, tc := range []struct {
+		name, use, borrowed string
+	}{
+		{"type", "var c uc001Case\n\tif app.Double(c.in) != c.want {", "uc001Case"},
+		{"variable", "if app.Double(len(uc001Cases)) != 2 {", "uc001Cases"},
+		{"constant", "if app.Double(uc001Limit) != 4 {", "uc001Limit"},
+		{"function value", "f := uc001Two\n\tif app.Double(f()) != 4 {", "uc001Two"},
+		{"map key", "m := map[int]bool{uc001Limit: true}\n\tif !m[app.Double(1)] {", "uc001Limit"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			borrower := "package acceptance_test\n\nimport (\n\t\"testing\"\n\n\t\"app\"\n)\n\nfunc TestUC002_Main(t *testing.T) {\n\t" + tc.use + "\n\t\tt.Fatal(\"wrong\")\n\t}\n}\n"
+
+			findings, err := check(fixture.Request(t, map[string]string{
+				"app/acceptance/uc001_test.go": lender,
+				"app/acceptance/uc002_test.go": borrower,
+			}))
+
+			wantRules(t, findings, err, "shared-helper")
+			if f := findings[0]; f.Artifact != "app/acceptance/uc002_test.go" || !strings.Contains(f.Message, tc.borrowed) || !strings.Contains(f.Message, "app/acceptance/uc001_test.go") {
+				t.Errorf("finding = %+v, want the use in uc002_test.go, naming %s and the file that declares it", f, tc.borrowed)
+			}
+		})
+	}
+}
+
+func TestAMethodOnATypeOfAnotherFileIsReported(t *testing.T) {
+	borrower := "package acceptance_test\n\nimport (\n\t\"testing\"\n\n\t\"app\"\n)\n\nfunc (c uc001Case) double() int { return app.Double(c.in) }\n\nfunc TestUC002_Main(t *testing.T) {\n\tif (uc002Value{}).in != 0 {\n\t\tt.Fatal(\"wrong\")\n\t}\n}\n\ntype uc002Value struct{ in int }\n"
+
+	findings, err := check(fixture.Request(t, map[string]string{
+		"app/acceptance/uc001_test.go": lender,
+		"app/acceptance/uc002_test.go": borrower,
+	}))
+
+	wantRules(t, findings, err, "shared-helper")
+}
+
+func TestALocalOrAParameterThatHidesANameOfAnotherFileIsNotReported(t *testing.T) {
+	shadow := `package acceptance_test
+
+import (
+	"testing"
+
+	"app"
+)
+
+func uc002Check(t *testing.T, uc001Limit int) {
+	type uc001Case struct{ in int }
+	var uc001Cases = []uc001Case{{uc001Limit}}
+	if app.Double(uc001Cases[0].in) != 4 {
+		t.Fatal("wrong")
+	}
+}
+
+func TestUC002_Main(t *testing.T) {
+	uc002Check(t, 2)
+}
+`
+
+	findings, err := check(fixture.Request(t, map[string]string{
+		"app/acceptance/uc001_test.go": lender,
+		"app/acceptance/uc002_test.go": shadow,
+	}))
+
+	wantRules(t, findings, err)
+}

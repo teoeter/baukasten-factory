@@ -1,10 +1,11 @@
 // Command scenario-form checks the form of acceptance scenarios. A scenario
 // is a Go test in app/acceptance/, in a package outside the product, that
 // calls the product and the standard library only. Each scenario file
-// declares the helpers it calls, so that it compiles alone with the product
-// while the files of later tasks do not compile yet. Inside a run, the check
-// also tells the step that writes scenarios to leave the rest of app/ alone.
-// Outside a run it checks a finished change, which may change the code.
+// declares every helper, type, variable and constant it uses, so that it
+// compiles alone with the product while the files of later tasks do not
+// compile yet. Inside a run, the check also tells the step that writes
+// scenarios to leave the rest of app/ alone. Outside a run it checks a
+// finished change, which may change the code.
 package main
 
 import (
@@ -17,6 +18,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -67,10 +69,19 @@ func check(req protocol.Request) ([]protocol.Finding, error) {
 	return findings, nil
 }
 
-// helpers maps the name of each top-level function of app/acceptance/ to
-// the file that declares it. A file that does not parse declares nothing.
+// helpers maps each top-level name of app/acceptance/ to the file that
+// declares it: functions without a receiver and the names of type, var and
+// const declarations. A file that does not parse declares nothing.
 func helpers(req protocol.Request) (map[string]string, error) {
 	declared := map[string]string{}
+	add := func(name *ast.Ident, artifact string) {
+		if name.Name == "_" || name.Name == "init" {
+			return
+		}
+		if _, seen := declared[name.Name]; !seen {
+			declared[name.Name] = artifact
+		}
+	}
 	for _, artifact := range req.Artifacts {
 		if !strings.HasPrefix(artifact, acceptanceDir) || !strings.HasSuffix(artifact, ".go") {
 			continue
@@ -84,9 +95,21 @@ func helpers(req protocol.Request) (map[string]string, error) {
 			continue
 		}
 		for _, decl := range file.Decls {
-			if fn, ok := decl.(*ast.FuncDecl); ok && fn.Recv == nil {
-				if _, seen := declared[fn.Name.Name]; !seen {
-					declared[fn.Name.Name] = artifact
+			switch d := decl.(type) {
+			case *ast.FuncDecl:
+				if d.Recv == nil {
+					add(d.Name, artifact)
+				}
+			case *ast.GenDecl:
+				for _, spec := range d.Specs {
+					switch s := spec.(type) {
+					case *ast.TypeSpec:
+						add(s.Name, artifact)
+					case *ast.ValueSpec:
+						for _, name := range s.Names {
+							add(name, artifact)
+						}
+					}
 				}
 			}
 		}
@@ -160,24 +183,50 @@ func scenarioFile(artifact string, src []byte, module string, declared map[strin
 		add(0, "no-scenario", "The file has no scenario.")
 	}
 	ast.Inspect(file, func(n ast.Node) bool {
-		call, ok := n.(*ast.CallExpr)
-		if !ok {
-			return true
-		}
-		if name, ok := skipCall(call); ok {
-			add(fset.Position(call.Pos()).Line, "skipped-scenario", name+" keeps a scenario from running. Remove it.")
-		}
-		// A name that this file does not declare is left unresolved by the
-		// parser. When another scenario file declares it, this file does not
-		// compile without that one.
-		if id, ok := call.Fun.(*ast.Ident); ok && id.Obj == nil {
-			if other, ok := declared[id.Name]; ok && other != artifact {
-				add(fset.Position(call.Pos()).Line, "shared-helper", id.Name+" is declared in "+other+". Each scenario file compiles alone, so declare the helper in this file, under a name that starts with its use case, such as uc001Page.")
+		if call, ok := n.(*ast.CallExpr); ok {
+			if name, ok := skipCall(call); ok {
+				add(fset.Position(call.Pos()).Line, "skipped-scenario", name+" keeps a scenario from running. Remove it.")
 			}
 		}
 		return true
 	})
+	for _, id := range foreignNames(file) {
+		if other, ok := declared[id.Name]; ok && other != artifact {
+			add(fset.Position(id.Pos()).Line, "shared-helper", id.Name+" is declared in "+other+". Each scenario file compiles alone, so declare what it uses in this file, under a name that starts with its use case, such as uc001Page.")
+		}
+	}
 	return findings
+}
+
+// foreignNames returns the identifiers of a file that refer to no name the
+// file declares, in the order of the source. The parser resolves each name
+// to a declaration of the file, its top level or a local scope, so a local
+// or a parameter that hides a name of another file is not among them. Keys
+// of map and array literals are names too, though the parser does not list
+// them; keys of other literals may be field names, so they are left out.
+func foreignNames(file *ast.File) []*ast.Ident {
+	ids := slices.Clone(file.Unresolved)
+	ast.Inspect(file, func(n ast.Node) bool {
+		lit, ok := n.(*ast.CompositeLit)
+		if !ok {
+			return true
+		}
+		switch lit.Type.(type) {
+		case *ast.MapType, *ast.ArrayType:
+		default:
+			return true
+		}
+		for _, elt := range lit.Elts {
+			if kv, ok := elt.(*ast.KeyValueExpr); ok {
+				if id, ok := kv.Key.(*ast.Ident); ok && id.Obj == nil && !slices.Contains(ids, id) {
+					ids = append(ids, id)
+				}
+			}
+		}
+		return true
+	})
+	slices.SortFunc(ids, func(a, b *ast.Ident) int { return int(a.Pos() - b.Pos()) })
+	return ids
 }
 
 // isScenario tells a function Test* with a *testing.T parameter.

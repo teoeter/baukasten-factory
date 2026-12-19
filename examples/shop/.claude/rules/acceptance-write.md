@@ -23,7 +23,7 @@ A scenario sets up what the preconditions say, does what the actor does, and che
 
 1. Read every use case and business rule under `specs/`. Do not change them.
 2. Read the newest plan under `plans/`. Take the names of the types and functions from its `## Design` section. Do not change the plan.
-3. Read the scenarios that `app/acceptance/` already has. Keep them. Write scenarios for the use cases that this change adds or edits.
+3. Read the scenarios that `app/acceptance/` already has. Keep them, but when scenario-form reports shared-helper, copy the helper into each file that uses it, under a name that starts with that file's use case. Write scenarios for the use cases that this change adds or edits.
 4. Write the files. Import the product by the module path in `app/go.mod`. When that file does not exist yet, use the path the plan names, or `app` when it names none.
 5. Run `gofmt -l app/acceptance`. It must print nothing.
 
@@ -33,7 +33,7 @@ The scenarios cannot compile yet, because the code does not exist. That is expec
 
 - Call only what the plan's Design section exports. Do not reach into fields or functions that it does not name.
 - Import the product and the standard library only.
-- Each scenario file declares the helpers it uses and calls no function declared in another file of `app/acceptance/`. The code may be built one use case after the other, and the scenarios of a use case must compile while those of a later one do not. Start the name of a helper with the file's use case, such as `uc001Page`, so that two files never declare the same name.
+- Each scenario file declares every helper, type, variable and constant it uses, and uses nothing declared in another file of `app/acceptance/`. The code may be built one use case after the other, and the scenarios of a use case must compile while those of a later one do not. Start the name of a helper with the file's use case, such as `uc001Page`, so that two files never declare the same name.
 - Check outcomes that a use case or a business rule states. Do not check the wording of a message, the order of fields or anything else the specs leave open.
 - Do not write code outside `app/acceptance/`. Do not create `app/go.mod`.
 - Never skip a scenario and never leave one empty.

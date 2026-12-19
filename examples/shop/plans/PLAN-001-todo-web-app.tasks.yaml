@@ -1,0 +1,37 @@
+apiVersion: fgc/v1alpha1
+kind: Tasks
+tasks:
+  - id: T1
+    title: Add a task to the list
+    covers: [UC-001]
+    files: [app/go.mod, app/list.go, app/list_test.go]
+    needs: []
+  - id: T2
+    title: Mark a task as done
+    covers: [UC-002]
+    files: [app/list.go, app/list_test.go]
+    needs: [T1]
+  - id: T3
+    title: List all tasks
+    covers: [UC-003]
+    files: [app/list.go, app/list_test.go]
+    needs: [T1]
+  - id: T4
+    title: Show the page with all tasks
+    covers: [UC-003]
+    files: [app/http.go, app/http_test.go]
+    needs: [T3]
+  - id: T5
+    title: Add a task on the page
+    covers: [UC-001]
+    files: [app/http.go, app/http_test.go]
+    needs: [T4]
+  - id: T6
+    title: Mark a task as done on the page
+    covers: [UC-002]
+    files: [app/http.go, app/http_test.go]
+    needs: [T2, T4]
+  - id: T7
+    title: Serve the page
+    files: [app/cmd/todo/main.go]
+    needs: [T5, T6]

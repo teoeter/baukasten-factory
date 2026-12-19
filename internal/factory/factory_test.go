@@ -97,6 +97,9 @@ func TestLoadTheFactoryOfThePackage(t *testing.T) {
 	if got := walk(f); got != want {
 		t.Errorf("Walk = %s\nwant   %s", got, want)
 	}
+	if build, _ := f.StepAt(Address{Loop: "outer", Step: "build"}); build.Tasks != "plans/*.tasks.yaml" {
+		t.Errorf("outer/build has tasks %q, want plans/*.tasks.yaml", build.Tasks)
+	}
 }
 
 func TestAStepNamesThePackagesItReliesOn(t *testing.T) {

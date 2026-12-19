@@ -28,6 +28,7 @@ Run all commands from the root of the repository.
 | `spec-as-code` | The skill to write specs at `outer/specify`, and the checks of the specs |
 | `go-tdd` | Instructions to plan, implement and verify Go code in `app/`, the Go toolchain as their tools, and the checks of the plan and the code |
 | `go-acceptance` | Instructions to write and to keep acceptance scenarios before the code, and checks of their form, coverage and fidelity |
+| `tasks` | An instruction to split the plan into a task file at `outer/plan`, an instruction to keep to one task in the inner loop, a check of the task file and a warning about files outside the task |
 | `go-security` | An instruction for safe code, validators for secrets and risky calls, and a judge of the changed code |
 | `code-review` | An instruction to review the change at `outer/review`, and a judge that gives a score to the code |
 | `sign-off` | An approval check at `outer/release`: a person must approve before the change is released |
@@ -212,6 +213,8 @@ components:
 
 `context: [request, diff]` hands the check the text of the change request and the diff of its files against that commit. A validator gets them as the JSON keys `request`, `base` and `changed`. Inside a run, a validator also gets the key `run` with the id and the directory of the run. `factory gate` and `factory run` send no `run`: they check a change, not one step of a run. A check that holds a step to its own part of the work, such as `scenario-form` of `go-acceptance`, does so only when `run` is set. A judge gets the sections `# Change request` and `# Diff` in its prompt. `factory gate` and `factory run` take the request with `--request-file <file>`, or `-` for stdin. A check that asks for the request is skipped when there is none. The gate looks at `only` and `on_empty` first, and skips for the missing request only after that.
 
+Inside a task (see [Work through the plan task by task](#work-through-the-plan-task-by-task)), a validator and an action also get the key `task`: `id`, `title`, `covers`, `files`, `needs`, `index` and `total` of the task, `base`, the snapshot of the workspace when the task started, `changed`, the files of the check's artifacts that differ from that snapshot, and `due` and `pending`, the use cases whose tests must pass now and those that later tasks cover. Without git, `base` and `changed` are empty. The keys `base` and `changed` at the top keep their meaning: the whole change. A judge gets nothing of the task.
+
 `on_empty: skip` now takes effect. When no file is left, also after `only: changed`, the check is skipped when the contract says `on_empty: skip` and fails when it says `fail`.
 
 ## 7. Run all gates
@@ -228,7 +231,7 @@ A judge gives a score from 0 to 1. The check passes when the score is not less t
 
 `factory produce` sends one change request through the factory. For each step, it starts an agent with `claude -p`, gives the agent the brief of the step, and runs the gate of the step. If the gate fails, the agent gets the findings and does the work again.
 
-The example workspace `examples/shop/` is a project that uses the factory. It contains one file that you write, `apm.yml`, which names the seven packages. The factory definition and the settings of the runner come from the `go-factory` package.
+The example workspace `examples/shop/` is a project that uses the factory. It contains one file that you write, `apm.yml`, which names the eight packages. The factory definition and the settings of the runner come from the `go-factory` package.
 
 ### Start a run
 
@@ -473,6 +476,33 @@ gate outer/build: PASS
   pass    go-tdd/mutation (validator, block)
 ```
 
+### Work through the plan task by task
+
+A big change does not fit in one agent session. The step `outer/build` can run its inner loop once for each task of the plan, one task after the other. The package `tasks` adds this:
+
+1. **The plan step writes a task file.** Beside `plans/PLAN-<nnn>-<slug>.md`, the agent of `outer/plan` writes `plans/PLAN-<nnn>-<slug>.tasks.yaml`, as the instruction `tasks/task-split` says. The check `tasks/task-graph` at the gate of `outer/plan` makes sure that the file is valid, that it covers every use case the change touched, that it names only use cases that exist, and that no task lists more than 5 files that are not tests. It also reports a plan that the change touched and that has no task file.
+2. **The engine owns the list.** When `outer/build` starts, the engine looks for a task file that matches `tasks` of the step in `factory.yaml` and that the change touched. It copies the file to the record of the run and reads only that copy afterwards. No agent marks a task as done.
+3. **One pass of the inner loop per task.** The tasks run in the order of `needs`, and else in the order of the file. Each task starts the loop from the beginning, with new attempts at each step. A task passes when the gates of its loop pass.
+4. **Each session is told its task.** The prompt of an agent of the inner loop has a section `# Your task`: the id, the title, the place in the list, the use cases it covers, its files, and which use cases are due and which are pending. A use case is due when every task that covers it has passed or is this task. The section `# Handoffs of the tasks this one needs` holds what those tasks left: the files they changed and the reports of their steps. The engine writes the handoffs, not an agent.
+5. **The checks are told the task too.** `go-tdd/go-test` does not run the acceptance scenarios of pending use cases. When a scenario of a later task does not compile yet, it runs vet and the tests in a copy of `app/` without the files `app/acceptance/uc<nnn>_*` of the pending use cases. `go-tdd/use-case-tests` does not ask for the tests of pending use cases. `tasks/task-scope` warns about a changed file that the task does not name.
+6. **Then the whole change.** When the last task passed, the gate of `outer/build` checks the whole change, as before, with the mutation tests among others. If it fails, the inner loop runs once more without a task, with the findings, up to `max_attempts`.
+
+The task file is protected while a task runs. The engine keeps a snapshot of the workspace at the start and at the end of each task, as a commit under `refs/factory/<run id>/<task id>/`: `base` and `head`. The snapshots do not change the index, `HEAD` or a branch, and the release is still one commit. Without git there are no snapshots.
+
+A failed task fails the run, and the message names the task. `factory produce --resume latest` continues at that task: the tasks that passed do not run again, and the line of the task says `continues` in place of `started`. `factory status` and `summary.md` list the tasks with their status, and the live view shows the current task in the row of `outer/build`:
+
+```
+task T1 (1 of 3): started: Add a task to the list
+step inner/implement: agent started, attempt 1 of 3
+...
+task T1 (1 of 3): passed
+task T2 (2 of 3): started: Mark a task as done
+```
+
+Without a task file, `outer/build` runs its loop once, as before. If the change touched more than one task file, the run fails and names them. If the run did not start from a git commit, the engine takes the last task file in the order of the names.
+
+The example in `examples/shop` has a task file beside its plan: `plans/PLAN-001-todo-web-app.tasks.yaml`.
+
 ### Approve or reject
 
 An approval check holds its gate until a person decides. The gate is then `pending`: it did not pass and it did not fail.
@@ -542,6 +572,8 @@ Each run has a record in `.factory/runs/<run-id>/`:
 | `<nnn>-<loop>-<step>/system.md` | The rules, the gate and the brief that the agent got |
 | `<nnn>-<loop>-<step>/task.md` | The task of this attempt, with the findings of the last failed gate |
 | `<nnn>-<loop>-<step>/report.md` | The last message of the agent |
+| `tasks.yaml` | The copy of the task file that the run works through |
+| `tasks/<task id>/handoff.md` | What a task that passed left to the tasks that need it: the files it changed and the reports of its steps |
 | `<nnn>-<loop>-<step>/gate.json` | The result of the gate. The result of a judge names the model that gave the score |
 
 To see all that an agent did, use the session id from `run.json`: `claude --resume <session-id>`.
@@ -558,6 +590,9 @@ kind: Runner
 
 # Upper limit for all agent sessions of one run, in US dollars.
 budget_usd: 10
+
+# What each task of a plan adds to that limit, in US dollars.
+budget_usd_per_task: 8
 
 # No agent gets these, also when a package asks for them.
 deny_tools:
@@ -597,6 +632,7 @@ The file does not give a shell to a step. The agents of `inner/implement`, `inne
 | Field | Meaning |
 |---|---|
 | `budget_usd` at the top | Upper limit for one run. The run fails before it starts a session when the limit is reached |
+| `budget_usd_per_task` | What each task of a plan adds to the limit of a run. With 3 tasks, `budget_usd: 10` and `budget_usd_per_task: 8`, the limit is $34 |
 | `deny_tools` | Permission rules that no agent gets. A rule here wins over a tool in `tools` and over a tool that a package asks for. It also wins over a wider rule: with `Bash(go *)` allowed and `Bash(go install *)` denied, the agent cannot run `go install`. The runner shows a message when it denies a tool that a package asks for |
 | `defaults` | Settings for each step that does not set its own |
 | `steps.<loop>/<step>` | Settings for one step. A field that is set replaces the default. A step that the factory does not have is an error |

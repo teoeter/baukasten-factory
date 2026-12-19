@@ -23,7 +23,7 @@ func shopWorkspace(t *testing.T) string {
 	ws := t.TempDir()
 	skip := map[string]bool{"apm_modules": true, ".factory": true, ".claude": true}
 	copyTree(t, shopDir, ws, skip)
-	for _, name := range []string{"go-factory", "spec-as-code", "go-tdd", "go-acceptance", "go-security", "code-review", "sign-off"} {
+	for _, name := range []string{"go-factory", "spec-as-code", "go-tdd", "go-acceptance", "tasks", "go-security", "code-review", "sign-off"} {
 		copyTree(t, filepath.Join(packagesDir, name), filepath.Join(ws, "apm_modules", "_local", name), nil)
 	}
 	return ws

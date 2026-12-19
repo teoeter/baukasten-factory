@@ -24,7 +24,7 @@ import (
 
 // packages are what the workspaces of the evals install: the factory of this
 // repository without sign-off, so that a run needs no person.
-var packages = []string{"go-factory", "spec-as-code", "go-tdd", "go-acceptance", "go-security", "code-review"}
+var packages = []string{"go-factory", "spec-as-code", "go-tdd", "go-acceptance", "tasks", "go-security", "code-review"}
 
 var (
 	root    string // the root of this repository

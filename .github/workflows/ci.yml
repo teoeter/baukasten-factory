@@ -33,7 +33,7 @@ jobs:
 
       - name: Packages
         run: |
-          for module in packages/go-tdd packages/go-acceptance packages/go-security packages/spec-as-code packages/git-release; do
+          for module in packages/go-tdd packages/go-acceptance packages/tasks packages/go-security packages/spec-as-code packages/git-release; do
             (cd "$module" && go vet ./... && go test ./...)
           done
 

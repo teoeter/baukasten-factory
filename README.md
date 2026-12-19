@@ -74,7 +74,7 @@ This repository contains the engine (the `factory` command) and an example facto
 
 ![The workbench asks how to say what the factory should build: write or paste an intent, from a ticket, a wizard, an interview with Claude, or just a sentence. The review screen says for each section of an intent whether it meets the rules, and shows the text of the intent](docs/diagrams/workbench-intent.svg)
 
-The example factory is built from seven packages:
+The example factory is built from eight packages:
 
 | Package | Extends | With |
 |---|---|---|
@@ -82,6 +82,7 @@ The example factory is built from seven packages:
 | [`spec-as-code`](packages/spec-as-code) | `outer/specify`, `inner/verify`, `outer/review` | A skill to write specifications, and checks for their structure and wording |
 | [`go-tdd`](packages/go-tdd) | `outer/plan`, `inner/implement`, `inner/verify`, `outer/build`, `outer/review` | Instructions to plan, implement and verify. Validators that run the tests, and that the tests fail when the changed code is made wrong |
 | [`go-acceptance`](packages/go-acceptance) | `outer/scenarios`, `inner/implement`, `inner/verify`, `inner/refine`, `outer/review` | Instructions to write and to keep acceptance scenarios, and checks of their form, coverage and fidelity |
+| [`tasks`](packages/tasks) | `outer/plan`, `inner/implement`, `inner/verify`, `inner/refine` | An instruction to split the plan into tasks, which `outer/build` then works through one after another, an instruction to keep to one task, and checks of the task file and of the files a task changed |
 | [`go-security`](packages/go-security) | `inner/implement`, `inner/verify`, `outer/build`, `outer/review` | An instruction for safe code, validators for secrets and risky calls, and a judge of the changed code |
 | [`code-review`](packages/code-review) | `outer/review` | An instruction to review the change, and a judge that gives a score to the code |
 | [`sign-off`](packages/sign-off) | `outer/release` | The approval of a person |

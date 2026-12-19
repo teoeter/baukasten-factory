@@ -15,6 +15,8 @@ dependencies:
   - ./packages/go-tdd
   # Writes the acceptance scenarios before the code.
   - ./packages/go-acceptance
+  # Splits the plan into tasks that the build works through one after another.
+  - ./packages/tasks
   # Keeps secrets and risky calls out of the code.
   - ./packages/go-security
   # Reviews the change as a whole.

@@ -25,3 +25,20 @@ func TestTheExampleOfTheInstructionTaskSplitIsValid(t *testing.T) {
 		t.Errorf("problems = %+v, tasks = %d; want a valid file of two tasks", problems, len(f.Tasks))
 	}
 }
+
+// The example workspace of the repository installs this package. Its task
+// file must read here as it reads in the engine.
+func TestTheTaskFileOfTheExampleWorkspaceIsValid(t *testing.T) {
+	src, err := os.ReadFile("../../../../examples/shop/plans/PLAN-001-todo-web-app.tasks.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	f, err := Parse(src)
+	if err != nil {
+		t.Fatalf("Parse: %v", err)
+	}
+	if problems := Check(f); len(problems) > 0 || len(f.Tasks) != 7 {
+		t.Errorf("problems = %+v, tasks = %d; want a valid file of seven tasks", problems, len(f.Tasks))
+	}
+}

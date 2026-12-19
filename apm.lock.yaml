@@ -1,5 +1,5 @@
 lockfile_version: '1'
-generated_at: '2026-12-19T07:51:37.516993+00:00'
+generated_at: '2026-12-19T07:55:38.764676+00:00'
 apm_version: 0.27.0
 dependencies:
 - repo_url: _local/code-review
@@ -90,6 +90,18 @@ dependencies:
     .claude/skills/spec-as-code/templates/use-case.md: sha256:7806b23d2f6d9a49bb0c6259e9454eb50f3837c8a06599615deb7cf020048e83
   source: local
   local_path: ./packages/spec-as-code
+- repo_url: _local/tasks
+  name: tasks
+  version: 0.1.0
+  package_type: apm_package
+  deployed_files:
+  - .claude/rules/task-focus.md
+  - .claude/rules/task-split.md
+  deployed_file_hashes:
+    .claude/rules/task-focus.md: sha256:91811f23622cc320ae104fd7ba00237609ba8fa82f42895d860fdf7f69605026
+    .claude/rules/task-split.md: sha256:0d931695dfa33786ea826d6e2c80f61d958933f0fcbf30051570f99cbdfd6575
+  source: local
+  local_path: ./packages/tasks
 deployments:
 - kind: project-relative
   target: claude
@@ -163,6 +175,24 @@ deployments:
   - ./packages/go-security
   active_owner: ./packages/go-security
   content_hash: sha256:a456c1adb748274b3a12131170422cb2b41f041aea3f1b491e19f5b3bfd92196
+- kind: project-relative
+  target: claude
+  value: .claude/rules/task-focus.md
+  runtime: null
+  scope: project
+  owners:
+  - ./packages/tasks
+  active_owner: ./packages/tasks
+  content_hash: sha256:91811f23622cc320ae104fd7ba00237609ba8fa82f42895d860fdf7f69605026
+- kind: project-relative
+  target: claude
+  value: .claude/rules/task-split.md
+  runtime: null
+  scope: project
+  owners:
+  - ./packages/tasks
+  active_owner: ./packages/tasks
+  content_hash: sha256:0d931695dfa33786ea826d6e2c80f61d958933f0fcbf30051570f99cbdfd6575
 - kind: project-relative
   target: claude
   value: .claude/skills/factory-package-authoring

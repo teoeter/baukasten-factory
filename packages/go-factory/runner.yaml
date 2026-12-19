@@ -9,6 +9,10 @@ kind: Runner
 # Upper limit for all agent sessions of one run, in US dollars.
 budget_usd: 10
 
+# What each task of a plan adds to that limit, in US dollars. A plan of 3
+# tasks gives a run a limit of 10 + 3 x 8 = 34.
+budget_usd_per_task: 8
+
 # No agent gets these, also when a package asks for them. An agent may run
 # the Go toolchain that its package needs, but it does not install programs
 # on this machine, and it does not change the Go settings of the user: these

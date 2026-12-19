@@ -30,6 +30,10 @@ loops:
       - id: build
         description: Build the change. Runs the inner loop.
         loop: inner
+        # When the plan has a task file beside it, the inner loop runs once
+        # for each task, one after the other. Without one it runs once.
+        # Install `tasks` and the plan step writes one.
+        tasks: "plans/*.tasks.yaml"
         requires: [go-tdd]
       - id: review
         description: Review the change as a whole.

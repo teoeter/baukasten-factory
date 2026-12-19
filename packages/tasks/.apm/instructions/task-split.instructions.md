@@ -39,5 +39,5 @@ tasks:
 - Every use case that the change adds or edits under `specs/use-cases/` is covered by a task.
 - `covers` names use case ids only, such as `UC-001`.
 - Keep the `## Tasks` section of the plan: it is the summary that a person reads. The task file is what the factory runs. Keep the two in step.
-- Write one key and its value on one line. Put a title that holds `: ` or starts with a digit in double quotes.
+- Write one key and its value on one line. Put a title in double quotes when it holds `: `, ends in `:`, starts with a digit or a sign that is not a letter, or is `true`, `false` or `null`.
 - Do not change the task file of an earlier plan.

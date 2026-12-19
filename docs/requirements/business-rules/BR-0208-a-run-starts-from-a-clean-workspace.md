@@ -5,7 +5,7 @@ title: A run starts from a workspace without uncommitted changes
 # BR-0208 A run starts from a workspace without uncommitted changes
 
 ## Statement
-A run does not start while the workspace has changes that are not committed, unless the requester allows them.
+In a workspace under version control, a run does not start while there are changes that are not committed, unless the requester allows them.
 
 ## Rationale
 A run starts from a commit. With changes that are not committed, the run could not tell its own changes from those of the person.

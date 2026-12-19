@@ -13,7 +13,7 @@ One team predefines the loops and steps of the factory, and every feature comes 
 ## Enforced by
 - `schemas/factory.schema.yaml`: the factory definition is the only format that declares loops and steps.
 - `schemas/contract.schema.yaml`: a contract rejects unknown keys, and an entry of `extends` can only address a loop and a step by id.
-- `internal/factory/factory.go`: loads the definition and walks its steps. Test: `internal/factory/factory_test.go::TestWalkVisitsANestedLoopBeforeItsOwnersGate`.
+- `internal/factory/factory.go`: loads the definition and walks its steps. Test: `internal/factory/factory_test.go::TestWalkVisitsANestedLoopBeforeItsOwnersGate`, which shows the walk order only, not the rule.
 - `internal/gate/resolve.go` (`UnknownAddresses`): an entry of `extends` for a step that the factory lacks never applies, and the user is warned. Tests: `internal/gate/resolve_test.go::TestUnknownAddressesReportsEntriesThisFactoryCannotApply`, `internal/cli/cli_test.go::TestValidateWarnsAboutExtensionsOfStepsTheFactoryLacks`.
 - `internal/assembly/assembly.go` (`locate`): one definition is used, from the workspace or from the one installed package that ships it. Test: `internal/assembly/assembly_test.go::TestLoadFailsWithoutAFactoryAndWithMoreThanOne`.
 

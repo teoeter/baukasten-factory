@@ -5,7 +5,7 @@ title: No agent changes what judges it
 # BR-0301 No agent changes what judges it
 
 ## Statement
-Every agent session and every action of a run works with the installed packages, the factory definition, the runner settings, the records of the factory, the settings of the harness and the intents as protected paths.
+Every agent session and every action of a run works with the installed packages, the factory definition, the runner settings, the records of the factory, the settings of the coding agent and the intents as protected paths.
 
 ## Rationale
 An agent must not be able to change what judges its work. A deny rule alone can be bypassed with a shell command, so a comparison of hashes before and after the session is what enforces it.

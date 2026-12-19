@@ -12,7 +12,7 @@ Not recorded.
 
 ## Enforced by
 - `internal/check/approval.go` (`ArtifactDigest`, `ApprovalRunner`): a decision carries a digest of the names and contents of the files, and a decision whose digest differs from the files as they are now leaves the check pending. Tests: `internal/check/approval_test.go::TestAnApprovalDoesNotCoverLaterChanges`, `internal/check/approval_test.go::TestTheDigestCoversNamesAndContent`.
-- `internal/ops/approve.go` (`Approve`): records the digest of the files that the gate will see. Test: `internal/ops/ops_test.go::TestApproveRecordsTheDecisionOfAPerson`.
+- `internal/ops/approve.go` (`Approve`): records the digest of the files that the gate will see. No test of this package checks the digest.
 - `internal/runner/runner.go`: a result changed after a rejection needs a new approval. Test: `internal/runner/runner_test.go::TestARejectionGoesBackToTheWorkAndTheNewResultNeedsApprovalAgain`.
 
 ## Applies to

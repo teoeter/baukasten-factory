@@ -12,7 +12,7 @@ The installed set is the allow-list. The package manager distributes, versions a
 
 ## Enforced by
 - `internal/apm/apm.go` (`Installed`): reads the packages that the lock lists, in its order, from the directory of installed packages. A locked package that is not installed is a configuration error. Tests: `internal/apm/apm_test.go::TestDiscoverReturnsContractPackagesInLockfileOrder`, `internal/apm/apm_test.go::TestDiscoverErrors`.
-- `internal/assembly/assembly.go` (`Load`): the factory gets the contracts of the installed packages only. Test: `internal/apm/apm_test.go::TestTheProjectInstallationIsAFactoryBuiltFromPackages`.
+- `internal/assembly/assembly.go` (`Load`): the factory gets the contracts of the installed packages only.
 
 ## Applies to
 None.

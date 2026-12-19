@@ -8,7 +8,7 @@ title: Only a person records an approval
 An approval written during an agent session or an action ends the run before a gate reads it.
 
 ## Rationale
-An approval check is how a package makes a person take part in a run that is otherwise dark. A host never lets an agent record one. Who may approve is out of scope: an approval is not authentication.
+By default no person takes part in a run. An approval check is how a package makes a person take part, and the engine never lets an agent record one. Who may approve is out of scope: an approval is not authentication.
 
 ## Enforced by
 - `internal/check/approval.go` (`SaveApproval`, `LoadApproval`): decisions are kept below the records of the factory.

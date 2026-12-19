@@ -8,7 +8,7 @@ title: Only the engine records the status of a task
 The status of a task is kept only in the record of the run, where the engine writes it.
 
 ## Rationale
-A model proposes the split into tasks, and the engine owns it. An agent tends to declare a job done too early, so the status of each task and the decision that the work is done move out of the model into deterministic code.
+The research report on context rot names premature completion as the failure that recurs most in long runs: an agent declares the job done, or a later session assumes it is. Its fix is to move the decision out of the model, so that deterministic code owns the task list, the status of each task and the decision that the work is done.
 
 ## Enforced by
 - `schemas/tasks.schema.yaml`: a task has no status field, and unknown keys are rejected.

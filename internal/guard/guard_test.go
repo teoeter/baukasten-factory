@@ -98,3 +98,21 @@ func TestASymlinkIsRecordedByItsTargetAndNotFollowed(t *testing.T) {
 		t.Errorf("Diff = %v after the link was repointed, want the link", got)
 	}
 }
+
+func TestCoversTellsTheFilesBelowAProtectedPath(t *testing.T) {
+	paths := []string{"specs/", "apm.yml", "app/acceptance"}
+	for file, want := range map[string]bool{
+		"specs/a.md":                true,
+		"specs/uc/b.md":             true,
+		"apm.yml":                   true,
+		"app/acceptance/uc_test.go": true,
+		"specsheet.md":              false,
+		"apm.yml.bak":               false,
+		"app/list.go":               false,
+		"app/acceptanceX/a.go":      false,
+	} {
+		if got := Covers(paths, file); got != want {
+			t.Errorf("Covers(%q) = %v, want %v", file, got, want)
+		}
+	}
+}

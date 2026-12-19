@@ -91,6 +91,18 @@ func hash(path string, d fs.DirEntry) (string, error) {
 	return hex.EncodeToString(h.Sum(nil)), nil
 }
 
+// Covers tells whether file, a slash-separated path relative to the
+// workspace, is one of paths or lies below one of them.
+func Covers(paths []string, file string) bool {
+	for _, p := range paths {
+		dir := strings.TrimSuffix(p, "/")
+		if file == dir || strings.HasPrefix(file, dir+"/") {
+			return true
+		}
+	}
+	return false
+}
+
 // Diff returns the paths that were changed, added or removed between two
 // snapshots, sorted.
 func Diff(before, after Snapshot) []string {

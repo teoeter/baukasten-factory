@@ -506,8 +506,9 @@ func (e *execution) act(addr factory.Address, actions []step.Action, st *journal
 }
 
 // runAction runs one action and reports how it ended and which protected
-// files changed meanwhile. An action whose artifacts match no file does not
-// run.
+// files changed meanwhile. The action is not given the files the step
+// protects: it may not change them. An action whose artifacts match no
+// other file does not run.
 func (e *execution) runAction(addr factory.Address, a step.Action, base string, protected []string) (journal.ActionRecord, []string, error) {
 	rec := journal.ActionRecord{Package: a.Package, Action: a.Name}
 	req := action.Request{
@@ -524,6 +525,7 @@ func (e *execution) runAction(addr factory.Address, a step.Action, base string, 
 		if err != nil {
 			return e.ended(addr, rec, action.Outcome{Err: err}, 0), nil, nil
 		}
+		files = slices.DeleteFunc(files, func(f string) bool { return guard.Covers(protected, f) })
 		if len(files) == 0 {
 			return e.ended(addr, rec, action.Outcome{Skipped: true}, 0), nil, nil
 		}

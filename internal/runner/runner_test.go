@@ -1141,3 +1141,42 @@ func TestTheRunnerKeepsTheSummaryOfTheRunOnDisk(t *testing.T) {
 		t.Errorf("summary.md = %q, want the id of the run", raw)
 	}
 }
+
+func TestAnActionIsNotGivenTheFilesItsStepProtects(t *testing.T) {
+	for _, tc := range []struct {
+		name, artifacts string
+		want            []string
+	}{
+		{"some files are protected", `["specs/*.md", "app/*.txt"]`, []string{"app/code.txt"}},
+		{"every file is protected", `["specs/*.md"]`, nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			fx := setup(t, withAction(implement, "    artifacts: "+tc.artifacts+"\n"+runTrue), passing)
+			cfg, err := runcfg.Parse([]byte(protectYAML), fx.runner.Factory)
+			if err != nil {
+				t.Fatal(err)
+			}
+			fx.runner.Config = cfg
+			actions := &fakeActions{}
+			fx.runner.Actions = actions
+
+			fx.start(Options{})
+
+			if fx.run.Status != journal.Completed {
+				t.Fatalf("status = %s (%s), want completed", fx.run.Status, fx.run.Message)
+			}
+			if tc.want == nil {
+				if len(actions.reqs) != 0 {
+					t.Errorf("the action ran with %v, want it skipped", actions.reqs[0].Artifacts)
+				}
+				if a := fx.attemptsAt(implement); len(a) != 1 || len(a[0].Actions) != 1 || a[0].Actions[0].Status != "skipped" {
+					t.Errorf("attempts at implement = %+v, want the action recorded as skipped", a)
+				}
+				return
+			}
+			if len(actions.reqs) != 1 || !slices.Equal(actions.reqs[0].Artifacts, tc.want) {
+				t.Errorf("requests = %+v, want one with the artifacts %v", actions.reqs, tc.want)
+			}
+		})
+	}
+}

@@ -117,9 +117,18 @@ func nameSet(out string) map[string]bool {
 
 // gitOutput runs git in dir and returns its stdout. A failure carries stderr.
 func gitOutput(dir string, args ...string) (string, error) {
+	return gitEnv(dir, nil, args...)
+}
+
+// gitEnv runs git in dir with env added to the environment, and returns
+// its stdout. A failure carries stderr.
+func gitEnv(dir string, env []string, args ...string) (string, error) {
 	var out, errOut bytes.Buffer
 	cmd := exec.Command("git", args...)
 	cmd.Dir = dir
+	if len(env) > 0 {
+		cmd.Env = append(os.Environ(), env...)
+	}
 	cmd.Stdout = &out
 	cmd.Stderr = &errOut
 	if err := cmd.Run(); err != nil {

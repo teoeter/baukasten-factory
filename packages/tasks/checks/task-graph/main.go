@@ -1,8 +1,9 @@
 // Command task-graph checks the task file of a change: the engine can run
 // it, it covers every use case the change touched, it names only use cases
 // that exist, and no task is too big. With a base, it checks the task file
-// the change touched; without one, every task file, which together must
-// cover every use case.
+// the change touched, and that each plan the change touched has a task
+// file; without one, every task file, which together must cover every use
+// case.
 package main
 
 import (
@@ -50,35 +51,32 @@ func check(req protocol.Request) ([]protocol.Finding, error) {
 		touched[c] = true
 	}
 	existing := slices.Clone(taskFiles)
+	var findings []protocol.Finding
 	if withBase {
 		inChange := func(f string) bool { return !touched[f] }
 		taskFiles = slices.DeleteFunc(taskFiles, inChange)
 		plans = slices.DeleteFunc(plans, inChange)
-	}
-
-	switch {
-	case len(taskFiles) == 0 && withBase:
-		// A plan the change touched needs a task file. An older plan whose
-		// task file exists keeps it as it is.
-		var findings []protocol.Finding
+		// A plan the change touched needs a task file, whatever else the
+		// change touched. An older plan whose task file exists keeps it as
+		// it is.
 		for _, p := range plans {
 			want := strings.TrimSuffix(p, ".md") + suffix
 			if !slices.Contains(existing, want) {
-				findings = append(findings, protocol.Finding{Artifact: p, Rule: "no-task-file", Message: fmt.Sprintf("The change has a plan and no task file. Write %s beside it, as the instruction task-split says.", want)})
+				findings = append(findings, protocol.Finding{Artifact: p, Rule: "no-task-file", Message: fmt.Sprintf("The plan %s has no task file. Write %s beside it, as the instruction task-split says.", p, want)})
 			}
 		}
-		return findings, nil
+	}
+
+	switch {
 	case len(taskFiles) == 0:
-		return nil, nil
+		return findings, nil
 	case len(taskFiles) > 1 && withBase:
-		var findings []protocol.Finding
 		for _, f := range taskFiles {
 			findings = append(findings, protocol.Finding{Artifact: f, Rule: "one-task-file", Message: fmt.Sprintf("The change touched %d task files: %s. The factory runs one. Keep the task file of this change's plan and leave the others as they were.", len(taskFiles), strings.Join(taskFiles, ", "))})
 		}
 		return findings, nil
 	}
 
-	var findings []protocol.Finding
 	covered := map[string]bool{}
 	readable := true
 	for _, file := range taskFiles {

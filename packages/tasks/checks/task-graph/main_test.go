@@ -187,3 +187,25 @@ func TestAChangeWithoutAPlanOrATaskFilePasses(t *testing.T) {
 		t.Errorf("findings = %+v without a base and without a task file, want none", got)
 	}
 }
+
+func TestANewPlanWithoutATaskFileIsReportedEvenWhenTheChangeTouchedTheTaskFileOfAnOlderPlan(t *testing.T) {
+	olderTasks := "plans/PLAN-001-older.tasks.yaml"
+	more := map[string]string{"plans/PLAN-001-older.md": "# PLAN-001", olderTasks: goodTasks}
+
+	findings := run(t, changed(workspace(t, "", more), useCase1, plan, olderTasks))
+
+	if !slices.Equal(fixture.Rules(findings), []string{"no-task-file"}) || findings[0].Artifact != plan || !strings.Contains(findings[0].Message, taskFile) {
+		t.Errorf("findings = %+v, want %s reported for its missing task file", findings, plan)
+	}
+}
+
+func TestAMissingTaskFileIsReportedBesideTheFindingsOfTheTouchedTaskFile(t *testing.T) {
+	olderTasks := "plans/PLAN-001-older.tasks.yaml"
+	more := map[string]string{"plans/PLAN-001-older.md": "# PLAN-001", olderTasks: strings.Replace(goodTasks, "covers: [UC-002]", "covers: [UC-009]", 1)}
+
+	findings := run(t, changed(workspace(t, "", more), useCase1, plan, olderTasks))
+
+	if got := fixture.Rules(findings); !slices.Equal(got, []string{"no-task-file", "unknown-use-case"}) {
+		t.Errorf("rules = %v, want the missing task file and the unknown use case", got)
+	}
+}

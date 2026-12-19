@@ -37,6 +37,16 @@ func TestThePlainLinesSayWhenATaskStartsAndEnds(t *testing.T) {
 	}
 }
 
+func TestThePlainLineOfAResumedTaskSaysItContinues(t *testing.T) {
+	var out bytes.Buffer
+
+	Lines{W: &out}.Handle(progress.TaskStarted{Addr: build, ID: "T2", Title: "Mark a task as done", Index: 2, Total: 3, Resumed: true})
+
+	if want := "task T2 (2 of 3): continues: Mark a task as done\n"; out.String() != want {
+		t.Errorf("line = %q, want %q", out.String(), want)
+	}
+}
+
 func TestTheStatusOfARunListsItsTasks(t *testing.T) {
 	var out bytes.Buffer
 

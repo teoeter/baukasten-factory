@@ -134,7 +134,12 @@ func (v *runView) load(a *App) {
 	}
 	budget := 0.0
 	if cfg, err := v.session.Config(a.opts.RunnerFile); err == nil {
-		budget = cfg.BudgetUSD
+		// A run with tasks has a budget for each task as well.
+		tasks := 0
+		if v.run.Ledger != nil {
+			tasks = len(v.run.Ledger.Tasks)
+		}
+		budget = cfg.RunBudget(tasks)
 	}
 	now := a.now()
 	v.model.Apply(progress.RunStarted{Run: state, Factory: v.session.Factory.Name, Tree: progress.Tree(v.session.Factory), BudgetUSD: budget}, now)

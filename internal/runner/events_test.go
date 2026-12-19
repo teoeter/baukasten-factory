@@ -22,7 +22,7 @@ func (r *recorder) Handle(e progress.Event) {
 	case progress.LoopStarted:
 		r.add("loop %s at %s: pass %d of %d", e.Loop, e.Addr, e.Pass, e.MaxPasses)
 	case progress.TaskStarted:
-		r.add("task started %s: %s %d of %d", e.Addr, e.ID, e.Index, e.Total)
+		r.add("task started %s: %s %d of %d, resumed %v", e.Addr, e.ID, e.Index, e.Total, e.Resumed)
 	case progress.TaskFinished:
 		r.add("task finished %s: %s %s", e.Addr, e.ID, e.Status)
 	case progress.NoGuidance:

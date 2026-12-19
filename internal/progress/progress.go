@@ -103,7 +103,9 @@ type LoopStarted struct {
 
 // TaskStarted says the step at Addr starts a pass of its loop for one task
 // of its task file. Index counts from 1. BudgetUSD is the limit of the run
-// with its tasks; zero means no limit.
+// with its tasks; zero means no limit. Resumed is true when the task ran
+// before and goes on where it stopped: then the steps of its loop that
+// passed are not done again.
 type TaskStarted struct {
 	Addr      factory.Address
 	ID        string
@@ -111,6 +113,7 @@ type TaskStarted struct {
 	Index     int
 	Total     int
 	BudgetUSD float64
+	Resumed   bool
 }
 
 // TaskFinished says how the pass of the loop for a task ended: Status is

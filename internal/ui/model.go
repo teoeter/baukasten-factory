@@ -221,8 +221,11 @@ func (m *Model) Apply(event progress.Event, now time.Time) {
 
 	case progress.TaskStarted:
 		if row := m.Row(e.Addr); row != nil {
-			// A new task starts the steps of the loop over.
-			m.restart(e.Addr)
+			// A new task starts the steps of the loop over. A resumed task
+			// goes on where it stopped, so its steps keep their rows.
+			if !e.Resumed {
+				m.restart(e.Addr)
+			}
 			row.Phase = Loop
 			row.Task = fmt.Sprintf("task %d of %d · %s", e.Index, e.Total, e.ID)
 		}

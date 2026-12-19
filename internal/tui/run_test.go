@@ -1,6 +1,8 @@
 package tui
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -312,5 +314,46 @@ func TestASignalClosesAWorkbenchThatHasNothingToStop(t *testing.T) {
 
 	if !b.quit {
 		t.Error("the workbench stayed open")
+	}
+}
+
+func TestTheBudgetOfARecordedRunWithTasksCountsItsTasks(t *testing.T) {
+	ws := factorytest.Workspace(t, factorytest.Passing)
+	factorytest.Install(t, ws, factorytest.WithSignOff)
+	run := recorded(t, ws, "Customers can cancel an order.", noon.Add(-time.Hour))
+	run.Ledger = &journal.Ledger{Step: "outer/build", File: "plans/PLAN-001-demo.tasks.yaml", Tasks: []journal.LedgerTask{
+		{ID: "T1", Title: "Add a task", Status: journal.TaskPassed},
+		{ID: "T2", Title: "Mark a task as done", Status: journal.TaskPassed},
+	}}
+	if err := run.Save(); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(ws, "runner.yaml"), []byte("apiVersion: factory-runner/v1alpha1\nkind: Runner\nbudget_usd: 1\nbudget_usd_per_task: 0.5\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	b := open(t, ws)
+	b.keys("enter")
+
+	v, ok := b.app.stack[len(b.app.stack)-1].(*runView)
+	if !ok {
+		t.Fatalf("the workbench shows %T, want the run", b.app.stack[len(b.app.stack)-1])
+	}
+	if got := v.model.BudgetUSD; got != 2 {
+		t.Errorf("budget = %v, want $2: $1 and $0.50 for each of two tasks", got)
+	}
+}
+
+func TestTheBudgetOfARecordedRunWithoutTasksIsTheBudgetOfTheSettings(t *testing.T) {
+	ws := factorytest.Workspace(t, factorytest.Passing)
+	factorytest.Install(t, ws, factorytest.WithSignOff)
+	recorded(t, ws, "Customers can cancel an order.", noon.Add(-time.Hour))
+	if err := os.WriteFile(filepath.Join(ws, "runner.yaml"), []byte("apiVersion: factory-runner/v1alpha1\nkind: Runner\nbudget_usd: 1\nbudget_usd_per_task: 0.5\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	b := open(t, ws)
+	b.keys("enter")
+
+	if got := b.app.stack[len(b.app.stack)-1].(*runView).model.BudgetUSD; got != 1 {
+		t.Errorf("budget = %v, want $1", got)
 	}
 }

@@ -118,7 +118,9 @@ func (e *execution) runTasks(addr factory.Address, def factory.Step, st *journal
 		if entry.Status == journal.TaskPassed {
 			continue
 		}
-		if entry.Status == journal.TaskTodo {
+		resumed := entry.Status != journal.TaskTodo
+		switch entry.Status {
+		case journal.TaskTodo:
 			// A new task starts the steps of the loop from the beginning,
 			// with new attempts. A task that ran before goes on where it
 			// stopped: the first step that did not pass starts with its gate.
@@ -131,21 +133,31 @@ func (e *execution) runTasks(addr factory.Address, def factory.Step, st *journal
 			if err := e.save(); err != nil {
 				return false, err
 			}
+		case journal.TaskFailed:
+			// A task that failed runs again from where it stopped, with the
+			// base it had.
+			entry.Status = journal.TaskRunning
+			if err := e.save(); err != nil {
+				return false, err
+			}
 		}
 		due, pending := ledger.Due(tasks, t.ID, l.Passed())
 		e.task = &taskRun{task: t, entry: entry, index: i + 1, total: len(tasks), due: due, pending: pending}
-		e.emit(progress.TaskStarted{Addr: addr, ID: t.ID, Title: t.Title, Index: i + 1, Total: len(tasks), BudgetUSD: e.limit()})
+		e.emit(progress.TaskStarted{Addr: addr, ID: t.ID, Title: t.Title, Index: i + 1, Total: len(tasks), BudgetUSD: e.limit(), Resumed: resumed})
 
 		ok, err := e.loop(def.Loop, rework)
+		// The pass of the loop is over: what fails from here on is not a
+		// failure inside the task.
+		e.task = nil
 		if err != nil {
 			return false, err
 		}
 		if !ok {
 			// A run that stops, or waits for a person, keeps the task
-			// running, and a resumed run goes on with it.
+			// running, and a resumed run goes on with it. A failure inside
+			// the task already named it in the run's message.
 			if e.run.Status == journal.Failed {
 				entry.Status = journal.TaskFailed
-				e.run.Message = fmt.Sprintf("task %s (%s) failed: %s", t.ID, t.Title, e.run.Message)
 				e.emit(progress.TaskFinished{Addr: addr, ID: t.ID, Title: t.Title, Index: i + 1, Total: len(tasks), Status: journal.TaskFailed})
 			}
 			return false, e.save()

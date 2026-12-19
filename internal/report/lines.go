@@ -24,6 +24,10 @@ func (l Lines) Handle(event progress.Event) {
 			l.printf("loop %s: pass %d of %d, sent back by gate %s", e.Loop, e.Pass, e.MaxPasses, e.Addr)
 		}
 	case progress.TaskStarted:
+		if e.Resumed {
+			l.printf("task %s (%d of %d): continues: %s", e.ID, e.Index, e.Total, e.Title)
+			return
+		}
 		l.printf("task %s (%d of %d): started: %s", e.ID, e.Index, e.Total, e.Title)
 	case progress.TaskFinished:
 		l.printf("task %s (%d of %d): %s", e.ID, e.Index, e.Total, e.Status)

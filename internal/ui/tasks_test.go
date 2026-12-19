@@ -47,3 +47,18 @@ func TestARunWhoseTasksCouldNotRunSaysSoInTheRowOfTheStep(t *testing.T) {
 		t.Errorf("reason = %q, want that the tasks could not run", got)
 	}
 }
+
+func TestAResumedTaskKeepsTheRowsOfTheStepsItPassedBefore(t *testing.T) {
+	m := started()
+	m.Apply(progress.LoopStarted{Addr: build, Loop: "inner", Pass: 1, MaxPasses: 3}, at(1))
+	m.Row(implement).Phase = Passed
+
+	m.Apply(progress.TaskStarted{Addr: build, ID: "T2", Title: "Mark a task as done", Index: 2, Total: 3, Resumed: true}, at(2))
+
+	if m.Row(implement).Phase != Passed {
+		t.Errorf("implement is %s, want passed: a resumed task goes on where it stopped", m.Row(implement).Phase)
+	}
+	if got := m.state(m.Row(build)); got != "inner loop · task 2 of 3 · T2" {
+		t.Errorf("state = %q, want the loop and its task", got)
+	}
+}

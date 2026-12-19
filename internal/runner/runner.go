@@ -681,7 +681,12 @@ func (e *execution) gatesInside(addr factory.Address) int {
 	return 0
 }
 
+// fail ends the run as failed at the step st. Inside a task, the message
+// names the task, in the record and in the event alike.
 func (e *execution) fail(st *journal.Step, reason, message string) error {
+	if e.task != nil {
+		message = fmt.Sprintf("task %s (%s) failed: %s", e.task.task.ID, e.task.task.Title, message)
+	}
 	st.Status = journal.StepFailed
 	e.run.Status, e.run.Reason, e.run.Message = journal.Failed, reason, message
 	e.emit(progress.RunFailed{Message: message})

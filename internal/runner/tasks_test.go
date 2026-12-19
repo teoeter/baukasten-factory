@@ -355,3 +355,141 @@ func TestATaskReportsItsStartAndItsEndAsEvents(t *testing.T) {
 		"gate started outer/build",
 	)
 }
+
+// failingT2 lets the second implement session of fx write code that fails
+// the tests of inner/verify. That session belongs to T2. It returns the
+// number of implement sessions so far.
+func failingT2(t *testing.T, fx *fixture) *int {
+	t.Helper()
+	implements := 0
+	fx.agent.do = func(_ int, task agent.Task) (agent.Result, error) {
+		if strings.Contains(task.System, "step outer/specify") {
+			write(t, fx.ws, "specs/a.md", "ok")
+			return agent.Result{Report: "Wrote specs/a.md."}, nil
+		}
+		implements++
+		content := "v2"
+		if implements == 2 {
+			content = "bad"
+		}
+		write(t, fx.ws, "app/code.txt", content)
+		return agent.Result{Report: "Wrote app/code.txt."}, nil
+	}
+	return &implements
+}
+
+func TestAFailedTaskThatAResumeContinuesIsRunningAgainUntilItEnds(t *testing.T) {
+	fx := setupTasks(t, contractYAML, passing, twoTasks)
+	failingT2(t, fx)
+	fx.start(Options{})
+	if got := fx.run.Ledger.Task("T2").Status; got != journal.TaskFailed {
+		t.Fatalf("T2 = %s after the first run, want failed", got)
+	}
+	base := fx.run.Ledger.Task("T2").Base
+
+	// A person repairs the file by hand and resumes, up to the gate of
+	// inner/verify only.
+	write(t, fx.ws, "app/code.txt", "v2")
+	fx.start(Options{Until: &verify})
+
+	if fx.run.Status != journal.Stopped {
+		t.Fatalf("status = %s (%s), want stopped", fx.run.Status, fx.run.Message)
+	}
+	t2 := fx.run.Ledger.Task("T2")
+	if t2.Status != journal.TaskRunning || t2.Base != base {
+		t.Errorf("T2 = %+v, want running again with the base it had", t2)
+	}
+	if got := fx.status(implement); got != journal.StepPassed {
+		t.Errorf("implement = %s, want passed: the task goes on where it stopped", got)
+	}
+}
+
+func TestOnlyATaskThatStartsAnewSaysItStartsAnew(t *testing.T) {
+	fx := setupTasks(t, contractYAML, passing, twoTasks)
+	rec := &recorder{}
+	fx.runner.Events = rec
+
+	fx.start(Options{Until: &verify})
+	fx.start(Options{})
+
+	inOrder(t, strings.Join(rec.lines, "\n"),
+		"task started outer/build: T1 1 of 2, resumed false",
+		"run started: demo",
+		"task started outer/build: T1 1 of 2, resumed true",
+		"task finished outer/build: T1 passed",
+		"task started outer/build: T2 2 of 2, resumed false",
+	)
+}
+
+func TestTheFailureOfATaskNamesItInTheEventAndInTheRecordOnce(t *testing.T) {
+	fx := setupTasks(t, contractYAML, passing, twoTasks)
+	failingT2(t, fx)
+	rec := &recorder{}
+	fx.runner.Events = rec
+
+	fx.start(Options{})
+	// The resume fails at the same task again: nobody repaired the file.
+	fx.start(Options{})
+
+	if fx.run.Status != journal.Failed || strings.Count(fx.run.Message, "task T2") != 1 ||
+		!strings.HasPrefix(fx.run.Message, "task T2 (Mark a task as done) failed: ") {
+		t.Fatalf("status = %s, message = %q; want a failure that names T2 once", fx.run.Status, fx.run.Message)
+	}
+	var failed []string
+	for _, line := range rec.lines {
+		if strings.HasPrefix(line, "run failed: ") {
+			failed = append(failed, strings.TrimPrefix(line, "run failed: "))
+		}
+	}
+	if len(failed) != 2 || failed[0] != fx.run.Message || failed[1] != fx.run.Message {
+		t.Errorf("run failed events = %q, want twice the message of the record %q", failed, fx.run.Message)
+	}
+}
+
+func TestALoopThatRanWithoutATaskFileDoesNotTakeOneThatAppearsLater(t *testing.T) {
+	fx := setupTasks(t, contractYAML, passing, "")
+	fx.start(Options{Until: &verify})
+
+	write(t, fx.ws, taskFilePath, twoTasks)
+	fx.start(Options{})
+
+	if fx.run.Status != journal.Completed || fx.run.Ledger != nil {
+		t.Fatalf("status = %s (%s), ledger = %+v; want completed without a ledger", fx.run.Status, fx.run.Message, fx.run.Ledger)
+	}
+	if got := tagged(fx.run); got != "outer/specify@ inner/implement@ inner/verify@ outer/build@ outer/review@" {
+		t.Errorf("attempts = %s, want one pass of the loop without a task", got)
+	}
+}
+
+func TestAResumeBeforeTheFirstSnapshotOfATaskStartsThatTask(t *testing.T) {
+	fx := setupTasks(t, contractYAML, passing, "")
+	start := commitTasks(t, fx, twoTasks)
+	// A ref where the base of T1 would go makes its snapshot fail, after
+	// the ledger was saved.
+	blocker := "refs/factory/" + fx.run.ID + "/T1"
+	gitIn(t, fx.ws, "update-ref", blocker, start)
+
+	fx.start(Options{})
+
+	if fx.run.Status != journal.Failed || fx.run.Reason != journal.ReasonTasks {
+		t.Fatalf("status = %s, reason = %s (%s); want failed at the snapshot", fx.run.Status, fx.run.Reason, fx.run.Message)
+	}
+	if t1 := fx.run.Ledger.Task("T1"); t1.Status != journal.TaskTodo || t1.Base != "" {
+		t.Fatalf("T1 = %+v, want todo without a base", t1)
+	}
+
+	gitIn(t, fx.ws, "update-ref", "-d", blocker)
+	fx.start(Options{})
+
+	if fx.run.Status != journal.Completed {
+		t.Fatalf("status = %s (%s), want completed", fx.run.Status, fx.run.Message)
+	}
+	t1 := fx.run.Ledger.Task("T1")
+	if t1.Status != journal.TaskPassed || t1.Base == "" || gitIn(t, fx.ws, "rev-parse", t1.Base+"^") != start {
+		t.Errorf("T1 = %+v, want passed with a base that follows the run's commit", t1)
+	}
+	want := "outer/specify@ inner/implement@T1 inner/verify@T1 inner/implement@T2 inner/verify@T2 outer/build@ outer/review@"
+	if got := tagged(fx.run); got != want {
+		t.Errorf("attempts = %s\nwant       %s", got, want)
+	}
+}

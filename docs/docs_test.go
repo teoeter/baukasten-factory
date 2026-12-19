@@ -191,3 +191,19 @@ func TestEveryAcceptanceCriterionBelongsToItsUseCaseAndNamesATestThatExists(t *t
 		}
 	}
 }
+
+func TestTheComponentViewNamesEveryPackageOfTheEngine(t *testing.T) {
+	view, err := os.ReadFile("architecture/c4/c3-engine-components.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	entries, err := os.ReadDir("../internal")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range entries {
+		if entry.IsDir() && !strings.Contains(string(view), "internal/"+entry.Name()) {
+			t.Errorf("the component view does not name internal/%s", entry.Name())
+		}
+	}
+}

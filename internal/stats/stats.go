@@ -38,8 +38,9 @@ type Summary struct {
 	Refused      int       `json:"refused"`
 	RefusedCalls []Refusal `json:"refused_calls"`
 	// Escalated counts the runs that failed because a gate still failed
-	// after the last attempt, or because an action failed that no agent
-	// could repair: the factory gave up and a person had to act.
+	// after the last attempt, because an action failed that no agent could
+	// repair, or because a task file is not valid and a person must repair it:
+	// the factory gave up and a person had to act.
 	Escalated int `json:"escalated"`
 	// TopFindings are the rules and criteria that failed most often, the
 	// most frequent first. Each is a place where an instruction is unclear
@@ -106,7 +107,7 @@ func Summarise(runs []*journal.Run) Summary {
 		s.CostUSD += run.CostUSD
 		reached := map[string]bool{}
 		gateSeen := map[string]bool{}
-		if run.Status == journal.Failed && (run.Reason == journal.ReasonGate || run.Reason == journal.ReasonAction) {
+		if run.Status == journal.Failed && (run.Reason == journal.ReasonGate || run.Reason == journal.ReasonAction || run.Reason == journal.ReasonTasks) {
 			s.Escalated++
 		}
 

@@ -6,9 +6,11 @@ import (
 	"fmt"
 	"maps"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 
+	"github.com/bmatcuk/doublestar/v4"
 	"go.yaml.in/yaml/v3"
 
 	"github.com/teoeter/baukasten-factory/internal/schema"
@@ -34,10 +36,13 @@ type Loop struct {
 // its own gate. Requires names the packages the step relies on: each must add
 // a blocking check to the step's gate.
 type Step struct {
-	ID          string   `yaml:"id"`
-	Description string   `yaml:"description"`
-	Loop        string   `yaml:"loop"`
-	Requires    []string `yaml:"requires"`
+	ID          string `yaml:"id"`
+	Description string `yaml:"description"`
+	Loop        string `yaml:"loop"`
+	// Tasks, when set, is a glob for the task files of plans. The step
+	// then runs its loop once for each task of the file it finds.
+	Tasks    string   `yaml:"tasks"`
+	Requires []string `yaml:"requires"`
 }
 
 // Address identifies one gate: the step of a loop.
@@ -137,6 +142,27 @@ func (f *Factory) check() error {
 			if _, ok := f.Loops[step.Loop]; !ok {
 				return fmt.Errorf("step %s/%s runs unknown loop %q", id, step.ID, step.Loop)
 			}
+		}
+	}
+
+	withTasks := ""
+	for _, id := range loopIDs {
+		for _, step := range f.Loops[id].Steps {
+			if step.Tasks == "" {
+				continue
+			}
+			addr := id + "/" + step.ID
+			switch {
+			case step.Loop == "":
+				return fmt.Errorf("step %s has tasks but runs no loop: a step runs its loop once per task, so tasks needs loop", addr)
+			case !doublestar.ValidatePattern(step.Tasks):
+				return fmt.Errorf("step %s: tasks %q is not a valid glob", addr, step.Tasks)
+			case !filepath.IsLocal(filepath.FromSlash(step.Tasks)):
+				return fmt.Errorf("step %s: tasks %q is outside the workspace", addr, step.Tasks)
+			case withTasks != "":
+				return fmt.Errorf("steps %s and %s both have tasks: only one step of a factory can run its loop once per task", withTasks, addr)
+			}
+			withTasks = addr
 		}
 	}
 

@@ -44,6 +44,15 @@ const (
 	ReasonIntegrity = "integrity" // an agent changed a protected file
 	ReasonBudget    = "budget"    // the run's budget is used up
 	ReasonAction    = "action"    // an action failed at a step that has no agent
+	ReasonTasks     = "tasks"     // the task file of a step is not valid, or git failed on a snapshot of a task
+)
+
+// Statuses of a task of a ledger.
+const (
+	TaskTodo    = "todo"
+	TaskRunning = "running"
+	TaskPassed  = "passed"
+	TaskFailed  = "failed"
 )
 
 var runsDir = filepath.Join(".factory", "runs")
@@ -66,6 +75,9 @@ type Run struct {
 	// Origin says what the run started from. A run that was recorded before
 	// the factory kept it has none.
 	Origin *Origin `json:"origin,omitempty"`
+	// Ledger is the task file that a step works through, and where each of
+	// its tasks stands. Nil when no step found a task file.
+	Ledger *Ledger `json:"ledger,omitempty"`
 	// Steps is the current state of every step, in the order the factory
 	// reaches its gates.
 	Steps []*Step `json:"steps"`
@@ -111,11 +123,14 @@ func (s *Step) Address() factory.Address { return factory.Address{Loop: s.Loop, 
 // Attempt is one pass through a step: the agent session, when one ran, the
 // actions, when the step has any, and the gate result, when the gate ran.
 type Attempt struct {
-	Seq     int          `json:"seq"`
-	Loop    string       `json:"loop"`
-	Step    string       `json:"step"`
-	Attempt int          `json:"attempt"`
-	Agent   *AgentRecord `json:"agent,omitempty"`
+	Seq     int    `json:"seq"`
+	Loop    string `json:"loop"`
+	Step    string `json:"step"`
+	Attempt int    `json:"attempt"`
+	// Task is the id of the task whose pass of the loop the attempt belongs
+	// to. Empty outside a task.
+	Task  string       `json:"task,omitempty"`
+	Agent *AgentRecord `json:"agent,omitempty"`
 	// Actions are the actions that ran after the agent, in order. An action
 	// that failed is the last one.
 	Actions []ActionRecord `json:"actions,omitempty"`
@@ -156,6 +171,57 @@ type ActionRecord struct {
 	Findings   []check.Finding `json:"findings,omitempty"`
 	Error      string          `json:"error,omitempty"`
 	DurationMS int64           `json:"duration_ms"`
+}
+
+// Ledger is the task file a step works through, one pass of its loop per
+// task, and where each task stands. The engine writes it; no agent does.
+type Ledger struct {
+	// Step is the step that runs its loop once per task, as loop/step.
+	Step string `json:"step"`
+	// File is the task file, relative to the workspace, and SHA256 the hash
+	// of its content when the run read it. The run keeps a copy in
+	// tasks.yaml in its directory and reads only that copy afterwards.
+	File   string `json:"file"`
+	SHA256 string `json:"sha256"`
+	// Tasks are in the order the engine runs them.
+	Tasks []LedgerTask `json:"tasks"`
+}
+
+// LedgerTask is where one task stands. Base and Head are snapshots of the
+// workspace when the task started and when it passed: commits that hidden
+// refs keep. Both are empty without git.
+type LedgerTask struct {
+	ID     string `json:"id"`
+	Title  string `json:"title"`
+	Status string `json:"status"` // todo, running, passed or failed
+	Base   string `json:"base,omitempty"`
+	Head   string `json:"head,omitempty"`
+}
+
+// Task returns the entry of the task with id, or nil.
+func (l *Ledger) Task(id string) *LedgerTask {
+	for i := range l.Tasks {
+		if l.Tasks[i].ID == id {
+			return &l.Tasks[i]
+		}
+	}
+	return nil
+}
+
+// Passed is the set of the ids of the tasks that passed.
+func (l *Ledger) Passed() map[string]bool {
+	passed := map[string]bool{}
+	for _, t := range l.Tasks {
+		if t.Status == TaskPassed {
+			passed[t.ID] = true
+		}
+	}
+	return passed
+}
+
+// Done reports whether every task passed.
+func (l *Ledger) Done() bool {
+	return len(l.Passed()) == len(l.Tasks)
 }
 
 // Create starts the record of a new run with one step per address of walk.
@@ -269,6 +335,14 @@ func (r *Run) Step(addr factory.Address) *Step {
 		}
 	}
 	return nil
+}
+
+// ReadFile reads the file at rel inside the run's directory.
+func (r *Run) ReadFile(rel string) ([]byte, error) {
+	if !filepath.IsLocal(rel) {
+		return nil, fmt.Errorf("%q is not a path inside the run", rel)
+	}
+	return os.ReadFile(filepath.Join(r.dir, rel))
 }
 
 // WriteFile stores content at rel inside the run's directory.

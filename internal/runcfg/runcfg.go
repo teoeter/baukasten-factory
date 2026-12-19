@@ -43,6 +43,8 @@ type Settings struct {
 type Config struct {
 	// BudgetUSD limits all agent sessions of one run. Zero means no limit.
 	BudgetUSD float64
+	// BudgetUSDPerTask is what each task of a plan adds to BudgetUSD.
+	BudgetUSDPerTask float64
 	// DenyTools are the permission rules no agent gets, whoever asks.
 	DenyTools []string
 
@@ -60,10 +62,11 @@ type override struct {
 }
 
 type file struct {
-	BudgetUSD float64             `yaml:"budget_usd"`
-	DenyTools []string            `yaml:"deny_tools"`
-	Defaults  override            `yaml:"defaults"`
-	Steps     map[string]override `yaml:"steps"`
+	BudgetUSD        float64             `yaml:"budget_usd"`
+	BudgetUSDPerTask float64             `yaml:"budget_usd_per_task"`
+	DenyTools        []string            `yaml:"deny_tools"`
+	Defaults         override            `yaml:"defaults"`
+	Steps            map[string]override `yaml:"steps"`
 }
 
 // Default is the configuration of a workspace without a runner.yaml: an
@@ -108,6 +111,7 @@ func Parse(src []byte, f *factory.Factory) (*Config, error) {
 
 	cfg := Default()
 	cfg.BudgetUSD = raw.BudgetUSD
+	cfg.BudgetUSDPerTask = raw.BudgetUSDPerTask
 	cfg.DenyTools = raw.DenyTools
 	if err := inWorkspace("defaults", raw.Defaults.Protect); err != nil {
 		return nil, err
@@ -136,6 +140,16 @@ func inWorkspace(where string, paths []string) error {
 		}
 	}
 	return nil
+}
+
+// RunBudget is the limit of a run whose step works through the given number
+// of tasks: BudgetUSD, and BudgetUSDPerTask for each task. Zero means no
+// limit.
+func (c *Config) RunBudget(tasks int) float64 {
+	if c.BudgetUSD == 0 {
+		return 0
+	}
+	return c.BudgetUSD + c.BudgetUSDPerTask*float64(tasks)
 }
 
 // For returns the settings of the step at addr: the defaults with the step's

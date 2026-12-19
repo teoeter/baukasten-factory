@@ -17,6 +17,9 @@
 #      least one check under `on_fail: block` to the gate of that step.
 #   5. When the workspace has no factory.yaml, exactly one installed package
 #      ships one.
+#   6. A step with tasks runs a loop, and tasks is a valid glob inside the
+#      workspace.
+#   7. At most one step of the factory has tasks.
 
 $schema: https://json-schema.org/draft/2020-12/schema
 $id: urn:fgc:schema:factory:v1alpha1
@@ -81,6 +84,17 @@ $defs:
       loop:
         description: Id of a loop this step runs before its own gate.
         $ref: "#/$defs/id"
+      tasks:
+        description: >-
+          A glob, relative to the workspace, for the task files of plans, such
+          as `plans/*.tasks.yaml`. Allowed only beside `loop`. When the step
+          starts its work for the first time in a run, the host looks for a
+          task file that matches. With the commit the run started from, it
+          takes the one the change touched. If it finds one, it runs the loop
+          once for each task of the file, one task after the other. Without a
+          task file the loop runs once, as without this field.
+        type: string
+        minLength: 1
       requires:
         description: >-
           Names of the packages this step relies on. A gate with no checks

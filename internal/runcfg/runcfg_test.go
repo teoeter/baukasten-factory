@@ -173,3 +173,33 @@ func TestAProtectedPathMustBeInsideTheWorkspace(t *testing.T) {
 		}
 	}
 }
+
+func TestEachTaskAddsToTheBudgetOfARun(t *testing.T) {
+	cfg, err := Parse([]byte("apiVersion: factory-runner/v1alpha1\nkind: Runner\nbudget_usd: 10\nbudget_usd_per_task: 8\n"), demo(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if cfg.BudgetUSDPerTask != 8 || cfg.RunBudget(0) != 10 || cfg.RunBudget(3) != 34 {
+		t.Errorf("per task %v, budget without tasks %v, with 3 tasks %v; want 8, 10 and 34", cfg.BudgetUSDPerTask, cfg.RunBudget(0), cfg.RunBudget(3))
+	}
+}
+
+func TestWithoutARunBudgetTasksAddNoLimit(t *testing.T) {
+	cfg, err := Parse([]byte("apiVersion: factory-runner/v1alpha1\nkind: Runner\nbudget_usd_per_task: 8\n"), demo(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if got := cfg.RunBudget(3); got != 0 {
+		t.Errorf("RunBudget(3) = %v, want 0: the run has no limit", got)
+	}
+}
+
+func TestABudgetPerTaskMustBeMoreThanZero(t *testing.T) {
+	_, err := Parse([]byte("apiVersion: factory-runner/v1alpha1\nkind: Runner\nbudget_usd_per_task: 0\n"), demo(t))
+
+	if err == nil {
+		t.Error("a budget per task of 0 was accepted")
+	}
+}

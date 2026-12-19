@@ -31,6 +31,14 @@ properties:
       fails before it starts a session once the limit is reached.
     type: number
     exclusiveMinimum: 0
+  budget_usd_per_task:
+    description: >-
+      What each task of a plan adds, in US dollars, to the upper limit of a
+      run. When a step runs its loop once per task, the limit of the run is
+      budget_usd plus this amount times the number of tasks. Without
+      budget_usd the run has no limit, and this adds nothing.
+    type: number
+    exclusiveMinimum: 0
   deny_tools:
     description: >-
       Permission rules no agent gets, whoever asks: a rule under `tools` in

@@ -382,6 +382,27 @@ func TestRunLeavesOutJudgesAndApprovalsWhenOnlyValidatorsAreAskedFor(t *testing.
 	}
 }
 
+func TestRunFailsWhenOnlyValidatorsAreAskedForAndABlockingValidatorFails(t *testing.T) {
+	validators := &fakeRunner{outcomes: map[string]check.Outcome{"v": fail}}
+	judges := &fakeRunner{outcomes: map[string]check.Outcome{"j": pass}}
+	approvals := &fakeRunner{outcomes: map[string]check.Outcome{"a": pass}}
+	plan := Plan{Address: verify, ValidatorsOnly: true, Checks: []PlannedCheck{
+		planned("v", "validator", "block"), planned("j", "judge", "block"), planned("a", "approval", "block"),
+	}}
+
+	result := Run(context.Background(), workspaceWithSpecs(t), plan, Runners{Validator: validators, Judge: judges, Approval: approvals})
+
+	if result.Status != StatusFail {
+		t.Errorf("gate status = %s, want fail", result.Status)
+	}
+	if got := statuses(result); got != "v=fail j=skipped a=skipped" {
+		t.Errorf("statuses = %s", got)
+	}
+	if judges.ran() != "" || approvals.ran() != "" {
+		t.Errorf("ran judges %q, approvals %q, want none", judges.ran(), approvals.ran())
+	}
+}
+
 func TestEveryCheckIsToldTheRunOfItsGate(t *testing.T) {
 	for _, tc := range []struct {
 		name string

@@ -47,6 +47,8 @@ The factory operator wants to change what the factory can do by adding a package
 - BR-0002
 - BR-0003
 - BR-0004
+- BR-0007
+- BR-0008
 
 ## Acceptance criteria
 
@@ -98,7 +100,7 @@ Scenario: A locked package that is not installed is a configuration error
 
 ### 6a. The contract of the new package is not valid
 ```gherkin
-@AC-0004-05 @alt-6a
+@AC-0004-05 @alt-6a @BR-0007
 Scenario: A contract that declares a skill its package does not ship is rejected
   # Verified by: internal/cli/cli_test.go::TestValidateFailsWhenADeclaredSkillIsNotShipped
   Given an installed package whose contract declares a skill that the package does not ship
@@ -109,7 +111,7 @@ Scenario: A contract that declares a skill its package does not ship is rejected
 
 ### 6b. A package that another package requires is missing
 ```gherkin
-@AC-0004-06 @alt-6b
+@AC-0004-06 @alt-6b @BR-0008
 Scenario: A package that requires a missing package is rejected
   # Verified by: internal/assembly/assembly_test.go::TestAPackageThatRequiresAMissingPackageIsRejected
   Given an installed package whose contract requires a package that is not installed

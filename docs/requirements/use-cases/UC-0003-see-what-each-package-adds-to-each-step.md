@@ -40,6 +40,7 @@ The factory operator wants to see, for every step, what the installed packages g
 - BR-0001
 - BR-0002
 - BR-0003
+- BR-0008
 - BR-0101
 - BR-0102
 
@@ -71,7 +72,7 @@ Scenario: The plan in JSON names the guidance without its content
 
 ### 2a. The installation is not complete
 ```gherkin
-@AC-0003-03 @alt-2a
+@AC-0003-03 @alt-2a @BR-0008
 Scenario: No plan for a factory whose installation is not complete
   # Verified by: internal/cli/produce_test.go::TestAnInstallationWithAMissingPackageIsAConfigurationError
   Given an installed package whose contract requires a package that is not installed

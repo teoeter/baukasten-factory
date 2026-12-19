@@ -47,6 +47,7 @@ The pipeline wants to run the deterministic checks of every gate again on a clea
 - BR-0104
 - BR-0105
 - BR-0110
+- BR-0112
 - BR-0207
 
 ## Acceptance criteria

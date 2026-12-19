@@ -1,0 +1,19 @@
+---
+id: BR-0210
+title: The runner settings of a run come from one file
+---
+# BR-0210 The runner settings of a run come from one file
+
+## Statement
+A run takes its runner settings from the named file when one is named, else from the workspace, else from the package from which the factory took its definition, with the built-in settings in place of a file that does not exist.
+
+## Rationale
+Not recorded.
+
+## Enforced by
+- `internal/ops/ops.go` (`RunnerFile`): the named file, else the runner settings of the workspace, else those of the package that ships the factory definition. A factory definition that is named by its file counts as the one of the workspace, so the runner settings of a package are then not read. Test: `internal/cli/produce_test.go::TestTheRunnerSettingsComeFromTheFactoryPackageUnlessTheWorkspaceHasItsOwn`.
+- `internal/runcfg/runcfg.go` (`Load`, `Default`): a file that does not exist gives the built-in settings: read and edit tools, 3 attempts, 30 minutes for a session, no cost limit. Test: `internal/runcfg/runcfg_test.go::TestAMissingFileGivesTheBuiltInDefaults`.
+- `schemas/runner.schema.yaml`: its header says where the host reads the runner settings.
+
+## Applies to
+None.

@@ -49,6 +49,8 @@ The factory operator wants to decide how the agents of a run work and how far th
 - BR-0202
 - BR-0204
 - BR-0205
+- BR-0210
+- BR-0211
 - BR-0301
 - BR-0302
 - BR-0303
@@ -69,7 +71,7 @@ Scenario: A step takes the settings for every step and overrides single fields
 
 ### 3a. The runner settings of the factory package
 ```gherkin
-@AC-0006-02 @alt-3a
+@AC-0006-02 @alt-3a @BR-0210
 Scenario: The runner settings come from the package of the factory unless the project has its own
   # Verified by: internal/cli/produce_test.go::TestTheRunnerSettingsComeFromTheFactoryPackageUnlessTheWorkspaceHasItsOwn
   Given a factory definition that comes from an installed package
@@ -81,7 +83,7 @@ Scenario: The runner settings come from the package of the factory unless the pr
 
 ### 3b. No runner settings
 ```gherkin
-@AC-0006-03 @alt-3b @BR-0202
+@AC-0006-03 @alt-3b @BR-0202 @BR-0210
 Scenario: Without runner settings the built-in settings apply
   # Verified by: internal/runcfg/runcfg_test.go::TestAMissingFileGivesTheBuiltInDefaults
   Given no runner settings
@@ -93,7 +95,7 @@ Scenario: Without runner settings the built-in settings apply
 
 ### 3c. A named file of runner settings
 ```gherkin
-@AC-0006-04 @alt-3c
+@AC-0006-04 @alt-3c @BR-0210
 Scenario: The factory reads the runner settings from the file that is named
   # Verified by: nothing yet
   Given a file of runner settings that is not the default one
@@ -103,7 +105,7 @@ Scenario: The factory reads the runner settings from the file that is named
 
 ### 4a. The runner settings are not valid
 ```gherkin
-@AC-0006-05 @alt-4a
+@AC-0006-05 @alt-4a @BR-0211
 Scenario: Runner settings for a step the factory lacks are a configuration error
   # Verified by: internal/cli/produce_test.go::TestProduceRejectsRunnerSettingsForAnUnknownStep
   Given runner settings that name a step the factory does not have

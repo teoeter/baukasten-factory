@@ -43,12 +43,14 @@ The factory operator wants the factory to run other loops and steps: those of an
 ## Business rules
 - BR-0001
 - BR-0004
+- BR-0009
+- BR-0210
 
 ## Acceptance criteria
 
 ### Main flow
 ```gherkin
-@AC-0005-01 @main @BR-0001
+@AC-0005-01 @main @BR-0001 @BR-0009
 Scenario: The factory definition comes from the installed package that ships one
   # Verified by: internal/assembly/assembly_test.go::TestAnInstalledPackageShipsTheFactory
   Given a project without a factory definition of its own
@@ -60,7 +62,7 @@ Scenario: The factory definition comes from the installed package that ships one
 
 ### 1a. A factory definition for one project
 ```gherkin
-@AC-0005-02 @alt-1a @BR-0001
+@AC-0005-02 @alt-1a @BR-0001 @BR-0009
 Scenario: The factory definition of the project wins and the factory says so
   # Verified by: internal/assembly/assembly_test.go::TestTheWorkspaceFactoryWinsOverAPackageAndSaysSo
   Given a project with a factory definition of its own
@@ -72,7 +74,7 @@ Scenario: The factory definition of the project wins and the factory says so
 
 ### 1b. A named factory definition
 ```gherkin
-@AC-0005-03 @alt-1b @BR-0001
+@AC-0005-03 @alt-1b @BR-0001 @BR-0009
 Scenario: The factory reads the factory definition from the file that is named
   # Verified by: internal/cli/cli_test.go::TestFactoryFlagAcceptsAnAbsolutePath
   Given a factory definition outside the project
@@ -82,7 +84,7 @@ Scenario: The factory reads the factory definition from the file that is named
 
 ### 1c. A named factory definition inside a package
 ```gherkin
-@AC-0005-09 @alt-1c @BR-0001
+@AC-0005-09 @alt-1c @BR-0001 @BR-0009 @BR-0210
 Scenario: A named factory definition inside a package does not bring the runner settings of that package
   # Verified by: nothing yet
   Given an installed package that ships a factory definition and runner settings
@@ -94,7 +96,7 @@ Scenario: A named factory definition inside a package does not bring the runner 
 
 ### 4a. More than one package ships a factory definition
 ```gherkin
-@AC-0005-04 @alt-4a @BR-0001
+@AC-0005-04 @alt-4a @BR-0001 @BR-0009
 Scenario: Two packages that ship a factory definition are a configuration error
   # Verified by: internal/assembly/assembly_test.go::TestLoadFailsWithoutAFactoryAndWithMoreThanOne
   Given a project without a factory definition of its own
@@ -105,7 +107,7 @@ Scenario: Two packages that ship a factory definition are a configuration error
 
 ### 4b. No package ships a factory definition
 ```gherkin
-@AC-0005-05 @alt-4b @BR-0001
+@AC-0005-05 @alt-4b @BR-0001 @BR-0009
 Scenario: Without a factory definition there is no factory
   # Verified by: internal/assembly/assembly_test.go::TestLoadFailsWithoutAFactoryAndWithMoreThanOne
   Given a project without a factory definition of its own
@@ -116,7 +118,7 @@ Scenario: Without a factory definition there is no factory
 
 ### 5a. The named factory definition is missing
 ```gherkin
-@AC-0005-06 @alt-5a
+@AC-0005-06 @alt-5a @BR-0009
 Scenario: A named factory definition that does not exist is not replaced by another
   # Verified by: internal/assembly/assembly_test.go::TestANamedFactoryFileMustExist
   Given an installed package that ships a factory definition

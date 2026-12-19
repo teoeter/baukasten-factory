@@ -50,6 +50,8 @@ The factory operator wants a working factory in a new project, built only from i
 - BR-0002
 - BR-0003
 - BR-0004
+- BR-0008
+- BR-0009
 
 ## Acceptance criteria
 
@@ -79,7 +81,7 @@ Scenario: A project without a record of the installed packages has no factory
 
 ### 7a. No package ships a factory definition
 ```gherkin
-@AC-0001-03 @alt-7a @BR-0001
+@AC-0001-03 @alt-7a @BR-0001 @BR-0009
 Scenario: Without a factory definition there is no factory
   # Verified by: internal/assembly/assembly_test.go::TestLoadFailsWithoutAFactoryAndWithMoreThanOne
   Given a project without a factory definition of its own
@@ -90,7 +92,7 @@ Scenario: Without a factory definition there is no factory
 
 ### 9a. A package that a contract requires is missing
 ```gherkin
-@AC-0001-04 @alt-9a
+@AC-0001-04 @alt-9a @BR-0008
 Scenario: A contract that requires a missing package makes the factory invalid
   # Verified by: internal/assembly/assembly_test.go::TestAPackageThatRequiresAMissingPackageIsRejected
   Given an installed package whose contract requires a package that is not installed

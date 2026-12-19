@@ -48,6 +48,10 @@ The factory operator wants to know, before the first run and after each change t
 - BR-0001
 - BR-0003
 - BR-0004
+- BR-0007
+- BR-0008
+- BR-0009
+- BR-0111
 - BR-0207
 
 ## Acceptance criteria
@@ -97,7 +101,7 @@ Scenario: An extension that names an undefined component is rejected
 
 ### 4a. A contract declares what its package does not ship
 ```gherkin
-@AC-0002-05 @alt-4a
+@AC-0002-05 @alt-4a @BR-0007 @BR-0111
 Scenario: A contract that does not match its package is rejected
   # Verified by: internal/apm/apm_test.go::TestDiscoverErrors
   Given an installed package whose contract is for another package, or declares a skill, an instruction or a rubric that the package does not ship
@@ -107,7 +111,7 @@ Scenario: A contract that does not match its package is rejected
 
 ### 5a. No factory definition, or more than one
 ```gherkin
-@AC-0002-06 @alt-5a @BR-0001
+@AC-0002-06 @alt-5a @BR-0001 @BR-0009
 Scenario: The factory needs exactly one factory definition
   # Verified by: internal/assembly/assembly_test.go::TestLoadFailsWithoutAFactoryAndWithMoreThanOne
   Given a project without a factory definition of its own
@@ -129,7 +133,7 @@ Scenario: A factory definition that breaks the format is rejected
 
 ### 5c. The project overrides the factory of a package
 ```gherkin
-@AC-0002-08 @alt-5c @BR-0001
+@AC-0002-08 @alt-5c @BR-0001 @BR-0009
 Scenario: The factory definition of the project wins and the factory says so
   # Verified by: internal/assembly/assembly_test.go::TestTheWorkspaceFactoryWinsOverAPackageAndSaysSo
   Given a project with a factory definition of its own
@@ -141,7 +145,7 @@ Scenario: The factory definition of the project wins and the factory says so
 
 ### 6a. A package that a contract requires is missing
 ```gherkin
-@AC-0002-09 @alt-6a
+@AC-0002-09 @alt-6a @BR-0008
 Scenario: A contract that requires a missing package is a configuration error
   # Verified by: internal/cli/produce_test.go::TestAnInstallationWithAMissingPackageIsAConfigurationError
   Given an installed package whose contract requires a package that is not installed

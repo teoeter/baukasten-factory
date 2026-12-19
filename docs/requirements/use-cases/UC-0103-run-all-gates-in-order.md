@@ -49,6 +49,7 @@ The requester wants to know whether the workspace passes every gate of the facto
 - BR-0105
 - BR-0109
 - BR-0110
+- BR-0112
 - BR-0207
 - BR-0405
 
@@ -112,7 +113,7 @@ Scenario: A base commit that version control does not know is a configuration er
 
 ### 5a. A gate fails
 ```gherkin
-@AC-0103-06 @alt-5a @BR-0207
+@AC-0103-06 @alt-5a @BR-0112 @BR-0207
 Scenario: The run of all gates stops after the first gate that fails
   # Verified by: internal/cli/cli_test.go::TestRunStopsAfterTheFirstFailedGate
   Given the blocking validator of the gate of "inner/verify" fails
@@ -124,7 +125,7 @@ Scenario: The run of all gates stops after the first gate that fails
 
 ### 5b. A gate waits for an approval
 ```gherkin
-@AC-0103-07 @alt-5b @BR-0207
+@AC-0103-07 @alt-5b @BR-0112 @BR-0207
 Scenario: The run of all gates stops at a gate that waits for an approval
   # Verified by: internal/cli/produce_test.go::TestGateWaitsForAnApprovalWithExitCode3
   Given an installed package attaches a blocking approval check to the gate of "outer/review"

@@ -482,7 +482,7 @@ A big change does not fit in one agent session. The step `outer/build` can run i
 
 1. **The plan step writes a task file.** Beside `plans/PLAN-<nnn>-<slug>.md`, the agent of `outer/plan` writes `plans/PLAN-<nnn>-<slug>.tasks.yaml`, as the instruction `tasks/task-split` says. The check `tasks/task-graph` at the gate of `outer/plan` makes sure that the file is valid, that it covers every use case the change touched, that it names only use cases that exist, and that no task lists more than 5 files that are not tests. It also reports each plan that the change touched and that has no task file, whatever else the change touched.
 2. **The engine owns the list.** When `outer/build` starts, the engine looks for a task file that matches `tasks` of the step in `factory.yaml` and that the change touched. It copies the file to the record of the run and reads only that copy afterwards. No agent marks a task as done.
-3. **One pass of the inner loop per task.** The tasks run in the order of `needs`, and else in the order of the file. Each task starts the loop from the beginning, with new attempts at each step. A task passes when the gates of its loop pass.
+3. **One pass of the inner loop per task.** The tasks run in the order of `needs`, and else in the order of the file. Each task starts the loop from the beginning, with new attempts at each step. A task passes when the gates of its loop pass. `--from` a step of the inner loop has no effect on a task that has not started: the task runs its loop from the beginning.
 4. **Each session is told its task.** The prompt of an agent of the inner loop has a section `# Your task`: the id, the title, the place in the list, the use cases it covers, its files, and which use cases are due and which are pending. A use case is due when every task that covers it has passed or is this task. The section `# Handoffs of the tasks this one needs` holds what those tasks left: the files they changed and the reports of their steps. The engine writes the handoffs, not an agent.
 5. **The checks are told the task too.** `go-tdd/go-test` does not run the acceptance scenarios of pending use cases. When the whole module passes `go vet`, it keeps every file and skips each test that the scenario files of the pending use cases declare. When it does not, because a scenario of a later task calls code that does not exist yet, it runs vet and the tests in a copy of `app/` without the files `app/acceptance/uc<nnn>_*` of the pending use cases. This works because each scenario file declares its own helpers, types, variables and constants, so it compiles alone with the product: the rule `shared-helper` of `go-acceptance/scenario-form` checks it. `go-tdd/use-case-tests` does not ask for the tests of pending use cases. `tasks/task-scope` warns about a changed file that the task does not name.
 6. **Then the whole change.** When the last task passed, the gate of `outer/build` checks the whole change, as before, with the mutation tests among others. If it fails, the inner loop runs once more without a task, with the findings, up to `max_attempts`.
@@ -568,13 +568,13 @@ Each run has a record in `.factory/runs/<run-id>/`:
 
 | File | Content |
 |---|---|
-| `run.json` | The state of the run: each step, each attempt with its duration, session ids, model, cost, and each tool call that was refused. `origin` says what the run started from: the git commit, the hash of `apm.lock.yaml` and the version of the engine |
+| `run.json` | The state of the run: each step, each attempt with its duration, session ids, model, cost, and each tool call that was refused. `origin` says what the run started from: the git commit, the hash of `apm.lock.yaml` and the version of the engine. When a step works through a task file, `ledger` names the step and the task file, with the hash of its content, and lists each task with its status and its snapshots `base` and `head`. An attempt inside a task has the key `task` with the id of the task |
 | `<nnn>-<loop>-<step>/system.md` | The rules, the gate and the brief that the agent got |
 | `<nnn>-<loop>-<step>/task.md` | The task of this attempt, with the findings of the last failed gate |
 | `<nnn>-<loop>-<step>/report.md` | The last message of the agent |
+| `<nnn>-<loop>-<step>/gate.json` | The result of the gate. The result of a judge names the model that gave the score |
 | `tasks.yaml` | The copy of the task file that the run works through |
 | `tasks/<task id>/handoff.md` | What a task that passed left to the tasks that need it: the files it changed and the reports of its steps |
-| `<nnn>-<loop>-<step>/gate.json` | The result of the gate. The result of a judge names the model that gave the score |
 
 To see all that an agent did, use the session id from `run.json`: `claude --resume <session-id>`.
 

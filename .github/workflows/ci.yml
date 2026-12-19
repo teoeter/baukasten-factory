@@ -22,7 +22,7 @@ jobs:
 
       - name: Format
         run: |
-          unformatted="$(gofmt -l cmd internal schemas evals packages)"
+          unformatted="$(gofmt -l cmd internal schemas evals packages docs)"
           test -z "$unformatted" || { echo "gofmt would change:"; echo "$unformatted"; exit 1; }
 
       - name: Engine

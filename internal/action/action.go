@@ -24,6 +24,8 @@ type Request struct {
 	Artifacts             []string // nil when the action names none
 	Change                check.ChangeContext
 	RunID, RunDir         string
+	// Task is the task of a plan the action runs inside. Nil outside one.
+	Task *check.TaskContext
 }
 
 // Outcome is how an action ended. Err is set when it broke: a non-zero
@@ -50,16 +52,17 @@ type runInfo struct {
 }
 
 type wireRequest struct {
-	Check     string   `json:"check"`
-	Package   string   `json:"package"`
-	Loop      string   `json:"loop"`
-	Step      string   `json:"step"`
-	Workspace string   `json:"workspace"`
-	Artifacts []string `json:"artifacts"`
-	Request   string   `json:"request,omitempty"`
-	Base      string   `json:"base,omitempty"`
-	Changed   []string `json:"changed,omitempty"`
-	Run       *runInfo `json:"run,omitempty"`
+	Check     string          `json:"check"`
+	Package   string          `json:"package"`
+	Loop      string          `json:"loop"`
+	Step      string          `json:"step"`
+	Workspace string          `json:"workspace"`
+	Artifacts []string        `json:"artifacts"`
+	Request   string          `json:"request,omitempty"`
+	Base      string          `json:"base,omitempty"`
+	Changed   []string        `json:"changed,omitempty"`
+	Run       *runInfo        `json:"run,omitempty"`
+	Task      *check.WireTask `json:"task,omitempty"`
 }
 
 // reply uses a pointer for OK so that a reply without the field is told
@@ -90,6 +93,7 @@ func (Exec) Run(ctx context.Context, req Request) Outcome {
 		Request:   req.Change.Request,
 		Base:      req.Change.Base,
 		Changed:   req.Change.Changed,
+		Task:      req.Task.Wire(),
 	}
 	if req.RunID != "" || req.RunDir != "" {
 		wire.Run = &runInfo{ID: req.RunID, Dir: req.RunDir}

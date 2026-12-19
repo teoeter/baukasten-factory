@@ -225,7 +225,19 @@ func runOne(ctx context.Context, workspace string, plan Plan, pc PlannedCheck, r
 		Artifacts: artifacts,
 		Change:    change,
 		Run:       plan.Run,
+		Task:      plan.taskFor(artifacts),
 	})
+}
+
+// taskFor is the task as the check that reads artifacts is told it: Changed
+// holds those of its artifacts that the task changed. Nil outside a task.
+func (p Plan) taskFor(artifacts []string) *check.TaskContext {
+	if p.Task == nil {
+		return nil
+	}
+	t := p.Task.Info
+	t.Changed = p.Task.Scope.Touched(artifacts)
+	return &t
 }
 
 // nothingMatches says that no file is left for the check to read.

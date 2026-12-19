@@ -52,6 +52,9 @@ type Request struct {
 	// Run names the run the gate belongs to. Nil outside a run, for
 	// example in `factory gate` or `factory run`.
 	Run *RunInfo
+	// Task is the task of a plan that the gate runs inside. Nil outside
+	// one. Judges and approvals do not read it.
+	Task *TaskContext
 }
 
 // RunInfo names a run and the directory of its record.
@@ -71,6 +74,61 @@ type ChangeContext struct {
 	Changed []string
 	// Diff is what the change did to Artifacts.
 	Diff string
+}
+
+// TaskContext is what a check or an action inside a task is told about the
+// task. Base is the snapshot of the workspace when the task started, and
+// Changed holds the check's artifacts that differ from it. Both are empty
+// without git. Due and Pending are references of covers: due ones must
+// pass now, pending ones belong to later tasks.
+type TaskContext struct {
+	ID      string
+	Title   string
+	Covers  []string
+	Files   []string
+	Needs   []string
+	Index   int // counts from 1
+	Total   int
+	Base    string
+	Changed []string
+	Due     []string
+	Pending []string
+}
+
+// WireTask is the task as a validator or an action reads it: the key `task`
+// of its request. Every key is there; a list without entries is empty.
+type WireTask struct {
+	ID      string   `json:"id"`
+	Title   string   `json:"title"`
+	Covers  []string `json:"covers"`
+	Files   []string `json:"files"`
+	Needs   []string `json:"needs"`
+	Index   int      `json:"index"`
+	Total   int      `json:"total"`
+	Base    string   `json:"base"`
+	Changed []string `json:"changed"`
+	Due     []string `json:"due"`
+	Pending []string `json:"pending"`
+}
+
+// Wire returns the task as the protocol sends it, or nil outside a task.
+func (t *TaskContext) Wire() *WireTask {
+	if t == nil {
+		return nil
+	}
+	list := func(s []string) []string {
+		if s == nil {
+			return []string{}
+		}
+		return s
+	}
+	return &WireTask{
+		ID: t.ID, Title: t.Title,
+		Covers: list(t.Covers), Files: list(t.Files), Needs: list(t.Needs),
+		Index: t.Index, Total: t.Total,
+		Base: t.Base, Changed: list(t.Changed),
+		Due: list(t.Due), Pending: list(t.Pending),
+	}
 }
 
 // Outcome is what a Runner returns. A non-nil Err means the check produced no

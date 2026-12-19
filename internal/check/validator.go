@@ -29,6 +29,8 @@ type validatorRequest struct {
 	Changed []string `json:"changed,omitempty"`
 	// Run is set only inside a run.
 	Run *wireRun `json:"run,omitempty"`
+	// Task is set only for a gate inside a task.
+	Task *WireTask `json:"task,omitempty"`
 }
 
 type wireRun struct {
@@ -64,6 +66,7 @@ func (ValidatorRunner) Run(ctx context.Context, req Request) Outcome {
 		Request:   req.Change.Request,
 		Base:      req.Change.Base,
 		Changed:   req.Change.Changed,
+		Task:      req.Task.Wire(),
 	}
 	if req.Run != nil {
 		wire.Run = &wireRun{ID: req.Run.ID, Dir: req.Run.Dir}

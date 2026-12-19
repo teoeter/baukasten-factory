@@ -38,6 +38,17 @@ type Plan struct {
 	// can tell from it that it checks one step of a run, and not a finished
 	// change.
 	Run *check.RunInfo
+	// Task is the task of a plan that the gate checks a pass of the loop
+	// for. Nil outside one: its checks then get no task.
+	Task *Task
+}
+
+// Task is the task of a plan that a gate runs inside.
+type Task struct {
+	// Info is what every check is told. The gate fills Changed per check.
+	Info check.TaskContext
+	// Scope is what changed since the task started. Nil without git.
+	Scope *Scope
 }
 
 // Resolve collects the validators and judges every installed contract

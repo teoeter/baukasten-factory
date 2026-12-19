@@ -17,4 +17,8 @@ Not recorded.
 - `internal/gate/run.go` (`RunObserved`, `runOne`): an outcome with an error gets the status `error` and fails a gate under `block`. A check without a runner errors too. Test: `internal/gate/run_test.go::TestRunACheckThatErrorsFailsTheGate`.
 
 ## Applies to
-None.
+- UC-0102
+- UC-0103
+- UC-0104
+- UC-0502
+- UC-0602

@@ -17,4 +17,6 @@ An agent must not be able to change what judges its work. A deny rule alone can 
 - `internal/runner/runner.go` (`session`, `runAction`): hashes the protected paths before and after each agent session and each action. Tests: `internal/runner/runner_test.go::TestAnAgentThatChangesAProtectedFileStopsTheRun`, `internal/runner/runner_test.go::TestAnActionThatChangesAProtectedFileStopsTheRun`.
 
 ## Applies to
-None.
+- UC-0006
+- UC-0301
+- UC-0603

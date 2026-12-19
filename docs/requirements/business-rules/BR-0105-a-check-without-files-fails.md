@@ -15,4 +15,7 @@ An empty set at the step that must write the files means the files are missing, 
 - `internal/gate/run.go` (`RunObserved`, `runOne`): with no matching file, also after `only: changed`, the check is skipped under `on_empty: skip` and else fails with the finding "no artifacts matched" without running. Tests: `internal/gate/run_test.go::TestRunACheckWithNoArtifactsFailsWithoutRunning`, `internal/gate/run_test.go::TestRunACheckWithNoArtifactsIsSkippedUnderOnEmptySkip`, `internal/gate/run_test.go::TestRunFailsACheckOfChangedFilesWhenNothingChanged`, `internal/gate/run_test.go::TestRunSkipsACheckOfChangedFilesWhenNothingChangedAndOnEmptySaysSkip`.
 
 ## Applies to
-None.
+- UC-0102
+- UC-0103
+- UC-0104
+- UC-0602

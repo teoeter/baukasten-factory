@@ -14,4 +14,6 @@ Not recorded.
 - `internal/gate/run.go` (`RunObserved`): a check under `on_fail: warn` that does not pass is reported as `warn`, or as `error` when it gave no verdict, and leaves the verdict of the gate alone. Tests: `internal/gate/run_test.go::TestRunAFailureUnderWarnIsReportedButDoesNotFailTheGateOrSkipJudges`, `internal/gate/approval_test.go::TestAMissingApprovalUnderWarnDoesNotHoldTheGate`.
 
 ## Applies to
-None.
+- UC-0102
+- UC-0103
+- UC-0602

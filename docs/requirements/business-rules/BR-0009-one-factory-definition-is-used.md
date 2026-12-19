@@ -16,4 +16,6 @@ A factory is a package with a factory definition, and a project changes the fact
 - `internal/cli/cli.go`: the flag `--factory` names the file, relative to the workspace or absolute. Test: `internal/cli/cli_test.go::TestFactoryFlagAcceptsAnAbsolutePath`.
 
 ## Applies to
-None.
+- UC-0001
+- UC-0002
+- UC-0005

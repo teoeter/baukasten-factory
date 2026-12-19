@@ -15,4 +15,8 @@ Not recorded.
 - `internal/runner/runner.go` (`step`): the run fails with the reason `gate` when the attempts are used up. An agent error and a failed action each use up an attempt. `restart` and a continued run set the count back to zero. Tests: `internal/runner/runner_test.go::TestARunFailsWhenTheAttemptsAreUsedUp`, `internal/runner/runner_test.go::TestAnAgentErrorCountsAsAnAttemptAndSkipsTheGate`, `internal/runner/runner_test.go::TestAFailedActionUsesUpAnAttempt`.
 
 ## Applies to
-None.
+- UC-0006
+- UC-0301
+- UC-0302
+- UC-0304
+- UC-0603

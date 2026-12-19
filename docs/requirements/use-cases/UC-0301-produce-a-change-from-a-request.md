@@ -82,7 +82,9 @@ The requester wants a change built from one request, through every step of the f
 - BR-0301
 - BR-0302
 - BR-0303
+- BR-0402
 - BR-0405
+- BR-0601
 
 ## Acceptance criteria
 

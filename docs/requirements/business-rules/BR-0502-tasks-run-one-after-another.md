@@ -15,4 +15,4 @@ The research on agentic factories converged on one writer at a time, so no tasks
 - `internal/runner/tasks.go` (`runTasks`): runs the loop for one task, and starts the next only after it passed. Test: `internal/runner/tasks_test.go::TestEachTaskRunsTheInnerLoopOnceInTheOrderOfItsNeeds`.
 
 ## Applies to
-None.
+- UC-0302

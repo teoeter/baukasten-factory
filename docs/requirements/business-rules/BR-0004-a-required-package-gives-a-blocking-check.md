@@ -15,4 +15,8 @@ A gate that no package attaches a check to passes. When a package the factory re
 - `internal/assembly/assembly.go` (`requiredAtSteps`): a required package must be installed and must attach a check under `on_fail: block` to the gate of that step. Test: `internal/assembly/assembly_test.go::TestAStepRequiresABlockingCheckOfEachPackageItNames`.
 
 ## Applies to
-None.
+- UC-0001
+- UC-0002
+- UC-0004
+- UC-0005
+- UC-0602

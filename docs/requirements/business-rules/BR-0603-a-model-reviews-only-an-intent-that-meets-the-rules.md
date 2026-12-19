@@ -15,4 +15,4 @@ The guide says that the review works only when the intent meets the rules, so th
 - `internal/tui/review.go` (`update`, key `r`): with findings of the rules, the workbench asks no model. Test: `internal/tui/intent_test.go::TestClaudeReviewsAnIntentOnlyWhenAskedAndOnlyWhenTheRulesPass`.
 
 ## Applies to
-None.
+- UC-0202

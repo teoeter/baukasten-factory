@@ -16,4 +16,6 @@ The team that operates the factory owns the runner settings. Its denied rules ke
 - `internal/runner/runner.go` (`session`): grants the tools and reports the refused ones as an event. Test: `internal/runner/runner_test.go::TestAnAgentGetsTheToolsThatTheGuidanceOfItsStepNeeds`.
 
 ## Applies to
-None.
+- UC-0006
+- UC-0301
+- UC-0601

@@ -14,4 +14,4 @@ The rubric of an intent says that at a score of 0.8 a team can start and will no
 - `internal/intent/intent.go` (`PassScore`): the score from which a reviewed intent is good to build from. `internal/cli/intent.go` (`intentLintCmd`) and `internal/tui/review.go` (`lines`) compare the score with it. Tests: `internal/cli/intent_test.go::TestIntentLintAsksTheJudgeOnlyOnRequestAndOnlyWhenTheRulesPass`, `internal/tui/intent_test.go::TestAnIntentThatClaudeFindsGoodSaysSo`.
 
 ## Applies to
-None.
+- UC-0202

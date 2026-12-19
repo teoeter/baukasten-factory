@@ -18,4 +18,10 @@ One team predefines the loops and steps of the factory, and every feature comes 
 - `internal/assembly/assembly.go` (`locate`): one definition is used, from the workspace or from the one installed package that ships it. Test: `internal/assembly/assembly_test.go::TestLoadFailsWithoutAFactoryAndWithMoreThanOne`.
 
 ## Applies to
-None.
+- UC-0001
+- UC-0002
+- UC-0003
+- UC-0004
+- UC-0005
+- UC-0601
+- UC-0602

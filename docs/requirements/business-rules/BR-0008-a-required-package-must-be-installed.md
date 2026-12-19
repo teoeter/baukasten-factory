@@ -16,4 +16,7 @@ A package names under `requires` the packages it works only together with, for e
 - `internal/assembly/assembly.go` (`requiredPackages`): a required package that is not installed is a configuration error, also when it ships no contract. Tests: `internal/assembly/assembly_test.go::TestAPackageThatRequiresAMissingPackageIsRejected`, `internal/assembly/assembly_test.go::TestARequiredPackageNeedsNoContract`, `internal/cli/produce_test.go::TestAnInstallationWithAMissingPackageIsAConfigurationError`.
 
 ## Applies to
-None.
+- UC-0001
+- UC-0002
+- UC-0003
+- UC-0004

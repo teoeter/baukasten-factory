@@ -15,4 +15,4 @@ Not recorded.
 - `internal/ops/ops.go` (`Runner`, `Config`): the runner settings are read before a run starts and when the workbench opens. Tests: `internal/ops/ops_test.go::TestRunnerRejectsSettingsForAnUnknownStep`, `internal/cli/produce_test.go::TestProduceRejectsRunnerSettingsForAnUnknownStep`.
 
 ## Applies to
-None.
+- UC-0006

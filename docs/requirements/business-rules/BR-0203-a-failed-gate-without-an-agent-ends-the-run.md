@@ -14,4 +14,7 @@ Without an agent, nothing can repair what the gate finds. So a package author at
 - `internal/runner/runner.go` (`step`): a step whose work started no agent has no work, and its failed gate fails the run with the reason `gate`. Tests: `internal/runner/runner_test.go::TestAFailedGateAtAStepWithoutWorkFailsAtOnce`, `internal/cli/produce_test.go::TestARejectionNeedsAReasonAndFailsAGateWithoutWork`.
 
 ## Applies to
-None.
+- UC-0301
+- UC-0302
+- UC-0401
+- UC-0604

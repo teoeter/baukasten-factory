@@ -14,4 +14,6 @@ The factory has no features of its own. Every feature comes from a package, so a
 - `internal/runner/runner.go` (`work`): without an instruction or a skill, no agent session starts. Tests: `internal/runner/runner_test.go::TestARunCompletesAndOnlyStepsWithGuidanceGetAnAgent`, `internal/runner/runner_test.go::TestAStepWithActionsOnlyStartsNoAgentAndIsRecorded`.
 
 ## Applies to
-None.
+- UC-0301
+- UC-0402
+- UC-0603

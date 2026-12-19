@@ -15,4 +15,6 @@ Not recorded.
 - `internal/contract/contract.go` (`PassScore`): the threshold is 0.8 when the contract sets none, and an explicit 0 is kept. Tests: `internal/contract/contract_test.go::TestParseAppliesDefaults`, `internal/contract/contract_test.go::TestParseKeepsAnExplicitThresholdOfZero`.
 
 ## Applies to
-None.
+- UC-0102
+- UC-0502
+- UC-0602

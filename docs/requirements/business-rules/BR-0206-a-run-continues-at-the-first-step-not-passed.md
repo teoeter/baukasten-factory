@@ -16,4 +16,7 @@ State lives in the workspace and in the record of the run, never in a conversati
 - `internal/ops/ops.go` (`Resumable`) and `internal/cli/produce.go`: a completed run cannot be continued. Test: `internal/cli/produce_test.go::TestProduceStopsWhereAskedAndResumes`.
 
 ## Applies to
-None.
+- UC-0302
+- UC-0304
+- UC-0401
+- UC-0603

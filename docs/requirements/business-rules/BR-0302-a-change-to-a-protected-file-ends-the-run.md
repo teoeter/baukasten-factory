@@ -14,4 +14,7 @@ After such a change the run cannot be trusted until a person restores the files,
 - `internal/runner/runner.go` (`session`, `act`): a difference between the two snapshots fails the run with the reason `integrity` and names the changed files, before the gate runs. Tests: `internal/runner/runner_test.go::TestAnAgentThatChangesAProtectedFileStopsTheRun`, `internal/runner/runner_test.go::TestAnActionThatChangesAProtectedFileStopsTheRun`, `internal/runner/runner_test.go::TestAnAgentThatChangesAPathItsStepProtectsStopsTheRun`, `internal/runner/task_context_test.go::TestAnAgentThatChangesTheTaskFileStopsTheRun`.
 
 ## Applies to
-None.
+- UC-0006
+- UC-0301
+- UC-0302
+- UC-0603

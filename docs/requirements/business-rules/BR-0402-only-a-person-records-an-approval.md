@@ -16,4 +16,4 @@ By default no person takes part in a run. An approval check is how a package mak
 - `internal/ops/approve.go` (`Approve`): records the decision with the name that the person gives, without checking who it is. Test: `internal/ops/ops_test.go::TestApproveRecordsTheDecisionOfAPerson`.
 
 ## Applies to
-None.
+- UC-0301

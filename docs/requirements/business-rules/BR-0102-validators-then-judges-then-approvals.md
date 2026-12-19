@@ -14,4 +14,7 @@ Not recorded.
 - `internal/gate/resolve.go` (`rank`): a stable sort puts validators first, then judges, then approvals, across all packages. Tests: `internal/gate/resolve_test.go::TestResolvePutsValidatorsBeforeJudgesAcrossPackages`, `internal/gate/approval_test.go::TestApprovalsAreResolvedAfterJudges`.
 
 ## Applies to
-None.
+- UC-0003
+- UC-0102
+- UC-0103
+- UC-0602

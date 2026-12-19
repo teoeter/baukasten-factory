@@ -15,4 +15,9 @@ No central place lists what a step loads or what its gate checks. Packages combi
 - `internal/gate/resolve.go` (`Resolve`): the gate of a step collects the checks of every installed package. Test: `internal/gate/resolve_test.go::TestResolveFollowsPackageThenEntryThenListedOrder`.
 
 ## Applies to
-None.
+- UC-0001
+- UC-0003
+- UC-0004
+- UC-0101
+- UC-0102
+- UC-0601

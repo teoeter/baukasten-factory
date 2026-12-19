@@ -16,4 +16,5 @@ At a step without an agent, running the same program again would give the same r
 - `internal/runner/runner.go` (`act`): at a step without an agent, a failed action fails the run with the reason `action`, and a continued run does the actions of that step again. Tests: `internal/runner/runner_test.go::TestAFailedActionAtAStepWithoutAnAgentFailsTheRun`, `internal/runner/runner_test.go::TestAResumedRunDoesTheActionsOfAFailedStepAgain`.
 
 ## Applies to
-None.
+- UC-0402
+- UC-0603

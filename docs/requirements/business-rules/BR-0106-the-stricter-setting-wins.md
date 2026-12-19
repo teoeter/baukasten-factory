@@ -14,4 +14,5 @@ Not recorded.
 - `internal/gate/resolve.go` (`Resolve`): a check is keyed by package and id. A second entry raises `warn` to `block` and `skip` to `fail`, never the other way. Tests: `internal/gate/resolve_test.go::TestResolveRunsACheckOncePerPackageAndBlockWins`, `internal/gate/resolve_test.go::TestResolveCarriesOnEmptyAndFailWinsOverSkip`.
 
 ## Applies to
-None.
+- UC-0102
+- UC-0602

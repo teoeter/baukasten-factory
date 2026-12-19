@@ -16,4 +16,6 @@ A step can protect paths to enforce a rule that an instruction gives, such as "d
 - `packages/go-factory/runner.yaml`: protects `specs/` and `plans/` at `outer/scenarios`, `specs/`, `plans/` and `app/acceptance/` in the inner loop, and `plans/` and `app/acceptance/` at `outer/review`.
 
 ## Applies to
-None.
+- UC-0006
+- UC-0301
+- UC-0603

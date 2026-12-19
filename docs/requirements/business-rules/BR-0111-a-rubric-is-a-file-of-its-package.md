@@ -16,4 +16,5 @@ Not recorded.
 - `internal/check/judge.go` (`JudgeRunner`): reads the rubric from the directory of the package, and a rubric that cannot be read gives the judge no verdict. Test: `internal/check/judge_test.go::TestJudgeFailsClosed`.
 
 ## Applies to
-None.
+- UC-0002
+- UC-0602

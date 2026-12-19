@@ -16,4 +16,6 @@ Every attempt is a new session that reads the workspace again. The limits contai
 - `internal/runner/tasks.go` (`limit`): the limit grows with the tasks of the ledger. Test: `internal/runner/tasks_test.go::TestEachTaskAddsToTheBudgetOfTheRun`.
 
 ## Applies to
-None.
+- UC-0006
+- UC-0301
+- UC-0302

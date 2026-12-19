@@ -15,4 +15,4 @@ The person owns the intent. It says what changes and why, before a person or an 
 - `internal/ops/intent.go` (`SaveIntent`): the engine writes an intent only below `intents/`, into a new folder unless a file is named. Tests: `internal/ops/intent_test.go::TestSaveIntentWritesOnlyBelowTheFolderOfTheIntents`, `internal/ops/intent_test.go::TestSaveIntentKeepsTheFileOfAnotherIntentAndWritesItsOwnAgain`.
 
 ## Applies to
-None.
+- UC-0301

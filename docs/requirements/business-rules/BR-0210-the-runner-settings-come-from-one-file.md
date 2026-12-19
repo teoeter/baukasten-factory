@@ -16,4 +16,5 @@ Not recorded.
 - `schemas/runner.schema.yaml`: its header says where the host reads the runner settings.
 
 ## Applies to
-None.
+- UC-0005
+- UC-0006

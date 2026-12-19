@@ -14,4 +14,7 @@ Not recorded.
 - `internal/gate/run.go` (`RunObserved`): after `only` and `on_empty`, a check whose `context` names `request` is reported as `skipped` when the gate has no request. Tests: `internal/gate/run_test.go::TestRunSkipsACheckThatNeedsARequestWhenThereIsNone`, `internal/cli/cli_test.go::TestGateSkipsAJudgeThatReadsTheRequestWhenNoneIsGiven`.
 
 ## Applies to
-None.
+- UC-0102
+- UC-0103
+- UC-0104
+- UC-0602

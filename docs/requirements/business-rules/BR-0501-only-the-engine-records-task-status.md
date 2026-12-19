@@ -18,4 +18,4 @@ The research report on context rot names premature completion as the failure tha
 - `internal/runner/runner.go` (`work`) and `internal/guard/guard.go` (`Protected`): the task file is protected inside a task, and the records of the factory always. Tests: `internal/runner/task_context_test.go::TestTheTaskFileIsProtectedInsideATaskOnly`, `internal/runner/task_context_test.go::TestAnAgentThatChangesTheTaskFileStopsTheRun`.
 
 ## Applies to
-None.
+- UC-0302

@@ -16,4 +16,5 @@ Not recorded.
 - `internal/runner/runner.go`: a result changed after a rejection needs a new approval. Test: `internal/runner/runner_test.go::TestARejectionGoesBackToTheWorkAndTheNewResultNeedsApprovalAgain`.
 
 ## Applies to
-None.
+- UC-0102
+- UC-0401

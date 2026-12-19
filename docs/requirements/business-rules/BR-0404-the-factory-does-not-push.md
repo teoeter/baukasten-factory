@@ -15,4 +15,6 @@ The person reviews in the merge request, not in the factory, and the handoff hap
 - `packages/gitlab-pipeline/ci/factory-produce.gitlab-ci.yml`: the pipeline job pushes the branch of the run, outside the factory.
 
 ## Applies to
-None.
+- UC-0402
+- UC-0403
+- UC-0404

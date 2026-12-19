@@ -17,4 +17,6 @@ A step that no package extends has nothing to check, so passing is right for it.
 - `internal/prompt/prompt.go` (`System`): tells the agent that no checks are attached to its gate. Test: `internal/prompt/prompt_test.go::TestSystemSaysSoWhenTheGateHasNoChecks`.
 
 ## Applies to
-None.
+- UC-0003
+- UC-0102
+- UC-0103

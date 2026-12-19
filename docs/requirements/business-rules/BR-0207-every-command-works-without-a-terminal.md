@@ -15,4 +15,16 @@ The factory runs on the machine of a developer and alone in a pipeline job, wher
 - `internal/cli/cli.go` (`workbench`): the workbench is the one command that refuses to start without a terminal. Test: `internal/cli/cli_test.go::TestTheWorkbenchNeedsATerminal`.
 
 ## Applies to
-None.
+- UC-0002
+- UC-0101
+- UC-0102
+- UC-0103
+- UC-0104
+- UC-0202
+- UC-0203
+- UC-0301
+- UC-0303
+- UC-0305
+- UC-0403
+- UC-0404
+- UC-0501

@@ -15,4 +15,8 @@ The installed set is the allow-list. The package manager distributes, versions a
 - `internal/assembly/assembly.go` (`Load`): the factory gets the contracts of the installed packages only.
 
 ## Applies to
-None.
+- UC-0001
+- UC-0002
+- UC-0003
+- UC-0004
+- UC-0601

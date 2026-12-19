@@ -15,4 +15,7 @@ One rule gives both levels of iteration one meaning. A plain step starts a new a
 - `internal/prompt/prompt.go` (`Task`): the task of the next session holds the findings and the rework. Test: `internal/prompt/prompt_test.go::TestTaskCarriesReportsFindingsAndRework`.
 
 ## Applies to
-None.
+- UC-0301
+- UC-0302
+- UC-0401
+- UC-0604

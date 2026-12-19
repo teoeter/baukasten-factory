@@ -14,4 +14,5 @@ The README says that the person owns the intent, that it is saved below the fold
 - `internal/ops/intent.go` (`SaveIntent`, `SaveTemplate`, `saveIntent`): a file outside the folder of the intents is refused, and an intent that was not saved before gets a new folder named after the day and its title. Tests: `internal/ops/intent_test.go::TestSaveIntentWritesOnlyBelowTheFolderOfTheIntents`, `internal/ops/intent_test.go::TestSaveIntentWritesTheFileNamedAfterTheDayAndTheTitle`, `internal/ops/intent_test.go::TestSaveIntentKeepsTheFileOfAnotherIntentAndWritesItsOwnAgain`, `internal/cli/intent_test.go::TestIntentNewWritesTheTemplateAndPrintsWhere`.
 
 ## Applies to
-None.
+- UC-0201
+- UC-0203

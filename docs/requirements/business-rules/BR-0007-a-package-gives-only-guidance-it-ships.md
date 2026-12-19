@@ -16,4 +16,6 @@ The id of a skill or an instruction resolves inside the package that ships the c
 - `internal/step/step.go` (`Resolve`): the brief loads each skill and instruction from the directory of its own package, and fails when the file is missing. Test: `internal/step/step_test.go::TestResolveFailsWhenAComponentFileIsMissing`.
 
 ## Applies to
-None.
+- UC-0002
+- UC-0004
+- UC-0601

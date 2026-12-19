@@ -1,0 +1,18 @@
+---
+id: BR-0201
+title: A failed gate sends its findings back to the work of its step
+---
+# BR-0201 A failed gate sends its findings back to the work of its step
+
+## Statement
+When a gate fails at a step that has work and attempts left, the findings of the gate go to the next try at that work.
+
+## Rationale
+One rule gives both levels of iteration one meaning. A plain step starts a new agent session with the findings, and a step that runs a loop runs that loop again, each of its agents with the findings. A finding says what is wrong and what to do about it, so it can be the next instruction of an agent.
+
+## Enforced by
+- `internal/runner/runner.go` (`step`): the text of a failed gate becomes the findings of the next attempt, or the rework of the loop for a step that runs one. Tests: `internal/runner/runner_test.go::TestAFailedGateSendsItsFindingsBackToTheAgent`, `internal/runner/runner_test.go::TestAFailedGateAfterALoopRunsTheLoopAgain`.
+- `internal/prompt/prompt.go` (`Task`): the task of the next session holds the findings and the rework. Test: `internal/prompt/prompt_test.go::TestTaskCarriesReportsFindingsAndRework`.
+
+## Applies to
+None.

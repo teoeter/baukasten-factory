@@ -144,10 +144,35 @@ func TestTheValidatorIsSentWhatTheGateKnowsAboutTheChange(t *testing.T) {
 	})
 	t.Run("without a change", func(t *testing.T) {
 		got := run(t, ChangeContext{})
-		for _, k := range []string{"request", "base", "changed"} {
+		for _, k := range []string{"request", "base", "changed", "run"} {
 			if _, ok := got[k]; ok {
 				t.Errorf("key %q is present, want it left out", k)
 			}
 		}
 	})
+}
+
+func TestTheValidatorIsToldTheRunItChecksForOnlyInsideARun(t *testing.T) {
+	s := validatorSpec(t, 5, sh(`cat > seen.json; echo "{\"pass\":true,\"findings\":[]}"`)...)
+	req := validatorRequestFor(s)
+	req.Run = &RunInfo{ID: "20261219-101500-a1b2", Dir: "/w/.factory/runs/20261219-101500-a1b2"}
+	if out := (ValidatorRunner{}).Run(context.Background(), req); out.Err != nil {
+		t.Fatalf("Run: %v", out.Err)
+	}
+	raw, err := os.ReadFile(filepath.Join(s.PackageDir, "seen.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got struct {
+		Run *struct {
+			ID  string `json:"id"`
+			Dir string `json:"dir"`
+		} `json:"run"`
+	}
+	if err := json.Unmarshal(raw, &got); err != nil {
+		t.Fatalf("request is not JSON: %v", err)
+	}
+	if got.Run == nil || got.Run.ID != req.Run.ID || got.Run.Dir != req.Run.Dir {
+		t.Errorf("run = %+v, want %+v", got.Run, req.Run)
+	}
 }

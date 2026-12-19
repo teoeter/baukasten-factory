@@ -1,7 +1,8 @@
 // Command scenario-form checks the form of acceptance scenarios. A scenario
 // is a Go test in app/acceptance/, in a package outside the product, that
-// calls the product and the standard library only. The check also tells a
-// step that writes scenarios to leave the rest of app/ alone.
+// calls the product and the standard library only. Inside a run, the check
+// also tells the step that writes scenarios to leave the rest of app/ alone.
+// Outside a run it checks a finished change, which may change the code.
 package main
 
 import (
@@ -43,7 +44,7 @@ func check(req protocol.Request) ([]protocol.Finding, error) {
 			continue
 		}
 		if !strings.HasPrefix(artifact, acceptanceDir) {
-			if req.Base != "" && changed[artifact] {
+			if req.Run != nil && req.Base != "" && changed[artifact] {
 				findings = append(findings, protocol.Finding{
 					Artifact: artifact, Rule: "outside-acceptance",
 					Message: "This step writes scenarios only. Undo the change to " + artifact + ": the code is written in a later step.",

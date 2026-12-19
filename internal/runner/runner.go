@@ -148,6 +148,7 @@ func (e *execution) step(addr factory.Address, def factory.Step, rework string) 
 
 	settings := e.Config.For(addr)
 	plan := gate.Resolve(addr, e.Packages)
+	plan.Run = &check.RunInfo{ID: e.run.ID, Dir: e.run.Dir()}
 	findings := "" // why the previous attempt did not pass
 	hasWork := true
 

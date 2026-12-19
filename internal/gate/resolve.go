@@ -34,6 +34,10 @@ type Plan struct {
 	// ValidatorsOnly leaves out every judge and every approval: they are
 	// reported as skipped and never start. For a job that has no model.
 	ValidatorsOnly bool
+	// Run names the run the gate belongs to. Nil outside a run. A check
+	// can tell from it that it checks one step of a run, and not a finished
+	// change.
+	Run *check.RunInfo
 }
 
 // Resolve collects the validators and judges every installed contract

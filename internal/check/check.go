@@ -49,6 +49,15 @@ type Request struct {
 	Artifacts []string
 	// Change is what the gate knows about the change it checks.
 	Change ChangeContext
+	// Run names the run the gate belongs to. Nil outside a run, for
+	// example in `factory gate` or `factory run`.
+	Run *RunInfo
+}
+
+// RunInfo names a run and the directory of its record.
+type RunInfo struct {
+	ID  string
+	Dir string
 }
 
 // ChangeContext is what a check is told about the change it checks. A check

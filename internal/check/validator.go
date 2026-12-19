@@ -27,6 +27,13 @@ type validatorRequest struct {
 	Request string   `json:"request,omitempty"`
 	Base    string   `json:"base,omitempty"`
 	Changed []string `json:"changed,omitempty"`
+	// Run is set only inside a run.
+	Run *wireRun `json:"run,omitempty"`
+}
+
+type wireRun struct {
+	ID  string `json:"id"`
+	Dir string `json:"dir"`
 }
 
 // validatorVerdict uses a pointer for Pass so that a reply without the field
@@ -47,7 +54,7 @@ func (ValidatorRunner) Run(ctx context.Context, req Request) Outcome {
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
-	input, err := json.Marshal(validatorRequest{
+	wire := validatorRequest{
 		Check:     req.Spec.ID,
 		Package:   req.Spec.Package,
 		Loop:      req.Loop,
@@ -57,7 +64,11 @@ func (ValidatorRunner) Run(ctx context.Context, req Request) Outcome {
 		Request:   req.Change.Request,
 		Base:      req.Change.Base,
 		Changed:   req.Change.Changed,
-	})
+	}
+	if req.Run != nil {
+		wire.Run = &wireRun{ID: req.Run.ID, Dir: req.Run.Dir}
+	}
+	input, err := json.Marshal(wire)
 	if err != nil {
 		return Outcome{Err: err}
 	}

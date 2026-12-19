@@ -224,6 +224,7 @@ func runOne(ctx context.Context, workspace string, plan Plan, pc PlannedCheck, r
 		Spec:      pc.Spec,
 		Artifacts: artifacts,
 		Change:    change,
+		Run:       plan.Run,
 	})
 }
 

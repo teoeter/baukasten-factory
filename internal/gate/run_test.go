@@ -381,3 +381,24 @@ func TestRunLeavesOutJudgesAndApprovalsWhenOnlyValidatorsAreAskedFor(t *testing.
 		}
 	}
 }
+
+func TestEveryCheckIsToldTheRunOfItsGate(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		run  *check.RunInfo
+	}{
+		{"inside a run", &check.RunInfo{ID: "r1", Dir: "/w/.factory/runs/r1"}},
+		{"outside a run", nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			validators := &fakeRunner{outcomes: map[string]check.Outcome{"v": pass}}
+			plan := Plan{Address: verify, Run: tc.run, Checks: []PlannedCheck{planned("v", "validator", "block")}}
+
+			Run(context.Background(), workspaceWithSpecs(t), plan, Runners{Validator: validators})
+
+			if len(validators.requests) != 1 || !reflect.DeepEqual(validators.requests[0].Run, tc.run) {
+				t.Errorf("requests = %+v, want run %+v", validators.requests, tc.run)
+			}
+		})
+	}
+}

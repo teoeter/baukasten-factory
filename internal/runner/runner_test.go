@@ -843,6 +843,17 @@ func TestAGateIsToldTheRequestAndTheFilesTheRunChanged(t *testing.T) {
 	}
 }
 
+func TestAGateIsToldTheRunItChecksFor(t *testing.T) {
+	seen, _ := seenRun(t, true)
+
+	run, _ := seen["run"].(map[string]any)
+	id, _ := run["id"].(string)
+	dir, _ := run["dir"].(string)
+	if id == "" || !strings.HasSuffix(filepath.ToSlash(dir), ".factory/runs/"+id) {
+		t.Errorf("run = %v, want the id and the directory of the run", seen["run"])
+	}
+}
+
 func TestAGateOfARunWithoutACommitTreatsEveryFileAsChanged(t *testing.T) {
 	seen, _ := seenRun(t, false)
 

@@ -88,6 +88,7 @@ func changeRequest(t *testing.T, base string, changed ...string) protocol.Reques
 		"app/acceptance/uc001_test.go": good,
 	})
 	req.Base, req.Changed = base, changed
+	req.Run = &protocol.RunInfo{ID: "r1", Dir: "/w/.factory/runs/r1"}
 	return req
 }
 
@@ -102,6 +103,15 @@ func TestAChangeOutsideTheScenariosIsReported(t *testing.T) {
 
 func TestCodeThatDidNotChangeIsLeftAlone(t *testing.T) {
 	findings, err := check(changeRequest(t, "abc", "app/acceptance/uc001_test.go"))
+
+	wantRules(t, findings, err)
+}
+
+func TestAFinishedChangeOutsideARunMayChangeTheCode(t *testing.T) {
+	req := changeRequest(t, "abc", "app/list.go", "app/acceptance/uc001_test.go")
+	req.Run = nil
+
+	findings, err := check(req)
 
 	wantRules(t, findings, err)
 }

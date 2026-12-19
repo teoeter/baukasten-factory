@@ -23,9 +23,9 @@ The contract, the factory definition and the task file share the version `fgc/v1
 - A new version of the format for each addition: not taken, because the format is an alpha draft and every existing contract stays valid.
 
 ## Evidence
-- `schemas/contract.schema.yaml`
-- `schemas/factory.schema.yaml`
-- `schemas/tasks.schema.yaml`
-- `internal/contract/contract_test.go::TestParseReadsOnlyAndContextOfACheck`
-- `internal/contract/contract_test.go::TestParseReadsAnAction`
-- `internal/factory/factory_test.go::TestAStepThatRunsALoopCanNameItsTaskFiles`
+- `fgc/schemas/contract.schema.yaml`
+- `fgc/schemas/factory.schema.yaml`
+- `fgc/schemas/tasks.schema.yaml`
+- `fgc/contract/contract_test.go::TestParseReadsOnlyAndContextOfACheck`
+- `fgc/contract/contract_test.go::TestParseReadsAnAction`
+- `fgc/factory/factory_test.go::TestAStepThatRunsALoopCanNameItsTaskFiles`

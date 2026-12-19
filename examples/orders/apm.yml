@@ -1,0 +1,27 @@
+name: orders
+version: 0.1.0
+description: An example workspace. It installs the software factory for Go with every package, and holds the specs of a shop with orders, notes and tasks that runs of the factory wrote.
+# Which agent platforms APM deploys skills to.
+targets:
+- claude
+dependencies:
+  apm:
+  # The factory itself: its loops and steps, and the packages each step
+  # relies on. This workspace has no factory.yaml of its own.
+  - ../../packages/go-factory
+  # Writes the specs and checks them.
+  - ../../packages/spec-as-code
+  # Plans, implements and verifies the code.
+  - ../../packages/go-tdd
+  # Writes the acceptance scenarios before the code.
+  - ../../packages/go-acceptance
+  # Splits the plan into tasks that the build works through one after another.
+  - ../../packages/tasks
+  # Keeps secrets and risky calls out of the code.
+  - ../../packages/go-security
+  # Reviews the change as a whole.
+  - ../../packages/code-review
+  # Asks a person before release. Remove this line to run the factory
+  # without one.
+  - ../../packages/sign-off
+  mcp: []

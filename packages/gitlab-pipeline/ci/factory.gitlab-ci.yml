@@ -1,18 +1,76 @@
-# The factory in GitLab CI, all parts. Copy this directory to ci/factory/
-# of the repository and add to its .gitlab-ci.yml:
+# The factory in GitLab CI, all parts. Mirror the repository of the factory
+# on your instance and include this file from the mirror in the
+# .gitlab-ci.yml of your repository:
 #
 #   include:
-#     - local: ci/factory/factory.gitlab-ci.yml
+#     - project: tools/baukasten-factory
+#       ref: main
+#       file: packages/gitlab-pipeline/ci/factory.gitlab-ci.yml
+#       inputs:
+#         factory-repository: https://gitlab.example.com/tools/baukasten-factory.git
+#
+# To start a run from the form of a new pipeline, declare an input intent in
+# your .gitlab-ci.yml and pass it on to the input intent of this file. The
+# guide docs/run-in-a-pipeline.md shows the whole file.
 #
 # To use some parts only, include factory-tools.gitlab-ci.yml and the files
-# of the jobs you want. A repository that runs the factory on developers'
-# machines only, and wants the handoff, leaves out factory-produce.
+# of the jobs you want, each from the mirror. A repository that runs the
+# factory on developers' machines only, and wants the handoff, leaves out
+# factory-produce.
 #
 # The jobs use the stages build, test and deploy, which GitLab has by
 # default. A repository with stages of its own sets `stage` on a job after
 # the include.
+spec:
+  inputs:
+    intent:
+      default: ""
+      description: The path of an intent file of the repository, or the request as text. Empty starts no run.
+    factory-repository:
+      default: https://github.com/teoeter/baukasten-factory.git
+      description: The Git repository of the factory. Point it at a mirror on your instance.
+    factory-version:
+      default: main
+      description: A tag, a commit or a branch of the factory repository.
+    packages-path:
+      default: ../baukasten-factory
+      description: Where the clone of the factory goes, relative to the project. It must be the path that apm.yml uses for the packages.
+    apm-version:
+      default: "0.27.0"
+      description: The version of APM.
+    apm-installer:
+      default: https://aka.ms/apm-unix
+      description: The URL of the install script of APM. Unused when the image has apm.
+    npm-registry:
+      default: ""
+      description: The npm registry that the Claude Code CLI comes from. Empty uses the setting of the image.
+    goproxy:
+      default: ""
+      description: GOPROXY for the build of the engine and the Go tests of the gates. Empty keeps the setting of the image.
+    image:
+      default: golang:1.26-bookworm
+      description: The image of the jobs.
+    runner-tags:
+      type: array
+      default: []
+      description: The tags that choose the runners of the jobs.
+---
+# A local include in a file that another project includes resolves in the
+# repository of the factory, so these paths are those of the factory.
 include:
-  - local: ci/factory/factory-tools.gitlab-ci.yml
-  - local: ci/factory/factory-produce.gitlab-ci.yml
-  - local: ci/factory/factory-gates.gitlab-ci.yml
-  - local: ci/factory/factory-merge-request.gitlab-ci.yml
+  - local: packages/gitlab-pipeline/ci/factory-tools.gitlab-ci.yml
+    inputs:
+      factory-repository: $[[ inputs.factory-repository ]]
+      factory-version: $[[ inputs.factory-version ]]
+      packages-path: $[[ inputs.packages-path ]]
+      apm-version: $[[ inputs.apm-version ]]
+      apm-installer: $[[ inputs.apm-installer ]]
+      npm-registry: $[[ inputs.npm-registry ]]
+      goproxy: $[[ inputs.goproxy ]]
+      image: $[[ inputs.image ]]
+      runner-tags: $[[ inputs.runner-tags ]]
+  - local: packages/gitlab-pipeline/ci/factory-produce.gitlab-ci.yml
+    inputs:
+      intent: $[[ inputs.intent ]]
+  - local: packages/gitlab-pipeline/ci/factory-gates.gitlab-ci.yml
+  - local: packages/gitlab-pipeline/ci/factory-merge-request.gitlab-ci.yml

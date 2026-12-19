@@ -29,5 +29,5 @@ None recorded.
 - `packages/gitlab-pipeline/ci/factory-produce.gitlab-ci.yml`
 - `packages/gitlab-pipeline/ci/factory-gates.gitlab-ci.yml`
 - `packages/gitlab-pipeline/ci/factory-merge-request.gitlab-ci.yml`
-- `internal/factorytest/pipelines_test.go::TestTheGitLabPipelineIsSound`
+- `packages/gitlab-pipeline/pipelines_test.go::TestTheGitLabPipelineIsSound`
 - `docs/run-in-a-pipeline.md`

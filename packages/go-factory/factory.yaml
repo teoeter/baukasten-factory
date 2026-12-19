@@ -1,5 +1,5 @@
 # The loops and steps of a software factory for Go, shipped as a package.
-# Specification: schemas/factory.schema.yaml (fgc/v1alpha1)
+# Specification: fgc/schemas/factory.schema.yaml (fgc/v1alpha1)
 #
 # This package defines the shape of the factory and nothing else. What the
 # factory can do comes from the packages installed beside it: each one

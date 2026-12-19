@@ -60,7 +60,7 @@ The factory operator wants to know, before the first run and after each change t
 ```gherkin
 @AC-0002-01 @main
 Scenario: A valid installation is reported as valid
-  # Verified by: internal/cli/cli_test.go::TestValidateAcceptsAValidWorkspace
+  # Verified by: cli/internal/cli/cli_test.go::TestValidateAcceptsAValidWorkspace
   Given a project with a valid factory definition and one installed package with a valid contract
   When the factory operator asks the factory to validate the factory
   Then the command succeeds
@@ -82,7 +82,7 @@ Scenario: A configuration error stops a job of the pipeline
 ```gherkin
 @AC-0002-03 @alt-2a @BR-0003
 Scenario: A project without a record of the installed packages is a configuration error
-  # Verified by: internal/cli/cli_test.go::TestValidateFailsWithoutALockfile
+  # Verified by: cli/internal/cli/cli_test.go::TestValidateFailsWithoutALockfile
   Given a project whose record of the installed packages is missing
   When the factory operator asks the factory to validate the factory
   Then the command reports a configuration error
@@ -93,7 +93,7 @@ Scenario: A project without a record of the installed packages is a configuratio
 ```gherkin
 @AC-0002-04 @alt-3a
 Scenario: An extension that names an undefined component is rejected
-  # Verified by: internal/contract/contract_test.go::TestParseRejectsAnExtensionThatNamesAnUndefinedComponent
+  # Verified by: fgc/contract/contract_test.go::TestParseRejectsAnExtensionThatNamesAnUndefinedComponent
   Given a contract whose extension names a component that the contract does not define
   When the factory reads the contract
   Then the factory rejects the contract and names the component
@@ -103,7 +103,7 @@ Scenario: An extension that names an undefined component is rejected
 ```gherkin
 @AC-0002-05 @alt-4a @BR-0007 @BR-0111
 Scenario: A contract that does not match its package is rejected
-  # Verified by: internal/apm/apm_test.go::TestDiscoverErrors
+  # Verified by: core/internal/apm/apm_test.go::TestDiscoverErrors
   Given an installed package whose contract is for another package, or declares a skill, an instruction or a rubric that the package does not ship
   When the factory reads the installed packages
   Then the factory reports an error that names the contract
@@ -113,7 +113,7 @@ Scenario: A contract that does not match its package is rejected
 ```gherkin
 @AC-0002-06 @alt-5a @BR-0001 @BR-0009
 Scenario: The factory needs exactly one factory definition
-  # Verified by: internal/assembly/assembly_test.go::TestLoadFailsWithoutAFactoryAndWithMoreThanOne
+  # Verified by: core/internal/assembly/assembly_test.go::TestLoadFailsWithoutAFactoryAndWithMoreThanOne
   Given a project without a factory definition of its own
   And either no installed package or two installed packages that ship a factory definition
   When the factory operator asks the factory to validate the factory
@@ -125,7 +125,7 @@ Scenario: The factory needs exactly one factory definition
 ```gherkin
 @AC-0002-07 @alt-5b @BR-0001
 Scenario: A factory definition that breaks the format is rejected
-  # Verified by: internal/factory/factory_test.go::TestParseRejectsInvalidFactories
+  # Verified by: fgc/factory/factory_test.go::TestParseRejectsInvalidFactories
   Given a factory definition whose entry loop is not defined, whose loop repeats a step, whose step runs an unknown loop, whose loops form a cycle, or that has an unknown key
   When the factory reads the factory definition
   Then the factory rejects it and says what is wrong
@@ -135,7 +135,7 @@ Scenario: A factory definition that breaks the format is rejected
 ```gherkin
 @AC-0002-08 @alt-5c @BR-0001 @BR-0009
 Scenario: The factory definition of the project wins and the factory says so
-  # Verified by: internal/assembly/assembly_test.go::TestTheWorkspaceFactoryWinsOverAPackageAndSaysSo
+  # Verified by: core/internal/assembly/assembly_test.go::TestTheWorkspaceFactoryWinsOverAPackageAndSaysSo
   Given a project with a factory definition of its own
   And an installed package that ships a factory definition
   When the factory operator asks the factory to validate the factory
@@ -147,7 +147,7 @@ Scenario: The factory definition of the project wins and the factory says so
 ```gherkin
 @AC-0002-09 @alt-6a @BR-0008
 Scenario: A contract that requires a missing package is a configuration error
-  # Verified by: internal/cli/produce_test.go::TestAnInstallationWithAMissingPackageIsAConfigurationError
+  # Verified by: cli/internal/cli/produce_test.go::TestAnInstallationWithAMissingPackageIsAConfigurationError
   Given an installed package whose contract requires a package that is not installed
   When the factory operator asks the factory to validate the factory
   Then the command reports a configuration error
@@ -158,7 +158,7 @@ Scenario: A contract that requires a missing package is a configuration error
 ```gherkin
 @AC-0002-10 @alt-6b @BR-0004
 Scenario: A step that requires a package needs a blocking check of that package
-  # Verified by: internal/assembly/assembly_test.go::TestAStepRequiresABlockingCheckOfEachPackageItNames
+  # Verified by: core/internal/assembly/assembly_test.go::TestAStepRequiresABlockingCheckOfEachPackageItNames
   Given a step of the factory definition that requires a package
   And the package is not installed, or it adds no check to the gate of that step, or its check only warns
   When the factory operator asks the factory to validate the factory
@@ -169,7 +169,7 @@ Scenario: A step that requires a package needs a blocking check of that package
 ```gherkin
 @AC-0002-11 @alt-7a @BR-0001
 Scenario: An extension of an unknown step gives a warning, not an error
-  # Verified by: internal/cli/cli_test.go::TestValidateWarnsAboutExtensionsOfStepsTheFactoryLacks
+  # Verified by: cli/internal/cli/cli_test.go::TestValidateWarnsAboutExtensionsOfStepsTheFactoryLacks
   Given an installed contract that extends a step that the factory does not have
   When the factory operator asks the factory to validate the factory
   Then the command succeeds
@@ -180,7 +180,7 @@ Scenario: An extension of an unknown step gives a warning, not an error
 ```gherkin
 @AC-0002-12 @alt-7b
 Scenario: Guidance for a step that runs a loop gives a warning, not an error
-  # Verified by: internal/cli/cli_test.go::TestValidateWarnsAboutGuidanceForAStepThatRunsALoop
+  # Verified by: cli/internal/cli/cli_test.go::TestValidateWarnsAboutGuidanceForAStepThatRunsALoop
   Given an installed contract that gives a skill and an instruction to a step that runs a loop
   When the factory operator asks the factory to validate the factory
   Then the command succeeds
@@ -189,5 +189,5 @@ Scenario: Guidance for a step that runs a loop gives a warning, not an error
 
 ## Traceability
 - Commands: `factory validate`, `factory validate --workspace <dir> --factory <file>`, job setup `.factory-tools` in `packages/gitlab-pipeline/ci/factory-tools.gitlab-ci.yml`
-- Code: `internal/cli/cli.go` (`validateCmd`), `internal/ops/ops.go` (`Open`, `Warnings`), `internal/assembly`, `internal/apm`, `internal/contract`, `internal/factory`, `internal/gate/resolve.go` (`UnknownAddresses`), `internal/step/step.go` (`Warnings`), `schemas/contract.schema.yaml`, `schemas/factory.schema.yaml`
+- Code: `cli/internal/cli/cli.go` (`validateCmd`), `core/ops/ops.go` (`Open`, `Warnings`), `core/internal/assembly`, `core/internal/apm`, `fgc/contract`, `fgc/factory`, `core/gate/resolve.go` (`UnknownAddresses`), `core/step/step.go` (`Warnings`), `fgc/schemas/contract.schema.yaml`, `fgc/schemas/factory.schema.yaml`
 - Documents: [Validate the factory and the contracts](../../run-the-factory.md#3-validate-the-factory-and-the-contracts), [Set up the repository on GitLab](../../run-in-a-pipeline.md#3-set-up-the-repository-on-gitlab)

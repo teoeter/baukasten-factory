@@ -53,7 +53,7 @@ The package author wants the agent of a step to know what the package knows, suc
 ```gherkin
 @AC-0601-01 @main @BR-0002 @BR-0003
 Scenario: An instruction and a skill of a package reach the brief of their step
-  # Verified by: internal/cli/cli_test.go::TestStepPrintsInstructionsThenSkillsWithTheirContent
+  # Verified by: cli/internal/cli/cli_test.go::TestStepPrintsInstructionsThenSkillsWithTheirContent
   Given the installed package "demo" ships the instruction "house-style" and the skill "writer"
   And its contract gives both to the step "outer/specify"
   When the brief of "outer/specify" is built
@@ -65,7 +65,7 @@ Scenario: An instruction and a skill of a package reach the brief of their step
 ```gherkin
 @AC-0601-02 @alt-3a @BR-0001
 Scenario: An entry for a step that the factory does not have is never applied
-  # Verified by: internal/cli/cli_test.go::TestValidateWarnsAboutExtensionsOfStepsTheFactoryLacks
+  # Verified by: cli/internal/cli/cli_test.go::TestValidateWarnsAboutExtensionsOfStepsTheFactoryLacks
   Given the contract of an installed package has an entry for the step "outer/audit"
   And the factory definition has no step "outer/audit"
   When the factory checks the factory and its contracts
@@ -77,7 +77,7 @@ Scenario: An entry for a step that the factory does not have is never applied
 ```gherkin
 @AC-0601-03 @alt-3b
 Scenario: Guidance for a step that runs another loop is not loaded
-  # Verified by: internal/cli/cli_test.go::TestValidateWarnsAboutGuidanceForAStepThatRunsALoop
+  # Verified by: cli/internal/cli/cli_test.go::TestValidateWarnsAboutGuidanceForAStepThatRunsALoop
   Given the contract of an installed package gives a skill and an instruction to the step "outer/build"
   And the step "outer/build" runs another loop
   When the factory checks the factory and its contracts
@@ -89,7 +89,7 @@ Scenario: Guidance for a step that runs another loop is not loaded
 ```gherkin
 @AC-0601-04 @alt-5a
 Scenario: A contract whose entry names an undefined component is refused
-  # Verified by: internal/contract/contract_test.go::TestParseRejectsAnExtensionThatNamesAnUndefinedComponent
+  # Verified by: fgc/contract/contract_test.go::TestParseRejectsAnExtensionThatNamesAnUndefinedComponent
   Given an entry of a contract names the component "ghost"
   And the contract does not define "ghost"
   When the factory reads the contract
@@ -100,7 +100,7 @@ Scenario: A contract whose entry names an undefined component is refused
 ```gherkin
 @AC-0601-05 @alt-5b @BR-0007
 Scenario: A declared skill that the package does not ship is a configuration error
-  # Verified by: internal/cli/cli_test.go::TestValidateFailsWhenADeclaredSkillIsNotShipped
+  # Verified by: cli/internal/cli/cli_test.go::TestValidateFailsWhenADeclaredSkillIsNotShipped
   Given the contract of an installed package declares the skill "ghost"
   And the package does not ship the skill "ghost"
   When the factory checks the factory and its contracts
@@ -111,7 +111,7 @@ Scenario: A declared skill that the package does not ship is a configuration err
 ```gherkin
 @AC-0601-06 @alt-8a @BR-0205
 Scenario: A tool that the guidance needs and the settings deny is refused
-  # Verified by: internal/runner/runner_test.go::TestAnAgentGetsTheToolsThatTheGuidanceOfItsStepNeeds
+  # Verified by: core/runner/runner_test.go::TestAnAgentGetsTheToolsThatTheGuidanceOfItsStepNeeds
   Given an instruction of the step "inner/implement" needs a tool that runs the Go toolchain and a tool that fetches web pages
   And the settings of the run deny the tool that fetches web pages
   When the factory starts the coding agent of "inner/implement"
@@ -122,5 +122,5 @@ Scenario: A tool that the guidance needs and the settings deny is refused
 
 ## Traceability
 - Commands: `apm install`, `factory validate`, `factory plan`, `factory step --loop <loop> --step <step>`, `factory produce`
-- Code: `schemas/contract.schema.yaml`, `internal/contract/contract.go` (`Parse`), `internal/apm/apm.go` (`Installed`, `checkGuidance`), `internal/step/step.go` (`Resolve`, `Warnings`), `internal/gate/resolve.go` (`UnknownAddresses`), `internal/prompt/prompt.go` (`System`), `internal/runcfg/runcfg.go` (`Grant`), `internal/runner/runner.go` (`work`, `session`)
+- Code: `fgc/schemas/contract.schema.yaml`, `fgc/contract/contract.go` (`Parse`), `core/internal/apm/apm.go` (`Installed`, `checkGuidance`), `core/step/step.go` (`Resolve`, `Warnings`), `core/gate/resolve.go` (`UnknownAddresses`), `core/internal/prompt/prompt.go` (`System`), `core/internal/runcfg/runcfg.go` (`Grant`), `core/runner/runner.go` (`work`, `session`)
 - Documents: [Write your own package](../../../README.md#write-your-own-package), [See what the packages add to each step](../../run-the-factory.md#4-see-what-the-packages-add-to-each-step)

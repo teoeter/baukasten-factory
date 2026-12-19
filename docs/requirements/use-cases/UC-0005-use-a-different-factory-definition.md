@@ -52,7 +52,7 @@ The factory operator wants the factory to run other loops and steps: those of an
 ```gherkin
 @AC-0005-01 @main @BR-0001 @BR-0009
 Scenario: The factory definition comes from the installed package that ships one
-  # Verified by: internal/assembly/assembly_test.go::TestAnInstalledPackageShipsTheFactory
+  # Verified by: core/internal/assembly/assembly_test.go::TestAnInstalledPackageShipsTheFactory
   Given a project without a factory definition of its own
   And one installed package that ships a factory definition
   When the factory assembles the factory
@@ -64,7 +64,7 @@ Scenario: The factory definition comes from the installed package that ships one
 ```gherkin
 @AC-0005-02 @alt-1a @BR-0001 @BR-0009
 Scenario: The factory definition of the project wins and the factory says so
-  # Verified by: internal/assembly/assembly_test.go::TestTheWorkspaceFactoryWinsOverAPackageAndSaysSo
+  # Verified by: core/internal/assembly/assembly_test.go::TestTheWorkspaceFactoryWinsOverAPackageAndSaysSo
   Given a project with a factory definition of its own
   And an installed package that ships a factory definition
   When the factory assembles the factory
@@ -76,7 +76,7 @@ Scenario: The factory definition of the project wins and the factory says so
 ```gherkin
 @AC-0005-03 @alt-1b @BR-0001 @BR-0009
 Scenario: The factory reads the factory definition from the file that is named
-  # Verified by: internal/cli/cli_test.go::TestFactoryFlagAcceptsAnAbsolutePath
+  # Verified by: cli/internal/cli/cli_test.go::TestFactoryFlagAcceptsAnAbsolutePath
   Given a factory definition outside the project
   When the factory operator asks the factory to validate the factory and names that file by its absolute path
   Then the command succeeds
@@ -98,7 +98,7 @@ Scenario: A named factory definition inside a package does not bring the runner 
 ```gherkin
 @AC-0005-04 @alt-4a @BR-0001 @BR-0009
 Scenario: Two packages that ship a factory definition are a configuration error
-  # Verified by: internal/assembly/assembly_test.go::TestLoadFailsWithoutAFactoryAndWithMoreThanOne
+  # Verified by: core/internal/assembly/assembly_test.go::TestLoadFailsWithoutAFactoryAndWithMoreThanOne
   Given a project without a factory definition of its own
   And two installed packages that ship a factory definition
   When the factory assembles the factory
@@ -109,7 +109,7 @@ Scenario: Two packages that ship a factory definition are a configuration error
 ```gherkin
 @AC-0005-05 @alt-4b @BR-0001 @BR-0009
 Scenario: Without a factory definition there is no factory
-  # Verified by: internal/assembly/assembly_test.go::TestLoadFailsWithoutAFactoryAndWithMoreThanOne
+  # Verified by: core/internal/assembly/assembly_test.go::TestLoadFailsWithoutAFactoryAndWithMoreThanOne
   Given a project without a factory definition of its own
   And no installed package that ships a factory definition
   When the factory assembles the factory
@@ -120,7 +120,7 @@ Scenario: Without a factory definition there is no factory
 ```gherkin
 @AC-0005-06 @alt-5a @BR-0009
 Scenario: A named factory definition that does not exist is not replaced by another
-  # Verified by: internal/assembly/assembly_test.go::TestANamedFactoryFileMustExist
+  # Verified by: core/internal/assembly/assembly_test.go::TestANamedFactoryFileMustExist
   Given an installed package that ships a factory definition
   When the factory assembles the factory with a named factory definition that does not exist
   Then the factory reports an error
@@ -131,7 +131,7 @@ Scenario: A named factory definition that does not exist is not replaced by anot
 ```gherkin
 @AC-0005-07 @alt-5b @BR-0004
 Scenario: A step of the other factory definition requires a package that does not block its gate
-  # Verified by: internal/assembly/assembly_test.go::TestAStepRequiresABlockingCheckOfEachPackageItNames
+  # Verified by: core/internal/assembly/assembly_test.go::TestAStepRequiresABlockingCheckOfEachPackageItNames
   Given a factory definition whose step requires a package
   And the package is not installed, or it adds no check to the gate of that step, or its check only warns
   When the factory assembles the factory
@@ -142,7 +142,7 @@ Scenario: A step of the other factory definition requires a package that does no
 ```gherkin
 @AC-0005-08 @alt-5c @BR-0001
 Scenario: An extension of a step that the factory definition lacks gives a warning
-  # Verified by: internal/cli/cli_test.go::TestValidateWarnsAboutExtensionsOfStepsTheFactoryLacks
+  # Verified by: cli/internal/cli/cli_test.go::TestValidateWarnsAboutExtensionsOfStepsTheFactoryLacks
   Given an installed contract that extends a step that the factory definition does not have
   When the factory operator asks the factory to validate the factory
   Then the command succeeds
@@ -153,7 +153,7 @@ Scenario: An extension of a step that the factory definition lacks gives a warni
 ```gherkin
 @AC-0005-10 @alt-5d @BR-0001
 Scenario: A factory definition that breaks the format is rejected
-  # Verified by: internal/factory/factory_test.go::TestParseRejectsInvalidFactories
+  # Verified by: fgc/factory/factory_test.go::TestParseRejectsInvalidFactories
   Given a factory definition whose entry loop is not defined, whose loop repeats a step, whose step runs an unknown loop, whose loops form a cycle, or that has an unknown key
   When the factory reads the factory definition
   Then the factory rejects it and says what is wrong
@@ -161,5 +161,5 @@ Scenario: A factory definition that breaks the format is rejected
 
 ## Traceability
 - Commands: `apm install`, `factory validate`, `factory validate --factory <file>`, `--factory` on every command
-- Code: `internal/assembly/assembly.go` (`Load`, `locate`, `Origin`), `internal/apm/apm.go` (`Installed`, `FactoryFile`), `internal/factory`, `internal/ops/ops.go` (`Open`, `RunnerFile`), `internal/cli/cli.go`
+- Code: `core/internal/assembly/assembly.go` (`Load`, `locate`, `Origin`), `core/internal/apm/apm.go` (`Installed`, `FactoryFile`), `fgc/factory`, `core/ops/ops.go` (`Open`, `RunnerFile`), `cli/internal/cli/cli.go`
 - Documents: [Use a different factory](../../run-the-factory.md#use-a-different-factory), [Exit codes and flags](../../run-the-factory.md#exit-codes-and-flags)

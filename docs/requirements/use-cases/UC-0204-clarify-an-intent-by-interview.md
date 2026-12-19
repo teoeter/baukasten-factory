@@ -53,7 +53,7 @@ None.
 ```gherkin
 @AC-0204-01 @main
 Scenario: The interview asks one question at a time and ends with the intent
-  # Verified by: internal/tui/intent_test.go::TestGrillMeAsksOneQuestionAtATimeAndEndsWithTheIntent
+  # Verified by: cli/internal/tui/intent_test.go::TestGrillMeAsksOneQuestionAtATimeAndEndsWithTheIntent
   Given the requester has chosen the interview for a new run
   And the factory shows the opening question as question 1 of at most 12
   When the requester answers it and agrees to the first call of the analyst model
@@ -67,7 +67,7 @@ Scenario: The interview asks one question at a time and ends with the intent
 ```gherkin
 @AC-0204-02 @alt-3a
 Scenario: The interview asks for an answer first
-  # Verified by: internal/tui/intent_test.go::TestGrillMeAsksOneQuestionAtATimeAndEndsWithTheIntent
+  # Verified by: cli/internal/tui/intent_test.go::TestGrillMeAsksOneQuestionAtATimeAndEndsWithTheIntent
   Given the factory shows the opening question
   When the requester sends no answer
   Then the factory asks for an answer first
@@ -89,7 +89,7 @@ Scenario: The interview does not ask the analyst model when the requester does n
 ```gherkin
 @AC-0204-04 @alt-6a
 Scenario: A failed call keeps the answer to send it again
-  # Verified by: internal/tui/intent_test.go::TestGrillMeKeepsTheAnswerWhenClaudeFails
+  # Verified by: cli/internal/tui/intent_test.go::TestGrillMeKeepsTheAnswerWhenClaudeFails
   Given the analyst model reports that it is not logged in
   When the requester answers the opening question and agrees to the call
   Then the factory shows the error
@@ -112,7 +112,7 @@ Scenario: The requester cancels a question to the analyst model
 ```gherkin
 @AC-0204-06 @alt-9a
 Scenario: The requester stops the interview and gets the intent
-  # Verified by: internal/tui/intent_test.go::TestGrillMeWritesTheIntentWhenThePersonHasHadEnough
+  # Verified by: cli/internal/tui/intent_test.go::TestGrillMeWritesTheIntentWhenThePersonHasHadEnough
   Given the analyst model has three more questions to ask
   When the requester answers the opening question, asks for the intent now and agrees to the call
   Then the analyst model is asked once
@@ -123,7 +123,7 @@ Scenario: The requester stops the interview and gets the intent
 ```gherkin
 @AC-0204-07 @alt-9b
 Scenario: The factory asks before it drops what was said
-  # Verified by: internal/tui/intent_test.go::TestGrillMeKeepsTheAnswerWhenClaudeFails
+  # Verified by: cli/internal/tui/intent_test.go::TestGrillMeKeepsTheAnswerWhenClaudeFails
   Given the requester has written an answer in the interview
   When the requester leaves the interview
   Then the factory asks whether to leave the interview and drop what was said
@@ -133,7 +133,7 @@ Scenario: The factory asks before it drops what was said
 ```gherkin
 @AC-0204-08 @alt-10a
 Scenario: At 12 questions the analyst model is asked for the intent
-  # Verified by: internal/intent/claudecli/claudecli_test.go::TestAnInterviewAtItsLimitAsksForTheIntent
+  # Verified by: core/intent/claudecli/claudecli_test.go::TestAnInterviewAtItsLimitAsksForTheIntent
   Given an interview with 12 questions and answers
   When the factory asks the analyst model for its reply
   Then the factory tells the analyst model to write the intent now
@@ -141,5 +141,5 @@ Scenario: At 12 questions the analyst model is asked for the intent
 
 ## Traceability
 - Commands: `factory ui` (New run: Grill me). A pipeline has no command for an interview.
-- Code: `internal/tui/grill.go`, `internal/tui/call.go`, `internal/ops/intent.go` (`Engine.Interview`), `internal/intent/analyst.go` (`Opening`, `MaxQuestions`, `Analyst.Interview`), `internal/intent/claudecli`
+- Code: `cli/internal/tui/grill.go`, `cli/internal/tui/call.go`, `core/ops/intent.go` (`Engine.Interview`), `core/intent/analyst.go` (`Opening`, `MaxQuestions`, `Analyst.Interview`), `core/intent/claudecli`
 - Documents: [Give the intent in the workbench](../../run-the-factory.md#give-the-intent-in-the-workbench), [In a terminal: the workbench](../../../README.md#in-a-terminal-the-workbench)

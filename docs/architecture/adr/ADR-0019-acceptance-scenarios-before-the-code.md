@@ -26,5 +26,5 @@ None recorded.
 - `packages/go-factory/factory.yaml`
 - `packages/go-factory/runner.yaml`
 - `packages/go-acceptance/contract.yaml`
-- `internal/contract/contract_test.go::TestLoadTheGoAcceptanceContract`
-- `internal/runner/runner_test.go::TestAnAgentThatChangesAPathItsStepProtectsStopsTheRun`
+- `fgc/contract/contract_test.go::TestLoadTheGoAcceptanceContract`
+- `core/runner/runner_test.go::TestAnAgentThatChangesAPathItsStepProtectsStopsTheRun`

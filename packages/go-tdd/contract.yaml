@@ -1,5 +1,5 @@
 # Federated Gate Contract for the go-tdd package.
-# Specification: schemas/contract.schema.yaml (fgc/v1alpha1)
+# Specification: fgc/schemas/contract.schema.yaml (fgc/v1alpha1)
 apiVersion: fgc/v1alpha1
 kind: Contract
 package: go-tdd

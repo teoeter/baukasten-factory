@@ -51,7 +51,7 @@ The requester wants to say what should change and why, in the five sections of a
 ```gherkin
 @AC-0201-01 @main @BR-0602
 Scenario: The requester writes an intent in the workbench and saves it
-  # Verified by: internal/tui/intent_test.go::TestSaveWritesTheIntentIntoTheWorkspace
+  # Verified by: cli/internal/tui/intent_test.go::TestSaveWritesTheIntentIntoTheWorkspace
   Given a workspace with a factory that can run
   And the requester has pasted an intent with the title and the five sections into the template of the workbench
   When the requester sends the intent to the review and saves it
@@ -63,7 +63,7 @@ Scenario: The requester writes an intent in the workbench and saves it
 ```gherkin
 @AC-0201-02 @alt-1a @BR-0602
 Scenario: The requester gets the template of an intent as a file
-  # Verified by: internal/cli/intent_test.go::TestIntentNewWritesTheTemplateAndPrintsWhere
+  # Verified by: cli/internal/cli/intent_test.go::TestIntentNewWritesTheTemplateAndPrintsWhere
   Given a workspace with a factory that can run
   When the requester asks for the template of an intent with the title "Cancel an order" and the author "ana"
   Then the factory writes a new file below the folder of the intents, in a folder whose name ends with "cancel-an-order"
@@ -76,7 +76,7 @@ Scenario: The requester gets the template of an intent as a file
 ```gherkin
 @AC-0201-03 @alt-1b
 Scenario: The wizard asks for the title and each section in turn
-  # Verified by: internal/tui/intent_test.go::TestTheWizardAsksForTheTitleAndEverySectionInTurn
+  # Verified by: cli/internal/tui/intent_test.go::TestTheWizardAsksForTheTitleAndEverySectionInTurn
   Given the requester has chosen the wizard for a new run
   When the requester answers the title and the sections one step at a time, and leaves the constraints empty
   Then each step shows its question, its line of guidance and an example
@@ -88,7 +88,7 @@ Scenario: The wizard asks for the title and each section in turn
 ```gherkin
 @AC-0201-04 @alt-3a
 Scenario: A complete intent pasted into the template takes its place
-  # Verified by: internal/tui/intent_test.go::TestAPastedIntentTakesThePlaceOfTheTemplateAndPassesTheRules
+  # Verified by: cli/internal/tui/intent_test.go::TestAPastedIntentTakesThePlaceOfTheTemplateAndPassesTheRules
   Given the template of an intent is open and nothing is written in it
   When the requester pastes a complete intent and sends it to the review
   Then the review shows the pasted intent and none of the template
@@ -99,7 +99,7 @@ Scenario: A complete intent pasted into the template takes its place
 ```gherkin
 @AC-0201-05 @alt-3b
 Scenario: The factory asks before it drops what the requester wrote
-  # Verified by: internal/tui/intent_test.go::TestTheWizardAsksBeforeItDropsWhatWasWritten
+  # Verified by: cli/internal/tui/intent_test.go::TestTheWizardAsksBeforeItDropsWhatWasWritten
   Given the requester has written a title in the wizard
   When the requester leaves the wizard
   Then the factory asks whether to drop what was written
@@ -110,7 +110,7 @@ Scenario: The factory asks before it drops what the requester wrote
 ```gherkin
 @AC-0201-06 @alt-6a
 Scenario: The factory asks before it leaves an intent that is not saved
-  # Verified by: internal/tui/intent_test.go::TestAnIntentThatIsNotSavedAsksBeforeItIsLeft
+  # Verified by: cli/internal/tui/intent_test.go::TestAnIntentThatIsNotSavedAsksBeforeItIsLeft
   Given the review shows an intent that is not saved
   When the requester leaves the review
   Then the factory asks whether to leave the intent that is not saved
@@ -122,7 +122,7 @@ Scenario: The factory asks before it leaves an intent that is not saved
 ```gherkin
 @AC-0201-07 @alt-6b
 Scenario: Going on from the review saves the intent and opens the start of a run
-  # Verified by: internal/tui/intent_test.go::TestARunStartsFromTheIntentAndRecordsItsFile
+  # Verified by: cli/internal/tui/intent_test.go::TestARunStartsFromTheIntentAndRecordsItsFile
   Given the review shows an intent that meets the rules
   When the requester goes on to start a run
   Then the factory saves the intent below the folder of the intents
@@ -133,7 +133,7 @@ Scenario: Going on from the review saves the intent and opens the start of a run
 ```gherkin
 @AC-0201-08 @alt-6c
 Scenario: The factory asks before it builds from an intent with findings
-  # Verified by: internal/tui/intent_test.go::TestAnIntentWithFindingsAsksBeforeTheFactoryBuildsFromIt
+  # Verified by: cli/internal/tui/intent_test.go::TestAnIntentWithFindingsAsksBeforeTheFactoryBuildsFromIt
   Given the review shows an intent whose constraints say only "TBD"
   When the requester goes on to start a run
   Then the factory says that the rules have 1 finding and asks whether to go on
@@ -145,7 +145,7 @@ Scenario: The factory asks before it builds from an intent with findings
 ```gherkin
 @AC-0201-09 @alt-7a @BR-0602
 Scenario: A second intent of the same title gets a folder of its own
-  # Verified by: internal/ops/intent_test.go::TestSaveIntentKeepsTheFileOfAnotherIntentAndWritesItsOwnAgain
+  # Verified by: core/ops/intent_test.go::TestSaveIntentKeepsTheFileOfAnotherIntentAndWritesItsOwnAgain
   Given an intent "Cancel an order" was saved today
   When the requester saves another intent "Cancel an order" that was not saved before
   Then the factory writes it into a new folder whose name ends with "-2"
@@ -155,7 +155,7 @@ Scenario: A second intent of the same title gets a folder of its own
 ```gherkin
 @AC-0201-10 @alt-7b
 Scenario: An intent that was saved before is written into its file again
-  # Verified by: internal/ops/intent_test.go::TestSaveIntentKeepsTheFileOfAnotherIntentAndWritesItsOwnAgain
+  # Verified by: core/ops/intent_test.go::TestSaveIntentKeepsTheFileOfAnotherIntentAndWritesItsOwnAgain
   Given an intent was saved
   When the requester changes its title and saves it again
   Then the factory writes it into the same file
@@ -166,7 +166,7 @@ Scenario: An intent that was saved before is written into its file again
 ```gherkin
 @AC-0201-11 @alt-7c
 Scenario: An intent without text is not saved
-  # Verified by: internal/ops/intent_test.go::TestSaveIntentWritesOnlyBelowTheFolderOfTheIntents
+  # Verified by: core/ops/intent_test.go::TestSaveIntentWritesOnlyBelowTheFolderOfTheIntents
   Given an intent whose text is only white space
   When the requester saves it
   Then the factory saves nothing and says that the intent has no text
@@ -174,5 +174,5 @@ Scenario: An intent without text is not saved
 
 ## Traceability
 - Commands: `factory ui` (New run: Write or paste, Wizard; the review: `s`, `enter`, `esc`), `factory intent new [title] [--author <name>]`
-- Code: `internal/intent/intent.go` (`Template`, `Doc.Markdown`, `Clean`, `File`), `internal/ops/intent.go` (`SaveIntent`, `SaveTemplate`), `internal/cli/intent.go` (`intentNewCmd`), `internal/tui/intake.go`, `internal/tui/compose.go`, `internal/tui/wizard.go`, `internal/tui/review.go`
+- Code: `core/intent/intent.go` (`Template`, `Doc.Markdown`, `Clean`, `File`), `core/ops/intent.go` (`SaveIntent`, `SaveTemplate`), `cli/internal/cli/intent.go` (`intentNewCmd`), `cli/internal/tui/intake.go`, `cli/internal/tui/compose.go`, `cli/internal/tui/wizard.go`, `cli/internal/tui/review.go`
 - Documents: [Write the intent](../../run-the-factory.md#write-the-intent), [Give the intent in the workbench](../../run-the-factory.md#give-the-intent-in-the-workbench), [Say what to build: the intent](../../../README.md#say-what-to-build-the-intent)

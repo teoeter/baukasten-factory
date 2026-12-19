@@ -8,7 +8,9 @@
 # merge is a rule of the project: approval rules, code owners, protected
 # branches.
 factory-merge-request:
-  image: $FACTORY_IMAGE
+  # The image and the runner tags of factory-tools, but not its setup: this
+  # job runs no engine.
+  extends: .factory-runner
   stage: deploy
   needs: [factory-gates]
   variables:

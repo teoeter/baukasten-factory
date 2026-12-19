@@ -56,7 +56,7 @@ The requester wants to stop a run before its end and continue it later, without 
 ```gherkin
 @AC-0304-01 @main @BR-0206
 Scenario: A run stops after a named step and continues without doing it again
-  # Verified by: internal/cli/produce_test.go::TestProduceStopsWhereAskedAndResumes
+  # Verified by: cli/internal/cli/produce_test.go::TestProduceStopsWhereAskedAndResumes
   Given a valid factory whose first step has guidance
   When the requester starts a run and asks it to stop after the first step
   Then the factory records the run as stopped
@@ -69,7 +69,7 @@ Scenario: A run stops after a named step and continues without doing it again
 ```gherkin
 @AC-0304-02 @alt-1a
 Scenario: An interrupted run is recorded as stopped
-  # Verified by: internal/runner/runner_test.go::TestACancelledRunStopsAndCanBeResumed
+  # Verified by: core/runner/runner_test.go::TestACancelledRunStopsAndCanBeResumed
   Given a run whose first agent session is at work
   When the requester interrupts the run
   Then the factory records the run as stopped
@@ -80,7 +80,7 @@ Scenario: An interrupted run is recorded as stopped
 ```gherkin
 @AC-0304-03 @alt-1b
 Scenario: The workbench asks before it stops a run, and the run can go on later
-  # Verified by: internal/tui/run_test.go::TestStopAsksFirstAndTheRunCanGoOnLater
+  # Verified by: cli/internal/tui/run_test.go::TestStopAsksFirstAndTheRunCanGoOnLater
   Given the workbench shows a run whose agent is at work
   When the requester asks to stop the run and answers no
   Then the run goes on
@@ -95,7 +95,7 @@ Scenario: The workbench asks before it stops a run, and the run can go on later
 ```gherkin
 @AC-0304-04 @alt-1c
 Scenario: Quitting the workbench stops the run first
-  # Verified by: internal/tui/run_test.go::TestQuitWhileARunGoesOnStopsTheRunBeforeTheWorkbenchCloses
+  # Verified by: cli/internal/tui/run_test.go::TestQuitWhileARunGoesOnStopsTheRunBeforeTheWorkbenchCloses
   Given the workbench shows a run whose agent is at work
   When the requester quits and confirms
   Then the factory records the run as stopped
@@ -106,7 +106,7 @@ Scenario: Quitting the workbench stops the run first
 ```gherkin
 @AC-0304-05 @alt-1d
 Scenario: The workbench refuses a run that would stop before it starts
-  # Verified by: internal/tui/request_test.go::TestARunCannotStopBeforeItStarts
+  # Verified by: cli/internal/tui/request_test.go::TestARunCannotStopBeforeItStarts
   Given the screen of a new run in the workbench
   When the requester chooses to start at the last step and to stop after the first step
   Then the workbench says that the run would stop before it starts
@@ -117,7 +117,7 @@ Scenario: The workbench refuses a run that would stop before it starts
 ```gherkin
 @AC-0304-06 @alt-4a @BR-0206
 Scenario: A continued run starts a failed step with its gate
-  # Verified by: internal/runner/runner_test.go::TestAResumedRunStartsAFailedStepWithItsGate
+  # Verified by: core/runner/runner_test.go::TestAResumedRunStartsAFailedStepWithItsGate
   Given a run that failed because the work of its first step did not pass the gate in three attempts
   And a person who repaired the file by hand
   When the requester continues the run
@@ -129,7 +129,7 @@ Scenario: A continued run starts a failed step with its gate
 ```gherkin
 @AC-0304-07 @alt-4b @BR-0206
 Scenario: An approval lets a waiting run continue without new work
-  # Verified by: internal/runner/runner_test.go::TestAMissingApprovalPausesTheRunAndAnApprovalResumesIt
+  # Verified by: core/runner/runner_test.go::TestAMissingApprovalPausesTheRunAndAnApprovalResumesIt
   Given a run that waits for approval at its last gate
   And an approval for the files as they are
   When the requester continues the run
@@ -141,7 +141,7 @@ Scenario: An approval lets a waiting run continue without new work
 ```gherkin
 @AC-0304-08 @alt-4c
 Scenario: A request cannot be given together with the run to continue
-  # Verified by: internal/cli/produce_test.go::TestProduceRefusesAnIntentBesideARequest
+  # Verified by: cli/internal/cli/produce_test.go::TestProduceRefusesAnIntentBesideARequest
   Given a workspace with a run
   When the requester gives a request as one value and asks to continue the newest run
   Then the factory reports a configuration error that says to give one of them
@@ -151,7 +151,7 @@ Scenario: A request cannot be given together with the run to continue
 ```gherkin
 @AC-0304-09 @alt-5a
 Scenario: A completed run cannot be continued
-  # Verified by: internal/cli/produce_test.go::TestProduceStopsWhereAskedAndResumes
+  # Verified by: cli/internal/cli/produce_test.go::TestProduceStopsWhereAskedAndResumes
   Given a run that is completed
   When the requester asks to continue it
   Then the factory reports a configuration error that says there is nothing to continue
@@ -161,7 +161,7 @@ Scenario: A completed run cannot be continued
 ```gherkin
 @AC-0304-10 @alt-5b
 Scenario: A run that does not exist is reported
-  # Verified by: internal/journal/journal_test.go::TestMissingRunsAreReported
+  # Verified by: core/journal/journal_test.go::TestMissingRunsAreReported
   Given a workspace without runs
   When the factory looks for the newest run, or for a run by its id
   Then it says how to start a run, or that the run does not exist
@@ -172,7 +172,7 @@ Scenario: A run that does not exist is reported
 ```gherkin
 @AC-0304-11 @alt-7a @BR-0202
 Scenario: A continued run does the work of a step again when the run gave up on its action
-  # Verified by: internal/runner/runner_test.go::TestARunThatGaveUpOnAFailedActionRunsTheAgentAndTheActionAgainWhenResumed
+  # Verified by: core/runner/runner_test.go::TestARunThatGaveUpOnAFailedActionRunsTheAgentAndTheActionAgainWhenResumed
   Given a run that failed because an action of its first step still failed after the last attempt
   When the action works again and the requester continues the run
   Then the factory starts a new session at the first step and runs its action once more
@@ -181,5 +181,5 @@ Scenario: A continued run does the work of a step again when the run gave up on 
 
 ## Traceability
 - Commands: `factory produce "<request>" --until <loop/step>`, `factory produce --resume <run-id>`, `factory produce --resume latest`, Ctrl-C during `factory produce`; the keys `s` and `r` and quitting on the workbench screen `Run`; `Start at` and `Stop after` on the workbench screen `New run`
-- Code: `internal/cli/produce.go`, `internal/ops/ops.go` (`LoadRun`, `Resumable`), `internal/runner/runner.go` (`Run`, `step`), `internal/journal`, `internal/tui/run.go`, `internal/tui/request.go`
+- Code: `cli/internal/cli/produce.go`, `core/ops/ops.go` (`LoadRun`, `Resumable`), `core/runner/runner.go` (`Run`, `step`), `core/journal`, `cli/internal/tui/run.go`, `cli/internal/tui/request.go`
 - Documents: [Stop, continue and look at a run](../../run-the-factory.md#stop-continue-and-look-at-a-run), [Watch a run](../../run-the-factory.md#watch-a-run), [The workbench](../../run-the-factory.md#the-workbench)

@@ -1,0 +1,23 @@
+apiVersion: fgc/v1alpha1
+kind: Tasks
+tasks:
+  - id: T1
+    title: Record a note
+    covers: [UC-003]
+    files: [app/go.mod, app/notes.go, app/notes_test.go]
+    needs: []
+  - id: T2
+    title: Plan the tasks of a day
+    covers: [UC-004]
+    files: [app/tasks.go, app/tasks_test.go]
+    needs: [T1]
+  - id: T3
+    title: Place an order
+    covers: [UC-001]
+    files: [app/orders.go, app/orders_test.go]
+    needs: [T1]
+  - id: T4
+    title: Cancel an order
+    covers: [UC-002]
+    files: [app/orders.go, app/orders_test.go]
+    needs: [T3]

@@ -28,12 +28,12 @@ The plan agent writes a task file beside the plan. Validators check it at the ga
 - A re-plan step, criteria per flow, judges in the scope of a task: out of scope of the design of the task ledger. It gives no reason.
 
 ## Evidence
-- `schemas/tasks.schema.yaml`
-- `internal/ledger/ledger.go`
-- `internal/runner/tasks.go`
-- `internal/ledger/ledger_test.go::TestTasksRunInTheOrderOfTheirNeedsAndThenOfTheFile`
-- `internal/runner/tasks_test.go::TestEachTaskRunsTheInnerLoopOnceInTheOrderOfItsNeeds`
-- `internal/runner/tasks_test.go::TestAFailedTaskFailsTheRunAndAResumeContinuesAtIt`
-- `internal/runner/tasks_test.go::TestTasksKeepSnapshotsInHiddenRefsAndLeaveHeadAlone`
-- `internal/runner/task_context_test.go::TestTheReportsOfAnEarlierTaskGoToTheNextTaskOnlyThroughItsHandoff`
+- `fgc/schemas/tasks.schema.yaml`
+- `core/internal/ledger/ledger.go`
+- `core/runner/tasks.go`
+- `core/internal/ledger/ledger_test.go::TestTasksRunInTheOrderOfTheirNeedsAndThenOfTheFile`
+- `core/runner/tasks_test.go::TestEachTaskRunsTheInnerLoopOnceInTheOrderOfItsNeeds`
+- `core/runner/tasks_test.go::TestAFailedTaskFailsTheRunAndAResumeContinuesAtIt`
+- `core/runner/tasks_test.go::TestTasksKeepSnapshotsInHiddenRefsAndLeaveHeadAlone`
+- `core/runner/task_context_test.go::TestTheReportsOfAnEarlierTaskGoToTheNextTaskOnlyThroughItsHandoff`
 - `packages/tasks/contract.yaml`

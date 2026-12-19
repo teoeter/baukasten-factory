@@ -61,7 +61,7 @@ The factory operator wants to decide how the agents of a run work and how far th
 ```gherkin
 @AC-0006-01 @main @BR-0202
 Scenario: A step takes the settings for every step and overrides single fields
-  # Verified by: internal/runcfg/runcfg_test.go::TestAStepOverridesSingleFieldsAndInheritsTheRest
+  # Verified by: core/internal/runcfg/runcfg_test.go::TestAStepOverridesSingleFieldsAndInheritsTheRest
   Given runner settings whose settings for every step name a model, 2 attempts and a cost limit for a session
   And settings of one step that name its own tools and 4 attempts
   When the factory takes the settings of that step
@@ -73,7 +73,7 @@ Scenario: A step takes the settings for every step and overrides single fields
 ```gherkin
 @AC-0006-02 @alt-3a @BR-0210
 Scenario: The runner settings come from the package of the factory unless the project has its own
-  # Verified by: internal/cli/produce_test.go::TestTheRunnerSettingsComeFromTheFactoryPackageUnlessTheWorkspaceHasItsOwn
+  # Verified by: cli/internal/cli/produce_test.go::TestTheRunnerSettingsComeFromTheFactoryPackageUnlessTheWorkspaceHasItsOwn
   Given a factory definition that comes from an installed package
   And runner settings of that package that name a step the factory does not have
   When the requester starts a run
@@ -85,7 +85,7 @@ Scenario: The runner settings come from the package of the factory unless the pr
 ```gherkin
 @AC-0006-03 @alt-3b @BR-0202 @BR-0210
 Scenario: Without runner settings the built-in settings apply
-  # Verified by: internal/runcfg/runcfg_test.go::TestAMissingFileGivesTheBuiltInDefaults
+  # Verified by: core/internal/runcfg/runcfg_test.go::TestAMissingFileGivesTheBuiltInDefaults
   Given no runner settings
   When the factory takes the settings of a step
   Then the step gets the default model of the agent, 3 attempts and 30 minutes for a session
@@ -107,7 +107,7 @@ Scenario: The factory reads the runner settings from the file that is named
 ```gherkin
 @AC-0006-05 @alt-4a @BR-0211
 Scenario: Runner settings for a step the factory lacks are a configuration error
-  # Verified by: internal/cli/produce_test.go::TestProduceRejectsRunnerSettingsForAnUnknownStep
+  # Verified by: cli/internal/cli/produce_test.go::TestProduceRejectsRunnerSettingsForAnUnknownStep
   Given runner settings that name a step the factory does not have
   When the requester starts a run
   Then the command reports a configuration error
@@ -118,7 +118,7 @@ Scenario: Runner settings for a step the factory lacks are a configuration error
 ```gherkin
 @AC-0006-06 @alt-6a @BR-0205
 Scenario: A tool that the runner settings deny is not granted when a package asks for it
-  # Verified by: internal/runner/runner_test.go::TestAnAgentGetsTheToolsThatTheGuidanceOfItsStepNeeds
+  # Verified by: core/runner/runner_test.go::TestAnAgentGetsTheToolsThatTheGuidanceOfItsStepNeeds
   Given an instruction of a package that needs a shell tool and a tool that the runner settings deny
   When the factory starts the agent of the step that loads the instruction
   Then the agent gets the shell tool beside the tools of its step
@@ -130,7 +130,7 @@ Scenario: A tool that the runner settings deny is not granted when a package ask
 ```gherkin
 @AC-0006-07 @alt-7a @BR-0204
 Scenario: Each task adds to the cost limit of the run
-  # Verified by: internal/runner/tasks_test.go::TestEachTaskAddsToTheBudgetOfTheRun
+  # Verified by: core/runner/tasks_test.go::TestEachTaskAddsToTheBudgetOfTheRun
   Given runner settings with a cost limit of 1 US dollar for a run and 0.5 US dollars for each task
   And a plan with two tasks
   When the run works through the tasks
@@ -143,7 +143,7 @@ Scenario: Each task adds to the cost limit of the run
 ```gherkin
 @AC-0006-08 @alt-7b @BR-0204
 Scenario: The run stops when it has spent its cost limit
-  # Verified by: internal/runner/runner_test.go::TestTheRunBudgetLimitsEverySessionAndThenStopsTheRun
+  # Verified by: core/runner/runner_test.go::TestTheRunBudgetLimitsEverySessionAndThenStopsTheRun
   Given runner settings with a cost limit of 1 US dollar for a run
   And an agent whose sessions cost 0.6 US dollars each and whose work does not pass the gate
   When the run starts
@@ -156,7 +156,7 @@ Scenario: The run stops when it has spent its cost limit
 ```gherkin
 @AC-0006-11 @alt-7c @BR-0202 @BR-0204
 Scenario: An agent session that ends with an error uses up an attempt and skips the gate
-  # Verified by: internal/runner/runner_test.go::TestAnAgentErrorCountsAsAnAttemptAndSkipsTheGate
+  # Verified by: core/runner/runner_test.go::TestAnAgentErrorCountsAsAnAttemptAndSkipsTheGate
   Given an agent whose first session ends with the error that it timed out, after it spent 0.2 US dollars
   When the run starts
   Then the first attempt records the error and its cost, and no gate result
@@ -169,7 +169,7 @@ Scenario: An agent session that ends with an error uses up an attempt and skips 
 ```gherkin
 @AC-0006-12 @alt-7d
 Scenario: An interrupted run stops instead of trying again
-  # Verified by: internal/runner/runner_test.go::TestACancelledRunStopsAndCanBeResumed
+  # Verified by: core/runner/runner_test.go::TestACancelledRunStopsAndCanBeResumed
   Given a run whose first agent session is interrupted
   When the session ends
   Then the run stops after that one session
@@ -179,7 +179,7 @@ Scenario: An interrupted run stops instead of trying again
 ```gherkin
 @AC-0006-09 @alt-8a @BR-0301 @BR-0302 @BR-0303
 Scenario: An agent that changes a protected path stops the run
-  # Verified by: internal/runner/runner_test.go::TestAnAgentThatChangesAPathItsStepProtectsStopsTheRun
+  # Verified by: core/runner/runner_test.go::TestAnAgentThatChangesAPathItsStepProtectsStopsTheRun
   Given runner settings that protect the specifications at a step that writes code
   When the agent of that step changes a specification
   Then the run fails because of integrity
@@ -190,7 +190,7 @@ Scenario: An agent that changes a protected path stops the run
 ```gherkin
 @AC-0006-10 @alt-9a @BR-0202
 Scenario: The run fails when the attempts of a step are used up
-  # Verified by: internal/runner/runner_test.go::TestARunFailsWhenTheAttemptsAreUsedUp
+  # Verified by: core/runner/runner_test.go::TestARunFailsWhenTheAttemptsAreUsedUp
   Given the built-in limit of 3 attempts
   And an agent whose work never passes the gate of its step
   When the run starts
@@ -200,6 +200,6 @@ Scenario: The run fails when the attempts of a step are used up
 
 ## Traceability
 - Commands: `factory produce --runner <file>`, `factory ui --runner <file>`, `runner.yaml` of the workspace or of the package that ships the factory definition
-- Code: `internal/runcfg`, `internal/ops/ops.go` (`RunnerFile`, `Config`, `Runner`), `internal/runner/runner.go` (`work`, `session`), `internal/runner/tasks.go` (`limit`), `schemas/runner.schema.yaml`, `packages/go-factory/runner.yaml`
+- Code: `core/internal/runcfg`, `core/ops/ops.go` (`RunnerFile`, `Config`, `Runner`), `core/runner/runner.go` (`work`, `session`), `core/runner/tasks.go` (`limit`), `core/core/internal/runcfg/runner.schema.yaml`, `packages/go-factory/runner.yaml`
 - Documents: [Settings: runner.yaml](../../run-the-factory.md#settings-runneryaml), [Exit codes and flags](../../run-the-factory.md#exit-codes-and-flags)
 - Findings: F-06 in [Findings](../findings.md), for a session that ends with an error at the last attempt.

@@ -1,6 +1,8 @@
 # AGENTS.md
 
-Baukasten Factory: a Go engine (`factory`) that runs an agentic software factory built from APM packages.
+Baukasten Factory: a Go engine (`factory`) that runs an agentic software factory built from APM packages. The repository is a monorepo (ADR-0029).
+
+Read this file, then the `AGENTS.md` of the package you work in. The nearer file adds to this one and wins where they differ.
 
 ## Read first
 
@@ -8,6 +10,25 @@ Baukasten Factory: a Go engine (`factory`) that runs an agentic software factory
 - [Constitution](CONSTITUTION.md): the principles every change must keep.
 - [Requirements](docs/requirements/README.md): use cases, business rules and actors.
 - [Architecture](docs/architecture/README.md): C4 views and decision records (ADRs).
+
+## Map
+
+| Package | What it is | Instructions |
+|---|---|---|
+| `fgc/` | The format `fgc/v1alpha1`: schemas, contract and factory definition. Go module | [fgc/AGENTS.md](fgc/AGENTS.md) |
+| `core/` | The engine without a terminal: gates, runs, records, operations. Go module | [core/AGENTS.md](core/AGENTS.md) |
+| `cli/` | The program `factory`: commands, workbench, live view. Go module | [cli/AGENTS.md](cli/AGENTS.md) |
+| `web/` | The web UI. React and TypeScript, a scaffold for now | [web/AGENTS.md](web/AGENTS.md) |
+| `packages/` | The APM packages that the factory is built from, and the GitLab jobs | [packages/AGENTS.md](packages/AGENTS.md) |
+| `examples/` | Workspaces that install the packages | [examples/AGENTS.md](examples/AGENTS.md) |
+| `evals/` | The checks of the factory with real models. Go module | [evals/AGENTS.md](evals/AGENTS.md) |
+| `docs/` | Requirements, architecture, guides, and the test of the documents. Go module | [docs/AGENTS.md](docs/AGENTS.md) |
+
+## The dependency rule
+
+`fgc` imports no module of the repository. `core` imports `fgc`. `cli` imports `core` and `fgc`. Nothing imports `cli`. `evals` imports `core`. A package under `packages/` imports no module of the repository. `web` has no Go.
+
+Each `go.mod` holds the rule with a `replace` to its sibling. Do not add a `go.work` to the repository: Go would use it for the modules of the packages and the examples too, which it does not list.
 
 ## Spec driven
 
@@ -20,16 +41,22 @@ We work spec driven. The spec and the architecture come first, the code follows.
 ## Commands
 
 ```sh
-apm install                            # restore packages from apm.lock.yaml
-go build -o bin/factory ./cmd/factory  # build the engine
-go vet ./... && go test ./...          # what CI runs
-bin/factory validate                   # check the factory and the contracts
+make build             # build the engine into bin/factory
+make check             # every check of every package: what CI runs
+make check-core        # one Go module: check-fgc, check-core, check-cli, check-docs, check-evals
+make check-packages    # the Go code of the packages
+make check-examples    # validate the examples and run their gates that need no model
+make check-web         # the web UI, after npm ci in web/
 ```
+
+Run `go` commands inside a module folder, not at the root: the root has no `go.mod`.
 
 ## Rules
 
 - Keep every article of the constitution. An article changes only with an ADR in the same merge request.
 - Write comments and docs in short plain sentences, one word per thing, no em dashes.
-- Update the spec and the architecture before the code (see Spec driven). `docs/docs_test.go` checks ids, sections and links.
+- Update the spec and the architecture before the code (see Spec driven). `docs/docs_test.go` checks ids, sections, links and that every test a document names exists.
+- A move or a rename of a file updates every document that names it in the same change.
 - No container, sandbox or network work: isolation belongs to the operator (ADR-0023).
 - Do not edit `apm_modules/` or `.claude/`: APM generates them from `apm.yml`.
+- Keep each package within its boundary. A change that crosses the dependency rule needs an ADR.

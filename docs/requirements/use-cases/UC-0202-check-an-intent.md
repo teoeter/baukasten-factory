@@ -50,7 +50,7 @@ The requester wants to know whether an intent says enough to build from, before 
 ```gherkin
 @AC-0202-01 @main
 Scenario: An intent with all five sections meets the rules
-  # Verified by: internal/cli/intent_test.go::TestIntentLintPassesAnIntentWithAllSections
+  # Verified by: cli/internal/cli/intent_test.go::TestIntentLintPassesAnIntentWithAllSections
   Given a file with the title, the author and the five sections of an intent, each with text
   When the requester asks the factory to check it
   Then the factory reports that the intent meets the rules of an intent
@@ -61,7 +61,7 @@ Scenario: An intent with all five sections meets the rules
 ```gherkin
 @AC-0202-02 @alt-1a
 Scenario: The check gives its report as data
-  # Verified by: internal/cli/intent_test.go::TestIntentLintPrintsJSON
+  # Verified by: cli/internal/cli/intent_test.go::TestIntentLintPrintsJSON
   Given a file with one sentence and no headings
   When the requester asks for the check with the report as data
   Then the report names the file and says that it does not pass
@@ -73,7 +73,7 @@ Scenario: The check gives its report as data
 ```gherkin
 @AC-0202-03 @alt-1b
 Scenario: The review of the workbench marks the title and each section
-  # Verified by: internal/tui/intent_test.go::TestWriteOpensTheTemplateAndTheReviewSaysWhatItLacks
+  # Verified by: cli/internal/tui/intent_test.go::TestWriteOpensTheTemplateAndTheReviewSaysWhatItLacks
   Given the template of an intent with nothing written in it
   When the requester sends it to the review
   Then the review marks the title and author and each section as failed
@@ -95,7 +95,7 @@ Scenario: A file that cannot be read is a configuration error
 ```gherkin
 @AC-0202-05 @alt-3a @BR-0207
 Scenario: A placeholder in a section is a finding with its line
-  # Verified by: internal/cli/intent_test.go::TestIntentLintFailsWithTheFindingsAndTheirLines
+  # Verified by: cli/internal/cli/intent_test.go::TestIntentLintFailsWithTheFindingsAndTheirLines
   Given an intent whose constraints say only "TBD"
   When the requester asks the factory to check it
   Then the factory reports the finding "placeholder" at the line of the constraints
@@ -107,7 +107,7 @@ Scenario: A placeholder in a section is a finding with its line
 ```gherkin
 @AC-0202-06 @alt-3b @BR-0603
 Scenario: The judge model is not asked about an intent that breaks a rule
-  # Verified by: internal/cli/intent_test.go::TestIntentLintAsksTheJudgeOnlyOnRequestAndOnlyWhenTheRulesPass
+  # Verified by: cli/internal/cli/intent_test.go::TestIntentLintAsksTheJudgeOnlyOnRequestAndOnlyWhenTheRulesPass
   Given an intent with a title and no sections
   When the requester asks for the check with a review
   Then the judge model is not asked
@@ -118,7 +118,7 @@ Scenario: The judge model is not asked about an intent that breaks a rule
 ```gherkin
 @AC-0202-07 @alt-3c @BR-0604
 Scenario: The judge model scores an intent that meets the rules
-  # Verified by: internal/cli/intent_test.go::TestIntentLintAsksTheJudgeOnlyOnRequestAndOnlyWhenTheRulesPass
+  # Verified by: cli/internal/cli/intent_test.go::TestIntentLintAsksTheJudgeOnlyOnRequestAndOnlyWhenTheRulesPass
   Given an intent that meets the rules
   And a judge model that scores it 0.9
   When the requester asks for the check with a review
@@ -130,7 +130,7 @@ Scenario: The judge model scores an intent that meets the rules
 ```gherkin
 @AC-0202-08 @alt-3d @BR-0207 @BR-0604
 Scenario: A score below 0.8 fails the check
-  # Verified by: internal/cli/intent_test.go::TestIntentLintAsksTheJudgeOnlyOnRequestAndOnlyWhenTheRulesPass
+  # Verified by: cli/internal/cli/intent_test.go::TestIntentLintAsksTheJudgeOnlyOnRequestAndOnlyWhenTheRulesPass
   Given an intent that meets the rules
   And a judge model that scores it 0.5 and finds that the problem names a solution
   When the requester asks for the check with a review
@@ -154,7 +154,7 @@ Scenario: A review without a verdict is a configuration error
 ```gherkin
 @AC-0202-10 @alt-3f @BR-0604
 Scenario: The workbench asks before it asks the judge model, and shows the score
-  # Verified by: internal/tui/intent_test.go::TestClaudeReviewsAnIntentOnlyWhenAskedAndOnlyWhenTheRulesPass
+  # Verified by: cli/internal/tui/intent_test.go::TestClaudeReviewsAnIntentOnlyWhenAskedAndOnlyWhenTheRulesPass
   Given the review shows an intent that meets the rules
   When the requester asks for a review and says no
   Then the judge model is not asked
@@ -166,7 +166,7 @@ Scenario: The workbench asks before it asks the judge model, and shows the score
 ```gherkin
 @AC-0202-11 @alt-3g @BR-0603
 Scenario: The workbench does not ask the judge model about an intent with findings
-  # Verified by: internal/tui/intent_test.go::TestClaudeReviewsAnIntentOnlyWhenAskedAndOnlyWhenTheRulesPass
+  # Verified by: cli/internal/tui/intent_test.go::TestClaudeReviewsAnIntentOnlyWhenAskedAndOnlyWhenTheRulesPass
   Given the review shows an intent whose constraints say only "TBD"
   When the requester asks for a review
   Then the factory says to write what the rules miss first
@@ -177,7 +177,7 @@ Scenario: The workbench does not ask the judge model about an intent with findin
 ```gherkin
 @AC-0202-12 @alt-3h
 Scenario: The requester edits the intent and the review checks it again
-  # Verified by: internal/tui/intent_test.go::TestClaudeReviewsAnIntentOnlyWhenAskedAndOnlyWhenTheRulesPass
+  # Verified by: cli/internal/tui/intent_test.go::TestClaudeReviewsAnIntentOnlyWhenAskedAndOnlyWhenTheRulesPass
   Given the review shows an intent whose constraints say only "TBD"
   When the requester edits the intent, writes "None." in place of "TBD" and is done
   Then the review marks the constraints as passed
@@ -196,5 +196,5 @@ Scenario: A review can be cancelled
 
 ## Traceability
 - Commands: `factory intent lint <file> [--review] [--json] [--judge-timeout <duration>]`, `factory ui` (the review of an intent: `e`, `r`)
-- Code: `internal/intent/intent.go` (`Lint`, `Rubric`, `PassScore`), `internal/intent/rubric.md`, `internal/ops/intent.go` (`Engine.Review`), `internal/check/claudecli`, `internal/cli/intent.go` (`intentLintCmd`), `internal/tui/review.go`, `internal/tui/call.go`
+- Code: `core/intent/intent.go` (`Lint`, `Rubric`, `PassScore`), `core/intent/rubric.md`, `core/ops/intent.go` (`Engine.Review`), `core/check/claudecli`, `cli/internal/cli/intent.go` (`intentLintCmd`), `cli/internal/tui/review.go`, `cli/internal/tui/call.go`
 - Documents: [Write the intent](../../run-the-factory.md#write-the-intent), [Give the intent in the workbench](../../run-the-factory.md#give-the-intent-in-the-workbench), [Say what to build: the intent](../../../README.md#say-what-to-build-the-intent)

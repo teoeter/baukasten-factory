@@ -30,11 +30,11 @@ A difference fails the run with the reason `integrity`, names the changed files,
 - Deny rules alone: not enough, because a shell command can get around a deny rule.
 
 ## Evidence
-- `internal/guard/guard.go`
-- `internal/guard/guard_test.go::TestDiffReportsChangedAddedAndRemovedProtectedFiles`
-- `internal/guard/guard_test.go::TestASymlinkIsRecordedByItsTargetAndNotFollowed`
-- `internal/agent/claudecli/claudecli_test.go::TestDeniedToolsAreRefusedBesideTheProtectedPaths`
-- `internal/runner/runner_test.go::TestAnAgentThatChangesAProtectedFileStopsTheRun`
-- `internal/runner/runner_test.go::TestAnActionThatChangesAProtectedFileStopsTheRun`
-- `internal/runner/task_context_test.go::TestTheTaskFileIsProtectedInsideATaskOnly`
-- `internal/ops/ops.go`
+- `core/internal/guard/guard.go`
+- `core/internal/guard/guard_test.go::TestDiffReportsChangedAddedAndRemovedProtectedFiles`
+- `core/internal/guard/guard_test.go::TestASymlinkIsRecordedByItsTargetAndNotFollowed`
+- `core/agent/claudecli/claudecli_test.go::TestDeniedToolsAreRefusedBesideTheProtectedPaths`
+- `core/runner/runner_test.go::TestAnAgentThatChangesAProtectedFileStopsTheRun`
+- `core/runner/runner_test.go::TestAnActionThatChangesAProtectedFileStopsTheRun`
+- `core/runner/task_context_test.go::TestTheTaskFileIsProtectedInsideATaskOnly`
+- `core/ops/ops.go`

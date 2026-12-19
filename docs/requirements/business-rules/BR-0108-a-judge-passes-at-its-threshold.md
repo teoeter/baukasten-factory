@@ -11,8 +11,8 @@ A judge passes when its score is at least its threshold.
 Not recorded.
 
 ## Enforced by
-- `internal/check/judge.go` (`JudgeRunner`): passes when the score is not less than the threshold. Tests: `internal/check/judge_test.go::TestJudgePassesWhenTheScoreReachesTheThreshold`, `internal/check/judge_test.go::TestJudgeFailsBelowTheThresholdAndKeepsFindings`.
-- `internal/contract/contract.go` (`PassScore`): the threshold is 0.8 when the contract sets none, and an explicit 0 is kept. Tests: `internal/contract/contract_test.go::TestParseAppliesDefaults`, `internal/contract/contract_test.go::TestParseKeepsAnExplicitThresholdOfZero`.
+- `core/check/judge.go` (`JudgeRunner`): passes when the score is not less than the threshold. Tests: `core/check/judge_test.go::TestJudgePassesWhenTheScoreReachesTheThreshold`, `core/check/judge_test.go::TestJudgeFailsBelowTheThresholdAndKeepsFindings`.
+- `fgc/contract/contract.go` (`PassScore`): the threshold is 0.8 when the contract sets none, and an explicit 0 is kept. Tests: `fgc/contract/contract_test.go::TestParseAppliesDefaults`, `fgc/contract/contract_test.go::TestParseKeepsAnExplicitThresholdOfZero`.
 
 ## Applies to
 - UC-0102

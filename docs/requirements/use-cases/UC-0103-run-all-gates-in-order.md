@@ -59,7 +59,7 @@ The requester wants to know whether the workspace passes every gate of the facto
 ```gherkin
 @AC-0103-01 @main
 Scenario: The requester runs every gate and all of them pass
-  # Verified by: internal/cli/cli_test.go::TestRunWalksEveryGateWhenAllPass
+  # Verified by: cli/internal/cli/cli_test.go::TestRunWalksEveryGateWhenAllPass
   Given a factory with five steps, where the step "outer/build" runs the loop "inner"
   And every check of every gate passes
   When the requester runs all gates
@@ -94,7 +94,7 @@ Scenario: All gates compare the files with the base commit that the requester na
 ```gherkin
 @AC-0103-04 @alt-2a @BR-0207
 Scenario: All gates are refused when a package that a contract requires is missing
-  # Verified by: internal/cli/produce_test.go::TestAnInstallationWithAMissingPackageIsAConfigurationError
+  # Verified by: cli/internal/cli/produce_test.go::TestAnInstallationWithAMissingPackageIsAConfigurationError
   Given a contract of an installed package requires the package "specs", which is not installed
   When the requester runs all gates
   Then the command reports a configuration error that names the missing package "specs"
@@ -104,7 +104,7 @@ Scenario: All gates are refused when a package that a contract requires is missi
 ```gherkin
 @AC-0103-05 @alt-3a
 Scenario: A base commit that version control does not know is a configuration error
-  # Verified by: internal/gate/change_test.go::TestAnUnknownBaseIsAnError
+  # Verified by: core/gate/change_test.go::TestAnUnknownBaseIsAnError
   Given a workspace with a commit
   When the requester runs all gates with the base commit "0000000"
   Then the command reports a configuration error
@@ -115,7 +115,7 @@ Scenario: A base commit that version control does not know is a configuration er
 ```gherkin
 @AC-0103-06 @alt-5a @BR-0112 @BR-0207
 Scenario: The run of all gates stops after the first gate that fails
-  # Verified by: internal/cli/cli_test.go::TestRunStopsAfterTheFirstFailedGate
+  # Verified by: cli/internal/cli/cli_test.go::TestRunStopsAfterTheFirstFailedGate
   Given the blocking validator of the gate of "inner/verify" fails
   When the requester runs all gates
   Then the factory reports "gate inner/verify: FAIL"
@@ -127,7 +127,7 @@ Scenario: The run of all gates stops after the first gate that fails
 ```gherkin
 @AC-0103-07 @alt-5b @BR-0112 @BR-0207
 Scenario: The run of all gates stops at a gate that waits for an approval
-  # Verified by: internal/cli/produce_test.go::TestGateWaitsForAnApprovalWithExitCode3
+  # Verified by: cli/internal/cli/produce_test.go::TestGateWaitsForAnApprovalWithExitCode3
   Given an installed package attaches a blocking approval check to the gate of "outer/review"
   And no person approved its files
   When the requester runs all gates
@@ -148,5 +148,5 @@ Scenario: The requester gets the results of all gates that ran in a machine-read
 
 ## Traceability
 - Commands: `factory run`, `--request-file <file>` (a dash reads the input), `--base <commit>`, `--json`, `--judge-timeout`, `--workspace`, `--factory`
-- Code: `internal/cli/cli.go` (`runCmd`, `change`, `verdict`), `internal/ops/ops.go` (`Open`, `Change`), `internal/factory/factory.go` (`Walk`), `internal/gate/resolve.go` (`Resolve`), `internal/gate/run.go` (`RunObserved`), `internal/report/report.go` (`Text`, `JSON`)
+- Code: `cli/internal/cli/cli.go` (`runCmd`, `change`, `verdict`), `core/ops/ops.go` (`Open`, `Change`), `fgc/factory/factory.go` (`Walk`), `core/gate/resolve.go` (`Resolve`), `core/gate/run.go` (`RunObserved`), `core/report/report.go` (`Text`, `JSON`)
 - Documents: [Run all gates](../../run-the-factory.md#7-run-all-gates), [What a check can read of the change](../../run-the-factory.md#what-a-check-can-read-of-the-change), [Exit codes and flags](../../run-the-factory.md#exit-codes-and-flags)

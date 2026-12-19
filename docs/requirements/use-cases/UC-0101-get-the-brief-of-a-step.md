@@ -45,7 +45,7 @@ The requester wants to see what the agent of one step loads before it does the w
 ```gherkin
 @AC-0101-01 @main @BR-0002
 Scenario: The requester gets the instructions and the skills of a step with their content
-  # Verified by: internal/cli/cli_test.go::TestStepPrintsInstructionsThenSkillsWithTheirContent
+  # Verified by: cli/internal/cli/cli_test.go::TestStepPrintsInstructionsThenSkillsWithTheirContent
   Given an installed package gives the step "outer/specify" one instruction and one skill
   When the requester asks for the brief of "outer/specify"
   Then the factory shows the brief of "outer/specify"
@@ -68,7 +68,7 @@ Scenario: The brief of a step is refused when a package that a contract requires
 ```gherkin
 @AC-0101-03 @alt-3a @BR-0207
 Scenario: The brief of a step that the factory does not have is refused
-  # Verified by: internal/cli/cli_test.go::TestStepRejectsAnAddressTheFactoryLacks
+  # Verified by: cli/internal/cli/cli_test.go::TestStepRejectsAnAddressTheFactoryLacks
   Given the factory definition has no step "outer/nowhere"
   When the requester asks for the brief of "outer/nowhere"
   Then the command reports a configuration error that names "outer/nowhere"
@@ -78,7 +78,7 @@ Scenario: The brief of a step that the factory does not have is refused
 ```gherkin
 @AC-0101-04 @alt-4a
 Scenario: A step that no package gives instructions or skills has an empty brief
-  # Verified by: internal/cli/cli_test.go::TestStepExitsZeroWhenTheStepLoadsNothing
+  # Verified by: cli/internal/cli/cli_test.go::TestStepExitsZeroWhenTheStepLoadsNothing
   Given no installed package gives an instruction or a skill to the step "inner/verify"
   When the requester asks for the brief of "inner/verify"
   Then the factory says that "inner/verify" has no skills or instructions
@@ -89,7 +89,7 @@ Scenario: A step that no package gives instructions or skills has an empty brief
 ```gherkin
 @AC-0101-05 @alt-4b
 Scenario: A step that runs another loop gets an empty brief
-  # Verified by: internal/step/step_test.go::TestResolveGivesNothingToAStepThatRunsALoop
+  # Verified by: core/step/step_test.go::TestResolveGivesNothingToAStepThatRunsALoop
   Given the step "outer/build" runs another loop
   And an installed package gives "outer/build" an instruction and a skill
   When the factory collects the brief of "outer/build"
@@ -100,7 +100,7 @@ Scenario: A step that runs another loop gets an empty brief
 ```gherkin
 @AC-0101-06 @alt-6a
 Scenario: The requester gets the brief of a step in a machine-readable form
-  # Verified by: internal/cli/cli_test.go::TestStepJSONIsABrief
+  # Verified by: cli/internal/cli/cli_test.go::TestStepJSONIsABrief
   Given an installed package gives the step "outer/specify" one instruction and one skill
   When the requester asks for the brief of "outer/specify" in a machine-readable form
   Then the factory gives a brief for the loop "outer" and the step "specify"
@@ -110,5 +110,5 @@ Scenario: The requester gets the brief of a step in a machine-readable form
 
 ## Traceability
 - Commands: `factory step --loop <loop> --step <step>`, `--json`, `--workspace`, `--factory`
-- Code: `internal/cli/cli.go` (`stepCmd`), `internal/ops/ops.go` (`Open`), `internal/step/step.go` (`Resolve`), `internal/report/report.go` (`Brief`), `internal/apm`
+- Code: `cli/internal/cli/cli.go` (`stepCmd`), `core/ops/ops.go` (`Open`), `core/step/step.go` (`Resolve`), `core/report/report.go` (`Brief`), `core/internal/apm`
 - Documents: [Get the brief of a step](../../run-the-factory.md#5-get-the-brief-of-a-step)

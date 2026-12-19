@@ -1,6 +1,6 @@
 # C4 level 4: the runner and the task ledger
 
-This view is for a person who changes the engine and wants to know how `factory produce` does the work of a step and how it works through a task file. It shows the runner, the interface of the agent, what one session is told and returns, a snapshot of the protected paths, and a task with its status. It is level 4 of the C4 model, the code. Two class diagrams show the types of `internal/runner`, `internal/agent`, `internal/guard`, `internal/prompt` and `internal/ledger`, with the types of other packages that hold a task. Two sequence diagrams show one step and one pass of a loop per task, in the order the code runs them.
+This view is for a person who changes the engine and wants to know how `factory produce` does the work of a step and how it works through a task file. It shows the runner, the interface of the agent, what one session is told and returns, a snapshot of the protected paths, and a task with its status. It is level 4 of the C4 model, the code. Two class diagrams show the types of `core/runner`, `core/agent`, `core/internal/guard`, `core/internal/prompt` and `core/internal/ledger`, with the types of other packages that hold a task. Two sequence diagrams show one step and one pass of a loop per task, in the order the code runs them.
 
 ## Types of the runner and one session
 
@@ -87,7 +87,7 @@ classDiagram
   Input "1" *-- "*" Report : reports of the steps that passed
 ```
 
-Packages: `internal/runner` holds Runner and Options. `internal/agent` holds Agent, Task, Result and Activity. `internal/guard` holds Snapshot. `internal/prompt` holds Input and Report.
+Packages: `core/runner` holds Runner and Options. `core/agent` holds Agent, Task, Result and Activity. `core/internal/guard` holds Snapshot. `core/internal/prompt` holds Input and Report.
 
 ## Types of a task and its status
 
@@ -153,7 +153,7 @@ classDiagram
 
 Abbreviated field types of `Runner`: `Actions` is `action.Runner` (the class `ActionRunner` stands for it, not for the `Runner` of this diagram), `Config` is `*runcfg.Config`, and `Runners` is `gate.Runners`.
 
-Packages: `internal/ledger` holds Task. `internal/journal` holds Ledger and LedgerTask. `internal/prompt` holds TaskBrief and Handoff. `internal/check` holds TaskContext. The status of a LedgerTask is `todo`, `running`, `passed` or `failed`.
+Packages: `core/internal/ledger` holds Task. `core/journal` holds Ledger and LedgerTask. `core/internal/prompt` holds TaskBrief and Handoff. `core/check` holds TaskContext. The status of a LedgerTask is `todo`, `running`, `passed` or `failed`.
 
 ## Sequence: one step of a run
 
@@ -224,7 +224,7 @@ sequenceDiagram
   end
 ```
 
-This sequence shows [UC-0301](../../requirements/use-cases/UC-0301-produce-a-change-from-a-request.md) and the rules [BR-0005](../../requirements/business-rules/BR-0005-a-step-without-guidance-starts-no-agent.md), [BR-0201](../../requirements/business-rules/BR-0201-findings-go-back-to-the-work.md), [BR-0202](../../requirements/business-rules/BR-0202-the-work-is-repeated-up-to-the-attempt-limit.md), [BR-0203](../../requirements/business-rules/BR-0203-a-failed-gate-without-an-agent-ends-the-run.md), [BR-0204](../../requirements/business-rules/BR-0204-a-run-stops-at-its-cost-limit.md), [BR-0205](../../requirements/business-rules/BR-0205-a-denied-tool-stays-denied.md), [BR-0301](../../requirements/business-rules/BR-0301-no-agent-changes-what-judges-it.md), [BR-0302](../../requirements/business-rules/BR-0302-a-change-to-a-protected-file-ends-the-run.md) and [BR-0303](../../requirements/business-rules/BR-0303-an-agent-cannot-change-what-its-step-protects.md). Code path: `execution.step`, `work`, `session` and `act` in `internal/runner/runner.go`. A step that runs a loop does that loop as its work, in place of the brief and the session.
+This sequence shows [UC-0301](../../requirements/use-cases/UC-0301-produce-a-change-from-a-request.md) and the rules [BR-0005](../../requirements/business-rules/BR-0005-a-step-without-guidance-starts-no-agent.md), [BR-0201](../../requirements/business-rules/BR-0201-findings-go-back-to-the-work.md), [BR-0202](../../requirements/business-rules/BR-0202-the-work-is-repeated-up-to-the-attempt-limit.md), [BR-0203](../../requirements/business-rules/BR-0203-a-failed-gate-without-an-agent-ends-the-run.md), [BR-0204](../../requirements/business-rules/BR-0204-a-run-stops-at-its-cost-limit.md), [BR-0205](../../requirements/business-rules/BR-0205-a-denied-tool-stays-denied.md), [BR-0301](../../requirements/business-rules/BR-0301-no-agent-changes-what-judges-it.md), [BR-0302](../../requirements/business-rules/BR-0302-a-change-to-a-protected-file-ends-the-run.md) and [BR-0303](../../requirements/business-rules/BR-0303-an-agent-cannot-change-what-its-step-protects.md). Code path: `execution.step`, `work`, `session` and `act` in `core/runner/runner.go`. A step that runs a loop does that loop as its work, in place of the brief and the session.
 
 ## Sequence: one pass of the loop per task
 
@@ -281,27 +281,27 @@ sequenceDiagram
   end
 ```
 
-This sequence shows [UC-0302](../../requirements/use-cases/UC-0302-build-a-change-task-by-task.md) and the rules [BR-0202](../../requirements/business-rules/BR-0202-the-work-is-repeated-up-to-the-attempt-limit.md), [BR-0206](../../requirements/business-rules/BR-0206-a-run-continues-at-the-first-step-not-passed.md), [BR-0501](../../requirements/business-rules/BR-0501-only-the-engine-records-task-status.md) and [BR-0502](../../requirements/business-rules/BR-0502-tasks-run-one-after-another.md). Code path: `execution.tasksOf`, `runTasks`, `end` and `writeHandoff` in `internal/runner/tasks.go`, `ledger.Parse` and `ledger.Due`. A pass that stops or waits for a person keeps its task running. After the last task the step runs its own gate, as in the first sequence.
+This sequence shows [UC-0302](../../requirements/use-cases/UC-0302-build-a-change-task-by-task.md) and the rules [BR-0202](../../requirements/business-rules/BR-0202-the-work-is-repeated-up-to-the-attempt-limit.md), [BR-0206](../../requirements/business-rules/BR-0206-a-run-continues-at-the-first-step-not-passed.md), [BR-0501](../../requirements/business-rules/BR-0501-only-the-engine-records-task-status.md) and [BR-0502](../../requirements/business-rules/BR-0502-tasks-run-one-after-another.md). Code path: `execution.tasksOf`, `runTasks`, `end` and `writeHandoff` in `core/runner/tasks.go`, `ledger.Parse` and `ledger.Due`. A pass that stops or waits for a person keeps its task running. After the last task the step runs its own gate, as in the first sequence.
 
 ## Elements
 
 | Element | Kind | What it does |
 |---|---|---|
-| Runner | struct, `internal/runner` | Holds what a run needs: the factory, the installed packages, the settings, the agent, the runners of the checks, the protected paths and the sink of the events. `Run` moves a run through the factory. |
-| Options | struct, `internal/runner` | Narrows a run: the step to start at and the step to stop after. |
-| Agent | interface, `internal/agent` | Runs one session of a coding agent for a Task and returns a Result. The default backend is `Agent` of `internal/agent/claudecli`. |
-| Task | struct, `internal/agent` | The work of one step for one attempt: the system prompt, the task, the model, the allowed and the denied tools, the protected paths, the budget and the time limit. |
-| Result | struct, `internal/agent` | What a session gave besides the files: the report, the cost, the turns, the refused tool calls and the time. |
-| Activity | struct, `internal/agent` | The newest tool call of a running session, for the person who watches. |
-| Snapshot | map type, `internal/guard` | A hash of every file under the protected paths. `Take` makes one, `Diff` names the files that differ between two. |
-| Input | struct, `internal/prompt` | Everything one attempt at a step is told. `System` and `Task` write the two texts of a session from it. |
-| Report | struct, `internal/prompt` | The last message of the agent of a step that passed. |
-| Task | struct, `internal/ledger` | One task of a task file: its id, title, references, files and the tasks it needs. `Parse` and `Order` check the file and give the run order, `Due` the due and pending references. |
-| Ledger | struct, `internal/journal` | The task file a step works through, with its hash and where each task stands. Only the engine writes it. |
-| LedgerTask | struct, `internal/journal` | Where one task stands, with the snapshots at its start and at its end. |
-| TaskBrief | struct, `internal/prompt` | What a session inside a task is told of the task, with the handoffs of the tasks it needs. |
-| Handoff | struct, `internal/prompt` | What the engine wrote when a task passed: the files it changed and the reports of its loop. |
-| TaskContext | struct, `internal/check` | What a check or an action inside a task is told of the task, with its changed files. |
+| Runner | struct, `core/runner` | Holds what a run needs: the factory, the installed packages, the settings, the agent, the runners of the checks, the protected paths and the sink of the events. `Run` moves a run through the factory. |
+| Options | struct, `core/runner` | Narrows a run: the step to start at and the step to stop after. |
+| Agent | interface, `core/agent` | Runs one session of a coding agent for a Task and returns a Result. The default backend is `Agent` of `core/agent/claudecli`. |
+| Task | struct, `core/agent` | The work of one step for one attempt: the system prompt, the task, the model, the allowed and the denied tools, the protected paths, the budget and the time limit. |
+| Result | struct, `core/agent` | What a session gave besides the files: the report, the cost, the turns, the refused tool calls and the time. |
+| Activity | struct, `core/agent` | The newest tool call of a running session, for the person who watches. |
+| Snapshot | map type, `core/internal/guard` | A hash of every file under the protected paths. `Take` makes one, `Diff` names the files that differ between two. |
+| Input | struct, `core/internal/prompt` | Everything one attempt at a step is told. `System` and `Task` write the two texts of a session from it. |
+| Report | struct, `core/internal/prompt` | The last message of the agent of a step that passed. |
+| Task | struct, `core/internal/ledger` | One task of a task file: its id, title, references, files and the tasks it needs. `Parse` and `Order` check the file and give the run order, `Due` the due and pending references. |
+| Ledger | struct, `core/journal` | The task file a step works through, with its hash and where each task stands. Only the engine writes it. |
+| LedgerTask | struct, `core/journal` | Where one task stands, with the snapshots at its start and at its end. |
+| TaskBrief | struct, `core/internal/prompt` | What a session inside a task is told of the task, with the handoffs of the tasks it needs. |
+| Handoff | struct, `core/internal/prompt` | What the engine wrote when a task passed: the files it changed and the reports of its loop. |
+| TaskContext | struct, `core/check` | What a check or an action inside a task is told of the task, with its changed files. |
 
 ## Decisions
 

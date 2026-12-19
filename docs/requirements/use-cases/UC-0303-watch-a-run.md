@@ -54,7 +54,7 @@ The requester wants to see while a run goes on where it is, what is left, what t
 ```gherkin
 @AC-0303-01 @main
 Scenario: The live view shows the factory as a tree with what each step does
-  # Verified by: internal/ui/view_test.go::TestTheViewShowsTheFactoryAsATreeWithWhatEachStepIsDoing
+  # Verified by: cli/internal/ui/view_test.go::TestTheViewShowsTheFactoryAsATreeWithWhatEachStepIsDoing
   Given a run whose first step passed and whose inner loop runs
   And the agent of a step of the loop works on its second attempt and runs a test command
   When the view is drawn at a width of 80 columns
@@ -69,7 +69,7 @@ Scenario: The live view shows the factory as a tree with what each step does
 ```gherkin
 @AC-0303-02 @alt-1a
 Scenario: The workbench shows a run while it goes on
-  # Verified by: internal/tui/run_test.go::TestARunIsWatchedWhileItGoesOn
+  # Verified by: cli/internal/tui/run_test.go::TestARunIsWatchedWhileItGoesOn
   Given the workbench has started a run whose agent is at work
   When the requester looks at the screen of the run
   Then the workbench shows the working step, what its agent writes, and 0 of 5 steps done
@@ -82,7 +82,7 @@ Scenario: The workbench shows a run while it goes on
 ```gherkin
 @AC-0303-03 @alt-2a @BR-0207
 Scenario: The live view is only for a terminal that can show it
-  # Verified by: internal/cli/progress_test.go::TestTheLiveViewIsForATerminalThatCanShowIt
+  # Verified by: cli/internal/cli/progress_test.go::TestTheLiveViewIsForATerminalThatCanShowIt
   Given an output that is a pipe, a CI job, a dumb terminal, a terminal of no known type, or a locale without UTF-8
   When the factory chooses how to show the run
   Then it chooses one line for each event
@@ -92,7 +92,7 @@ Scenario: The live view is only for a terminal that can show it
 ```gherkin
 @AC-0303-04 @alt-2b
 Scenario: The requester asks for one line for each event
-  # Verified by: internal/cli/progress_test.go::TestProducePrintsTheLinesWhenPlainIsAskedFor
+  # Verified by: cli/internal/cli/progress_test.go::TestProducePrintsTheLinesWhenPlainIsAskedFor
   Given a valid factory
   When the requester starts a run and asks for one line for each event
   Then the factory prints a line when an agent starts, with its attempt
@@ -103,7 +103,7 @@ Scenario: The requester asks for one line for each event
 ```gherkin
 @AC-0303-05 @alt-2c
 Scenario: The requester asks for the live view in a CI job with a terminal
-  # Verified by: internal/cli/progress_test.go::TestTheLiveViewIsForATerminalThatCanShowIt
+  # Verified by: cli/internal/cli/progress_test.go::TestTheLiveViewIsForATerminalThatCanShowIt
   Given an output that is a terminal in a CI job
   When the requester asks for the live view
   Then the factory chooses the live view
@@ -113,7 +113,7 @@ Scenario: The requester asks for the live view in a CI job with a terminal
 ```gherkin
 @AC-0303-06 @alt-2d
 Scenario: A live view without a terminal, or a mode that does not exist, is refused
-  # Verified by: internal/cli/progress_test.go::TestProduceRefusesAProgressModeItCannotGive
+  # Verified by: cli/internal/cli/progress_test.go::TestProduceRefusesAProgressModeItCannotGive
   Given an output that is not a terminal
   When the requester asks for the live view, or for a mode that does not exist
   Then the factory reports a configuration error that names the terminal, or the modes that exist
@@ -123,7 +123,7 @@ Scenario: A live view without a terminal, or a mode that does not exist, is refu
 ```gherkin
 @AC-0303-07 @alt-2e
 Scenario: Machine-readable output keeps the lines of the events off the output
-  # Verified by: internal/cli/produce_test.go::TestProduceJSONPrintsTheRunAndKeepsProgressOffStdout
+  # Verified by: cli/internal/cli/produce_test.go::TestProduceJSONPrintsTheRunAndKeepsProgressOffStdout
   Given a valid factory
   When the requester starts a run and asks for machine-readable output
   Then the output holds the record of the completed run in machine-readable form, with every step
@@ -134,7 +134,7 @@ Scenario: Machine-readable output keeps the lines of the events off the output
 ```gherkin
 @AC-0303-08 @alt-4a
 Scenario: A failed session, refused tool calls and denied tools are notices
-  # Verified by: internal/ui/view_test.go::TestTheOtherEventsThatAPersonShouldSeeAreNotices
+  # Verified by: cli/internal/ui/view_test.go::TestTheOtherEventsThatAPersonShouldSeeAreNotices
   Given a run in the live view
   When an agent session fails, five tool calls are refused, or the settings deny two tools that the guidance needs
   Then the factory prints a notice for each that names the step and what happened
@@ -145,7 +145,7 @@ Scenario: A failed session, refused tool calls and denied tools are notices
 ```gherkin
 @AC-0303-09 @alt-5a
 Scenario: A failed gate is a digest with the failed check first
-  # Verified by: internal/ui/view_test.go::TestAFailedGateIsADigestWithTheFailedCheckFirst
+  # Verified by: cli/internal/ui/view_test.go::TestAFailedGateIsADigestWithTheFailedCheckFirst
   Given a gate with a failed judge of eight findings, a passed judge and three other passed checks
   When the gate fails at attempt 1 of 3
   Then the digest says that the findings go back to the agent
@@ -158,7 +158,7 @@ Scenario: A failed gate is a digest with the failed check first
 ```gherkin
 @AC-0303-10 @alt-5b
 Scenario: The digest says that the loop runs again
-  # Verified by: internal/ui/view_test.go::TestTheDigestSaysWhatFollowsTheGate
+  # Verified by: cli/internal/ui/view_test.go::TestTheDigestSaysWhatFollowsTheGate
   Given the gate of a step that runs the inner loop
   When the gate fails at pass 1 of 3
   Then the digest says that the inner loop runs again
@@ -170,7 +170,7 @@ Scenario: The digest says that the loop runs again
 ```gherkin
 @AC-0303-11 @alt-7a
 Scenario: A failed run ends with the findings and the next step
-  # Verified by: internal/ui/view_test.go::TestAFailedRunEndsWithTheFindingsAndTheNextStep
+  # Verified by: cli/internal/ui/view_test.go::TestAFailedRunEndsWithTheFindingsAndTheNextStep
   Given a run that failed because a gate did not pass in 3 attempts
   When the view is drawn for the last time
   Then it shows the findings of that gate in full
@@ -182,7 +182,7 @@ Scenario: A failed run ends with the findings and the next step
 ```gherkin
 @AC-0303-12 @alt-7b
 Scenario: The other ways a run fails name what to do
-  # Verified by: internal/ui/view_test.go::TestTheOtherWaysARunFailsNameWhatToDo
+  # Verified by: cli/internal/ui/view_test.go::TestTheOtherWaysARunFailsNameWhatToDo
   Given a run that failed because an agent changed protected files, or because its cost limit was used up
   When the view is drawn for the last time
   Then the row of the step names the reason
@@ -193,7 +193,7 @@ Scenario: The other ways a run fails name what to do
 ```gherkin
 @AC-0303-13 @alt-7c
 Scenario: A run that waits for approval says what to do next
-  # Verified by: internal/ui/view_test.go::TestARunThatWaitsForApprovalSaysWhatToTypeNext
+  # Verified by: cli/internal/ui/view_test.go::TestARunThatWaitsForApprovalSaysWhatToTypeNext
   Given a run that waits for approval at its last gate
   When the view is drawn for the last time
   Then the row of the step says that it waits for approval
@@ -205,7 +205,7 @@ Scenario: A run that waits for approval says what to do next
 ```gherkin
 @AC-0303-14 @alt-7d
 Scenario: A stopped run says how to go on
-  # Verified by: internal/ui/view_test.go::TestAStoppedRunSaysHowToGoOn
+  # Verified by: cli/internal/ui/view_test.go::TestAStoppedRunSaysHowToGoOn
   Given a run that stopped after a step, as asked
   When the view is drawn for the last time
   Then the block says where the run stopped and how to continue it
@@ -228,5 +228,5 @@ Scenario: A live view that breaks does not fail the run
 
 ## Traceability
 - Commands: `factory produce --progress auto|live|plain`, `factory produce --json`; the environment variables `TERM`, `CI`, `LC_ALL`, `LC_CTYPE`, `LANG` and `NO_COLOR`; the workbench screen `Run`
-- Code: `internal/cli/progress.go`, `internal/cli/produce.go`, `internal/progress`, `internal/ui`, `internal/report/lines.go`, `internal/tui/run.go`
+- Code: `cli/internal/cli/progress.go`, `cli/internal/cli/produce.go`, `core/progress`, `cli/internal/ui`, `core/report/lines.go`, `cli/internal/tui/run.go`
 - Documents: [Watch a run](../../run-the-factory.md#watch-a-run), [The workbench](../../run-the-factory.md#the-workbench), [Exit codes and flags](../../run-the-factory.md#exit-codes-and-flags)

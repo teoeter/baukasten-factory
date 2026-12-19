@@ -17,15 +17,15 @@ The pipeline runs the factory alone from a request, with no person in the run an
 - [version-control](../actors/version-control.md)
 
 ## Preconditions
-- The repository on the forge includes the jobs of the factory.
+- The repository on the forge includes the jobs of the factory from a mirror of the factory, with inputs that name the sources the jobs fetch from.
 - The factory of the repository has a release action that commits the change. The documents ask for no approval check in it, because nobody can answer one in a job.
 - The job can reach a model, and it can push to the repository with the credentials that its environment gives or with a push token.
 
 ## Main flow
-1. The requester starts a pipeline on the default branch with the request as a variable: the path of an intent file of the repository, or the request as text.
+1. The requester starts a pipeline on the default branch with the request as an input or a variable: the path of an intent file of the repository, or the request as text.
 2. The forge starts the job that produces the change, one job at a time, with a time limit of two hours.
-3. The pipeline installs the package manager, the engine and the packages, and validates the factory.
-4. The pipeline installs the coding agent.
+3. The pipeline installs the package manager and the engine from the sources that the inputs name, unless the machine has them, installs the packages, and validates the factory.
+4. The pipeline installs the coding agent from the source that an input names, unless the machine has it.
 5. The pipeline names the author of the commit: the factory, for the person who started the pipeline.
 6. The pipeline runs the factory with the request, and the factory writes one line per event of the run to the log of the job.
 7. The factory runs the change through its steps and ends the run with the release commit on the branch of the run, as in UC-0402.
@@ -54,6 +54,7 @@ The pipeline runs the factory alone from a request, with no person in the run an
 - BR-0207
 - BR-0403
 - BR-0404
+- BR-0406
 
 ## Acceptance criteria
 
@@ -162,6 +163,6 @@ Scenario: A push with the token of a job hands nothing over
 ```
 
 ## Traceability
-- Commands: the job `factory-produce`, started with the variable `FACTORY_INTENT`, which runs `factory produce --progress plain --intent "$FACTORY_INTENT"`, `git push` of the branch `factory/<run id>` and `factory summary latest`
-- Code: `packages/gitlab-pipeline/ci/factory-produce.gitlab-ci.yml`, `packages/gitlab-pipeline/ci/factory-tools.gitlab-ci.yml`, `internal/cli/produce.go` (`produceCmd`), `internal/ops/intent.go` (`StartIntent`)
+- Commands: the job `factory-produce`, started with the input `intent` or the variable `FACTORY_INTENT`, which runs `factory produce --progress plain --intent "$FACTORY_INTENT"`, `git push` of the branch `factory/<run id>` and `factory summary latest`
+- Code: `packages/gitlab-pipeline/ci/factory-produce.gitlab-ci.yml`, `packages/gitlab-pipeline/ci/factory-tools.gitlab-ci.yml`, `cli/internal/cli/produce.go` (`produceCmd`), `core/ops/intent.go` (`StartIntent`)
 - Documents: [Run the factory in the pipeline](../../run-in-a-pipeline.md#4-run-the-factory-in-the-pipeline), [Set up the repository on GitLab](../../run-in-a-pipeline.md#3-set-up-the-repository-on-gitlab), [Two places, one factory](../../run-in-a-pipeline.md#1-two-places-one-factory)

@@ -77,7 +77,7 @@ The requester wants to know whether the result of one step passes the gate of th
 ```gherkin
 @AC-0102-01 @main @BR-0207
 Scenario: The gate of a step passes when its blocking validator passes
-  # Verified by: internal/cli/cli_test.go::TestGateExitsZeroWhenItPasses
+  # Verified by: cli/internal/cli/cli_test.go::TestGateExitsZeroWhenItPasses
   Given an installed package attaches one blocking validator to the gate of "inner/verify"
   And the validator passes the files of the workspace
   When the requester runs the gate of "inner/verify"
@@ -89,7 +89,7 @@ Scenario: The gate of a step passes when its blocking validator passes
 ```gherkin
 @AC-0102-02 @alt-1a @BR-0110
 Scenario: A judge that reads the change request gets the request that the requester gives
-  # Verified by: internal/cli/cli_test.go::TestGateGivesTheRequestFileToAJudgeThatReadsIt
+  # Verified by: cli/internal/cli/cli_test.go::TestGateGivesTheRequestFileToAJudgeThatReadsIt
   Given the judge of the gate of "outer/review" reads the change request
   When the requester runs the gate of "outer/review" with a change request
   Then the judge model is asked once
@@ -100,7 +100,7 @@ Scenario: A judge that reads the change request gets the request that the reques
 ```gherkin
 @AC-0102-03 @alt-1b
 Scenario: A check of the changed files gets only the files that differ from the base commit
-  # Verified by: internal/gate/run_test.go::TestRunHandsACheckOnlyTheChangedFilesWhenItAsks
+  # Verified by: core/gate/run_test.go::TestRunHandsACheckOnlyTheChangedFilesWhenItAsks
   Given two files of the workspace are committed
   And one of them was edited after that commit
   And a validator reads only the changed files
@@ -123,7 +123,7 @@ Scenario: The gate is refused when a package that a contract requires is missing
 ```gherkin
 @AC-0102-05 @alt-3a @BR-0207
 Scenario: The gate of a step that the factory does not have is refused
-  # Verified by: internal/cli/cli_test.go::TestGateRejectsAnAddressTheFactoryLacks
+  # Verified by: cli/internal/cli/cli_test.go::TestGateRejectsAnAddressTheFactoryLacks
   Given the factory definition has no step "inner/nowhere"
   When the requester runs the gate of "inner/nowhere"
   Then the command reports a configuration error that names "inner/nowhere"
@@ -133,7 +133,7 @@ Scenario: The gate of a step that the factory does not have is refused
 ```gherkin
 @AC-0102-06 @alt-4a @BR-0101
 Scenario: A gate with no checks passes
-  # Verified by: internal/gate/run_test.go::TestRunAnEmptyPlanPasses
+  # Verified by: core/gate/run_test.go::TestRunAnEmptyPlanPasses
   Given no installed package attaches a check to the gate
   When the gate runs
   Then the gate passes
@@ -144,7 +144,7 @@ Scenario: A gate with no checks passes
 ```gherkin
 @AC-0102-07 @alt-5a
 Scenario: A base commit that version control does not know is a configuration error
-  # Verified by: internal/gate/change_test.go::TestAnUnknownBaseIsAnError
+  # Verified by: core/gate/change_test.go::TestAnUnknownBaseIsAnError
   Given a workspace with a commit
   When the requester runs the gate of a step with the base commit "0000000"
   Then the command reports a configuration error
@@ -155,7 +155,7 @@ Scenario: A base commit that version control does not know is a configuration er
 ```gherkin
 @AC-0102-08 @alt-5b
 Scenario: Without a base commit every file counts as changed
-  # Verified by: internal/gate/change_test.go::TestAChangeWithoutABaseTouchesEveryFile
+  # Verified by: core/gate/change_test.go::TestAChangeWithoutABaseTouchesEveryFile
   Given a workspace without version control
   When the factory loads the change
   Then every file counts as changed
@@ -166,7 +166,7 @@ Scenario: Without a base commit every file counts as changed
 ```gherkin
 @AC-0102-09 @alt-6a @BR-0103
 Scenario: A failed blocking validator fails the gate and the judges do not run
-  # Verified by: internal/gate/run_test.go::TestRunABlockingValidatorFailureFailsTheGateAndSkipsJudges
+  # Verified by: core/gate/run_test.go::TestRunABlockingValidatorFailureFailsTheGateAndSkipsJudges
   Given the gate has two blocking validators and one blocking judge
   And the first validator fails with the finding "bad"
   When the gate runs
@@ -180,7 +180,7 @@ Scenario: A failed blocking validator fails the gate and the judges do not run
 ```gherkin
 @AC-0102-10 @alt-6b @BR-0104
 Scenario: A blocking check that gives no verdict fails the gate with the status error
-  # Verified by: internal/gate/run_test.go::TestRunACheckThatErrorsFailsTheGate
+  # Verified by: core/gate/run_test.go::TestRunACheckThatErrorsFailsTheGate
   Given the blocking validator of the gate times out
   When the gate runs
   Then the gate fails
@@ -191,7 +191,7 @@ Scenario: A blocking check that gives no verdict fails the gate with the status 
 ```gherkin
 @AC-0102-11 @alt-6c @BR-0105
 Scenario: A check with no files to read fails without running
-  # Verified by: internal/gate/run_test.go::TestRunACheckWithNoArtifactsFailsWithoutRunning
+  # Verified by: core/gate/run_test.go::TestRunACheckWithNoArtifactsFailsWithoutRunning
   Given no file of the workspace matches the patterns of a blocking validator
   When the gate runs
   Then the validator does not run
@@ -203,7 +203,7 @@ Scenario: A check with no files to read fails without running
 ```gherkin
 @AC-0102-12 @alt-6d @BR-0105
 Scenario: A check with no files to read is skipped when its entry says skip
-  # Verified by: internal/gate/run_test.go::TestRunACheckWithNoArtifactsIsSkippedUnderOnEmptySkip
+  # Verified by: core/gate/run_test.go::TestRunACheckWithNoArtifactsIsSkippedUnderOnEmptySkip
   Given no file of the workspace matches the patterns of a blocking validator
   And its entry says to skip it when no file matches
   When the gate runs
@@ -216,7 +216,7 @@ Scenario: A check with no files to read is skipped when its entry says skip
 ```gherkin
 @AC-0102-13 @alt-6e @BR-0110
 Scenario: A judge that reads the change request is skipped when none is given
-  # Verified by: internal/cli/cli_test.go::TestGateSkipsAJudgeThatReadsTheRequestWhenNoneIsGiven
+  # Verified by: cli/internal/cli/cli_test.go::TestGateSkipsAJudgeThatReadsTheRequestWhenNoneIsGiven
   Given the judge of the gate of "outer/review" reads the change request
   When the requester runs the gate of "outer/review" without a change request
   Then the judge model is not asked
@@ -228,7 +228,7 @@ Scenario: A judge that reads the change request is skipped when none is given
 ```gherkin
 @AC-0102-14 @alt-6f @BR-0109
 Scenario: A failed check under warn does not fail the gate
-  # Verified by: internal/gate/run_test.go::TestRunAFailureUnderWarnIsReportedButDoesNotFailTheGateOrSkipJudges
+  # Verified by: core/gate/run_test.go::TestRunAFailureUnderWarnIsReportedButDoesNotFailTheGateOrSkipJudges
   Given a validator under warn fails
   And a blocking judge passes
   When the gate runs
@@ -241,7 +241,7 @@ Scenario: A failed check under warn does not fail the gate
 ```gherkin
 @AC-0102-15 @alt-8a @BR-0108
 Scenario: A blocking judge passes with a score above its threshold and fails below it
-  # Verified by: internal/cli/cli_test.go::TestGateRunsJudgesThroughTheConfiguredBackend
+  # Verified by: cli/internal/cli/cli_test.go::TestGateRunsJudgesThroughTheConfiguredBackend
   Given the gate of "outer/review" has one blocking judge
   When the judge model gives the score 0.9 and the requester runs the gate
   Then the factory reports the score 0.90 and the command succeeds
@@ -253,7 +253,7 @@ Scenario: A blocking judge passes with a score above its threshold and fails bel
 ```gherkin
 @AC-0102-16 @alt-9a @BR-0401
 Scenario: A gate with an approval waits until a person approves the current files
-  # Verified by: internal/cli/produce_test.go::TestGateWaitsForAnApprovalWithExitCode3
+  # Verified by: cli/internal/cli/produce_test.go::TestGateWaitsForAnApprovalWithExitCode3
   Given an installed package attaches a blocking approval check to the gate of "outer/review"
   When the requester runs the gate of "outer/review"
   Then the factory reports "gate outer/review: PENDING"
@@ -268,7 +268,7 @@ Scenario: A gate with an approval waits until a person approves the current file
 ```gherkin
 @AC-0102-17 @alt-9b
 Scenario: A rejected approval fails the gate
-  # Verified by: internal/gate/approval_test.go::TestARejectedApprovalFailsTheGate
+  # Verified by: core/gate/approval_test.go::TestARejectedApprovalFailsTheGate
   Given the gate has two blocking approval checks
   And a person rejected one of them and the other waits for a person
   When the gate runs
@@ -279,7 +279,7 @@ Scenario: A rejected approval fails the gate
 ```gherkin
 @AC-0102-18 @alt-10a
 Scenario: The requester gets the result of the gate in a machine-readable form
-  # Verified by: internal/cli/cli_test.go::TestGateJSONIsAGateResult
+  # Verified by: cli/internal/cli/cli_test.go::TestGateJSONIsAGateResult
   Given the blocking validator of the gate of "inner/verify" passes
   When the requester runs the gate of "inner/verify" in a machine-readable form
   Then the factory gives a gate result that passed
@@ -288,5 +288,5 @@ Scenario: The requester gets the result of the gate in a machine-readable form
 
 ## Traceability
 - Commands: `factory gate --loop <loop> --step <step>`, `--request-file <file>` (a dash reads the input), `--base <commit>`, `--json`, `--judge-timeout`, `--workspace`, `--factory`
-- Code: `internal/cli/cli.go` (`gateCmd`, `change`, `verdict`), `internal/ops/ops.go` (`Open`, `Change`, `Engine.Runners`), `internal/gate/resolve.go` (`Resolve`), `internal/gate/run.go` (`RunObserved`), `internal/gate/change.go` (`LoadChange`), `internal/check`, `internal/report/report.go` (`Text`)
+- Code: `cli/internal/cli/cli.go` (`gateCmd`, `change`, `verdict`), `core/ops/ops.go` (`Open`, `Change`, `Engine.Runners`), `core/gate/resolve.go` (`Resolve`), `core/gate/run.go` (`RunObserved`), `core/gate/change.go` (`LoadChange`), `core/check`, `core/report/report.go` (`Text`)
 - Documents: [Run the gate of a step](../../run-the-factory.md#6-run-the-gate-of-a-step), [What a check can read of the change](../../run-the-factory.md#what-a-check-can-read-of-the-change), [Exit codes and flags](../../run-the-factory.md#exit-codes-and-flags)

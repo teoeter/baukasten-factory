@@ -24,11 +24,11 @@ An approval is a component of type `approval`, with the files that the person si
 - Rules on who is allowed to approve: out of scope. `factory approve` records the name it is given.
 
 ## Evidence
-- `internal/check/approval.go`
-- `internal/check/approval_test.go::TestAnApprovalDoesNotCoverLaterChanges`
-- `internal/check/approval_test.go::TestARejectionFailsWithTheReasonAsFinding`
-- `internal/gate/approval_test.go::TestApprovalsAreResolvedAfterJudges`
-- `internal/gate/approval_test.go::TestAnApprovalIsNotAskedForAfterABlockingFailure`
-- `internal/runner/runner_test.go::TestAnAgentThatApprovesItsOwnWorkStopsTheRun`
-- `internal/runner/runner_test.go::TestAMissingApprovalPausesTheRunAndAnApprovalResumesIt`
+- `core/check/approval.go`
+- `core/check/approval_test.go::TestAnApprovalDoesNotCoverLaterChanges`
+- `core/check/approval_test.go::TestARejectionFailsWithTheReasonAsFinding`
+- `core/gate/approval_test.go::TestApprovalsAreResolvedAfterJudges`
+- `core/gate/approval_test.go::TestAnApprovalIsNotAskedForAfterABlockingFailure`
+- `core/runner/runner_test.go::TestAnAgentThatApprovesItsOwnWorkStopsTheRun`
+- `core/runner/runner_test.go::TestAMissingApprovalPausesTheRunAndAnApprovalResumesIt`
 - `packages/sign-off/contract.yaml`

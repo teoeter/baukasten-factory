@@ -65,7 +65,7 @@ Scenario: A ticket that says enough becomes an intent that meets the rules
 ```gherkin
 @AC-0203-02 @alt-1a @BR-0207
 Scenario: An empty text is refused without a call of the analyst model
-  # Verified by: internal/ops/intent_test.go::TestTheEngineAsksItsAnalyst
+  # Verified by: core/ops/intent_test.go::TestTheEngineAsksItsAnalyst
   Given a text of white space only
   When the requester asks the factory to draft an intent from it
   Then the factory refuses, as there is no text to write an intent from
@@ -76,7 +76,7 @@ Scenario: An empty text is refused without a call of the analyst model
 ```gherkin
 @AC-0203-03 @alt-1b
 Scenario: The workbench sorts a pasted ticket after a yes and opens the review
-  # Verified by: internal/tui/intent_test.go::TestATicketIsSortedIntoAnIntentByClaudeAfterAYes
+  # Verified by: cli/internal/tui/intent_test.go::TestATicketIsSortedIntoAnIntentByClaudeAfterAYes
   Given the requester has pasted a ticket that says nothing about the outcome
   When the requester sends it and says yes when the factory asks
   Then the analyst model gets the ticket once
@@ -88,7 +88,7 @@ Scenario: The workbench sorts a pasted ticket after a yes and opens the review
 ```gherkin
 @AC-0203-04 @alt-1c
 Scenario: The workbench does not ask the analyst model when the requester says no
-  # Verified by: internal/tui/intent_test.go::TestATicketIsSortedIntoAnIntentByClaudeAfterAYes
+  # Verified by: cli/internal/tui/intent_test.go::TestATicketIsSortedIntoAnIntentByClaudeAfterAYes
   Given the requester has pasted a ticket
   When the requester sends it and says no when the factory asks
   Then the analyst model is not asked
@@ -98,7 +98,7 @@ Scenario: The workbench does not ask the analyst model when the requester says n
 ```gherkin
 @AC-0203-05 @alt-1d
 Scenario: The workbench asks for the ticket first
-  # Verified by: internal/tui/intent_test.go::TestATicketIsSortedIntoAnIntentByClaudeAfterAYes
+  # Verified by: cli/internal/tui/intent_test.go::TestATicketIsSortedIntoAnIntentByClaudeAfterAYes
   Given the requester has pasted nothing
   When the requester sends the text
   Then the factory asks to paste the ticket first
@@ -121,7 +121,7 @@ Scenario: A failed call of the analyst model is reported
 ```gherkin
 @AC-0203-07 @alt-3b
 Scenario: The requester cancels while the analyst model works
-  # Verified by: internal/tui/intent_test.go::TestAQuestionToClaudeCanBeCancelled
+  # Verified by: cli/internal/tui/intent_test.go::TestAQuestionToClaudeCanBeCancelled
   Given the analyst model works on a pasted ticket
   When the requester cancels
   Then the factory says that the text is still there
@@ -132,7 +132,7 @@ Scenario: The requester cancels while the analyst model works
 ```gherkin
 @AC-0203-08 @alt-3c
 Scenario: Quitting asks first and then stops the call
-  # Verified by: internal/tui/intent_test.go::TestQuitWaitsForAnAnswerBeforeItStopsAQuestionToClaude
+  # Verified by: cli/internal/tui/intent_test.go::TestQuitWaitsForAnAnswerBeforeItStopsAQuestionToClaude
   Given the analyst model works on a pasted ticket
   When the requester quits the workbench
   Then the factory asks whether to stop the work and quit
@@ -143,7 +143,7 @@ Scenario: Quitting asks first and then stops the call
 ```gherkin
 @AC-0203-09 @alt-4a @BR-0602
 Scenario: A second intent of the same title gets a folder of its own
-  # Verified by: internal/ops/intent_test.go::TestSaveIntentKeepsTheFileOfAnotherIntentAndWritesItsOwnAgain
+  # Verified by: core/ops/intent_test.go::TestSaveIntentKeepsTheFileOfAnotherIntentAndWritesItsOwnAgain
   Given an intent "Cancel an order" was saved today
   When the factory saves another intent "Cancel an order"
   Then it writes it into a new folder whose name ends with "-2"
@@ -153,7 +153,7 @@ Scenario: A second intent of the same title gets a folder of its own
 ```gherkin
 @AC-0203-10 @alt-6a @BR-0207
 Scenario: A ticket that says nothing about the outcome gives a draft with a gap
-  # Verified by: internal/cli/intent_test.go::TestIntentDraftWritesAnIntentFromATicket
+  # Verified by: cli/internal/cli/intent_test.go::TestIntentDraftWritesAnIntentFromATicket
   Given a workspace with a factory that can run
   And a ticket that says nothing about the outcome
   When the requester asks the factory to draft an intent from it, with the author "ben"
@@ -165,5 +165,5 @@ Scenario: A ticket that says nothing about the outcome gives a draft with a gap
 
 ## Traceability
 - Commands: `factory intent draft <file|-> [--author <name>]`, `factory ui` (New run: From a ticket)
-- Code: `internal/ops/intent.go` (`Engine.Draft`, `SaveIntent`), `internal/intent/analyst.go` (`Analyst`, `Draft`), `internal/intent/claudecli`, `internal/cli/intent.go` (`intentDraftCmd`), `internal/tui/intake.go` (`ticket`), `internal/tui/compose.go`, `internal/tui/call.go`
+- Code: `core/ops/intent.go` (`Engine.Draft`, `SaveIntent`), `core/intent/analyst.go` (`Analyst`, `Draft`), `core/intent/claudecli`, `cli/internal/cli/intent.go` (`intentDraftCmd`), `cli/internal/tui/intake.go` (`ticket`), `cli/internal/tui/compose.go`, `cli/internal/tui/call.go`
 - Documents: [Write the intent](../../run-the-factory.md#write-the-intent), [Give the intent in the workbench](../../run-the-factory.md#give-the-intent-in-the-workbench)

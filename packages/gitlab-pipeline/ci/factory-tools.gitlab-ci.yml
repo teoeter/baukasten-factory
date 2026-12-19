@@ -1,36 +1,94 @@
 # The tools that every job of the factory needs. This file starts no job.
 #
-# A repository changes a variable by setting it in its own .gitlab-ci.yml
-# or in the settings of the project.
+# Every source that a job fetches from is an input (ADR-0030). The defaults
+# point at public sources. An instance without internet access sets each one
+# to a mirror of its own, or gives an image that has the tools already: a job
+# installs no tool that is on the PATH.
+#
+# An input becomes a variable of the same meaning, such as FACTORY_VERSION.
+# A variable of the project or of the pipeline with that name wins over it.
+spec:
+  inputs:
+    factory-repository:
+      default: https://github.com/teoeter/baukasten-factory.git
+      description: The Git repository of the factory. Point it at a mirror on your instance.
+    factory-version:
+      default: main
+      description: A tag, a commit or a branch of the factory repository. The engine is built from it, and the packages come from it.
+    packages-path:
+      default: ../baukasten-factory
+      description: Where the clone of the factory goes, relative to the project. It must be the path that apm.yml uses for the packages.
+    apm-version:
+      default: "0.27.0"
+      description: The version of APM, the package manager of the factory.
+    apm-installer:
+      default: https://aka.ms/apm-unix
+      description: The URL of the install script of APM. Unused when the image has apm.
+    npm-registry:
+      default: ""
+      description: The npm registry that the Claude Code CLI comes from. Empty uses the registry that npm in the image is set to. Unused when the image has claude.
+    goproxy:
+      default: ""
+      description: GOPROXY for the build of the engine and for the Go tests of the gates. Empty keeps the setting of the image.
+    image:
+      default: golang:1.26-bookworm
+      description: The image of the jobs. It needs Go 1.26 or later, git and curl, and may hold apm, factory and claude.
+    runner-tags:
+      type: array
+      default: []
+      description: The tags that choose the runners of the jobs.
+---
 variables:
-  # The engine: a tag, a commit or a branch of
-  # github.com/teoeter/baukasten-factory.
-  FACTORY_VERSION: "main"
-  # APM, the package manager that installs the packages of the factory.
-  FACTORY_APM_VERSION: "0.27.0"
+  FACTORY_REPOSITORY: $[[ inputs.factory-repository ]]
+  FACTORY_VERSION: $[[ inputs.factory-version ]]
+  FACTORY_PACKAGES_PATH: $[[ inputs.packages-path ]]
+  FACTORY_APM_VERSION: $[[ inputs.apm-version ]]
+  FACTORY_APM_INSTALLER: $[[ inputs.apm-installer ]]
+  FACTORY_NPM_REGISTRY: $[[ inputs.npm-registry ]]
+  FACTORY_GOPROXY: $[[ inputs.goproxy ]]
   # The image sets GOTOOLCHAIN=local, so Go downloads no other version. Its
-  # Go must be at least the version in the go.mod of the engine, and the one
-  # in the go.mod of the repository, whose tests the gates run.
-  FACTORY_IMAGE: "golang:1.26-bookworm"
-  # Where apm.yml finds the packages when they were installed from a clone
-  # of the factory beside the repository, as in ../baukasten-factory/packages/go-tdd.
-  # The path is relative to the directory of the project. When nothing is
-  # there, the job clones the factory there, at FACTORY_VERSION.
-  FACTORY_PACKAGES_PATH: "../baukasten-factory"
+  # Go must be at least the version in the go.mod files of the engine, and
+  # the one in the go.mod of the repository, whose tests the gates run.
+  FACTORY_IMAGE: $[[ inputs.image ]]
+
+# Where every job of the factory runs.
+.factory-runner:
+  image: $FACTORY_IMAGE
+  tags: $[[ inputs.runner-tags ]]
 
 .factory-tools:
-  image: $FACTORY_IMAGE
+  extends: .factory-runner
   variables:
     # The whole history, so that a job can find where a branch started.
     GIT_DEPTH: "0"
   before_script:
-    - export PATH="$HOME/.local/bin:$(go env GOPATH)/bin:$PATH"
-    - curl -sSL https://aka.ms/apm-unix | sh -s -- "@v${FACTORY_APM_VERSION}"
-    - go install "github.com/teoeter/baukasten-factory/cmd/factory@${FACTORY_VERSION}"
+    - mkdir -p "$HOME/.local/bin"
+    - export PATH="$HOME/.local/bin:$(go env GOPATH 2>/dev/null || echo "$HOME/go")/bin:$PATH"
+    - |
+      if [ -n "${FACTORY_GOPROXY}" ]; then
+        export GOPROXY="${FACTORY_GOPROXY}"
+      fi
     - |
       if [ ! -e "${FACTORY_PACKAGES_PATH}" ]; then
-        git clone --quiet https://github.com/teoeter/baukasten-factory "${FACTORY_PACKAGES_PATH}"
+        repository="${FACTORY_REPOSITORY}"
+        # A mirror on this instance is cloned with the token of the job. The
+        # project of the mirror must allow this project to use it: Settings,
+        # CI/CD, Job token permissions.
+        case "${repository}" in
+          "${CI_SERVER_URL}"/*) repository="${CI_SERVER_PROTOCOL}://gitlab-ci-token:${CI_JOB_TOKEN}@${repository#*://}" ;;
+        esac
+        git clone --quiet "${repository}" "${FACTORY_PACKAGES_PATH}"
         git -C "${FACTORY_PACKAGES_PATH}" checkout --quiet "${FACTORY_VERSION}"
+      fi
+    - |
+      if ! command -v apm >/dev/null 2>&1; then
+        curl -sSL "${FACTORY_APM_INSTALLER}" | sh -s -- "@v${FACTORY_APM_VERSION}"
+      fi
+    # The engine is three Go modules that find each other by path, so it is
+    # built from the clone and not installed with go install (ADR-0029).
+    - |
+      if ! command -v factory >/dev/null 2>&1; then
+        (cd "${FACTORY_PACKAGES_PATH}/cli" && go build -o "$HOME/.local/bin/factory" ./cmd/factory)
       fi
     - apm install
     - factory validate

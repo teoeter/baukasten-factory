@@ -24,7 +24,7 @@ Each decision is one file in [adr/](adr/), written from the template in [templat
 | [ADR-0002](adr/ADR-0002-the-factory-owns-the-steps.md) | A package declares the steps it extends, and the factory owns the steps | accepted | design |
 | [ADR-0003](adr/ADR-0003-the-type-decides-where-a-component-acts.md) | The type of a component decides where it acts | accepted | design |
 | [ADR-0004](adr/ADR-0004-packages-combine-by-addition.md) | Packages combine by addition, without overrides | accepted | design |
-| [ADR-0005](adr/ADR-0005-the-engine-is-one-go-program.md) | The engine is one Go program | accepted | inferred |
+| [ADR-0005](adr/ADR-0005-the-engine-is-one-go-program.md) | The engine is one Go program | superseded by ADR-0029 | inferred |
 | [ADR-0006](adr/ADR-0006-packages-come-from-apm.md) | Packages are distributed and locked with APM | accepted | design |
 | [ADR-0007](adr/ADR-0007-gates-fail-closed.md) | Gates fail closed, and validators run before judges | accepted | design |
 | [ADR-0008](adr/ADR-0008-a-validator-speaks-json.md) | A validator is a program that speaks a JSON protocol | accepted | design |
@@ -48,6 +48,9 @@ Each decision is one file in [adr/](adr/), written from the template in [templat
 | [ADR-0026](adr/ADR-0026-the-factory-definition-is-a-package.md) | The factory definition ships in a package, and a workspace can replace it | accepted | inferred |
 | [ADR-0027](adr/ADR-0027-the-summary-is-an-engine-command.md) | The summary of a run is an engine command, written in Markdown | accepted | design |
 | [ADR-0028](adr/ADR-0028-each-attempt-is-a-fresh-session.md) | Each attempt is a fresh agent session that sees only its brief | accepted | design |
+| [ADR-0029](adr/ADR-0029-the-repository-is-a-monorepo-of-modules.md) | The repository is a monorepo of packages, and the engine is three Go modules | accepted | user |
+| [ADR-0030](adr/ADR-0030-the-pipeline-takes-inputs-and-fetches-nothing-fixed.md) | The pipeline takes inputs, and every source it fetches from is an input | accepted | user |
+| [ADR-0031](adr/ADR-0031-the-web-ui-is-a-package-of-its-own.md) | The web UI is a package of its own that no Go module depends on | accepted | user |
 
 ## Open items
 

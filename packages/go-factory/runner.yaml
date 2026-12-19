@@ -1,5 +1,5 @@
 # How `factory produce` starts the agent of each step of this factory.
-# Specification: schemas/runner.schema.yaml (factory-runner/v1alpha1)
+# Specification: core/core/internal/runcfg/runner.schema.yaml (factory-runner/v1alpha1)
 #
 # A workspace that installs this package gets these settings. A runner.yaml
 # in the workspace replaces them.

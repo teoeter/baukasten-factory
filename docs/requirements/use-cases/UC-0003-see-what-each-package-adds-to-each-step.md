@@ -50,7 +50,7 @@ The factory operator wants to see, for every step, what the installed packages g
 ```gherkin
 @AC-0003-01 @main @BR-0002
 Scenario: The plan lists every step with what it loads and checks
-  # Verified by: internal/cli/cli_test.go::TestPlanListsEveryStepInWalkOrderWithWhatItLoadsAndChecks
+  # Verified by: cli/internal/cli/cli_test.go::TestPlanListsEveryStepInWalkOrderWithWhatItLoadsAndChecks
   Given a valid factory with an installed package that gives an instruction and a skill to one step, a validator to the gate of a second step, and a judge to the gate of a third step
   When the factory operator asks the factory for the plan
   Then the command succeeds
@@ -63,7 +63,7 @@ Scenario: The plan lists every step with what it loads and checks
 ```gherkin
 @AC-0003-02 @alt-1a
 Scenario: The plan in JSON names the guidance without its content
-  # Verified by: internal/cli/cli_test.go::TestPlanJSONListsWhatEachStepLoadsWithoutContent
+  # Verified by: cli/internal/cli/cli_test.go::TestPlanJSONListsWhatEachStepLoadsWithoutContent
   Given a valid factory with five steps
   When the factory operator asks the factory for the plan in machine-readable output
   Then the factory prints a list of five steps that starts at the first step
@@ -74,7 +74,7 @@ Scenario: The plan in JSON names the guidance without its content
 ```gherkin
 @AC-0003-03 @alt-2a @BR-0008
 Scenario: No plan for a factory whose installation is not complete
-  # Verified by: internal/cli/produce_test.go::TestAnInstallationWithAMissingPackageIsAConfigurationError
+  # Verified by: cli/internal/cli/produce_test.go::TestAnInstallationWithAMissingPackageIsAConfigurationError
   Given an installed package whose contract requires a package that is not installed
   When the factory operator asks the factory for the plan
   Then the command reports a configuration error
@@ -85,7 +85,7 @@ Scenario: No plan for a factory whose installation is not complete
 ```gherkin
 @AC-0003-04 @alt-2b @BR-0001
 Scenario: An extension of an unknown step is named as a warning
-  # Verified by: internal/ops/ops_test.go::TestWarningsNameAnExtensionOfAStepTheFactoryLacks
+  # Verified by: core/ops/ops_test.go::TestWarningsNameAnExtensionOfAStepTheFactoryLacks
   Given an installed contract that extends a step that the factory does not have
   When the factory assembles the factory
   Then the warnings of the factory name that step
@@ -95,7 +95,7 @@ Scenario: An extension of an unknown step is named as a warning
 ```gherkin
 @AC-0003-05 @alt-2c
 Scenario: A step that runs a loop loads nothing and the factory warns
-  # Verified by: internal/step/step_test.go::TestWarningsNamesEntriesThatGiveGuidanceToAStepThatRunsALoop
+  # Verified by: core/step/step_test.go::TestWarningsNamesEntriesThatGiveGuidanceToAStepThatRunsALoop
   Given an installed contract that gives guidance to a step that runs a loop
   When the factory assembles the factory
   Then the warnings of the factory name the package and that step
@@ -105,7 +105,7 @@ Scenario: A step that runs a loop loads nothing and the factory warns
 ```gherkin
 @AC-0003-06 @alt-6a @BR-0101
 Scenario: The plan shows a step whose gate has no checks
-  # Verified by: internal/cli/cli_test.go::TestPlanListsEveryStepInWalkOrderWithWhatItLoadsAndChecks
+  # Verified by: cli/internal/cli/cli_test.go::TestPlanListsEveryStepInWalkOrderWithWhatItLoadsAndChecks
   Given a valid factory with a step to whose gate no installed package attaches a check
   When the factory operator asks the factory for the plan
   Then the factory shows that this step has no checks attached
@@ -113,5 +113,5 @@ Scenario: The plan shows a step whose gate has no checks
 
 ## Traceability
 - Commands: `factory plan`, `factory plan --json`
-- Code: `internal/cli/cli.go` (`planCmd`), `internal/ops/ops.go` (`Plan`, `Warnings`), `internal/step/step.go` (`Resolve`, `Warnings`), `internal/gate/resolve.go` (`Resolve`, `UnknownAddresses`), `internal/report/report.go` (`Plan`, `PlanView`), `internal/factory/factory.go` (`Walk`)
+- Code: `cli/internal/cli/cli.go` (`planCmd`), `core/ops/ops.go` (`Plan`, `Warnings`), `core/step/step.go` (`Resolve`, `Warnings`), `core/gate/resolve.go` (`Resolve`, `UnknownAddresses`), `core/report/report.go` (`Plan`, `PlanView`), `fgc/factory/factory.go` (`Walk`)
 - Documents: [See what the packages add to each step](../../run-the-factory.md#4-see-what-the-packages-add-to-each-step)

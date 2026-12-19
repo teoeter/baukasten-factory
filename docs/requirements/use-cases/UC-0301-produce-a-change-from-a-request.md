@@ -92,7 +92,7 @@ The requester wants a change built from one request, through every step of the f
 ```gherkin
 @AC-0301-01 @main @BR-0005 @BR-0207
 Scenario: A request goes through every step of the factory and the run completes
-  # Verified by: internal/cli/produce_test.go::TestProduceRunsAChangeThroughTheFactory
+  # Verified by: cli/internal/cli/produce_test.go::TestProduceRunsAChangeThroughTheFactory
   Given a valid factory in which an installed package gives guidance to the first step only
   And a workspace without changes that are not committed
   When the requester gives the factory a change request
@@ -106,7 +106,7 @@ Scenario: A request goes through every step of the factory and the run completes
 ```gherkin
 @AC-0301-02 @alt-1a
 Scenario: The factory reads the request from a file
-  # Verified by: internal/cli/produce_test.go::TestProduceReadsTheRequestFromAFile
+  # Verified by: cli/internal/cli/produce_test.go::TestProduceReadsTheRequestFromAFile
   Given a file whose text is a change request of two lines
   When the requester gives the factory that file as the request
   Then the factory records a run with the text of the file as its request
@@ -117,7 +117,7 @@ Scenario: The factory reads the request from a file
 ```gherkin
 @AC-0301-03 @alt-1b
 Scenario: A run needs a change request
-  # Verified by: internal/cli/produce_test.go::TestProduceNeedsARequest
+  # Verified by: cli/internal/cli/produce_test.go::TestProduceNeedsARequest
   Given a valid factory
   When the requester gives no request, or a request of blanks only
   Then the factory reports a configuration error
@@ -127,7 +127,7 @@ Scenario: A run needs a change request
 ```gherkin
 @AC-0301-04 @alt-1c
 Scenario: A value that looks like a missing file is not taken as the request
-  # Verified by: internal/ops/intent_test.go::TestAnIntentThatLooksLikeAMissingFileIsRefused
+  # Verified by: core/ops/intent_test.go::TestAnIntentThatLooksLikeAMissingFileIsRefused
   Given a workspace without the file that a value names
   When the requester gives that value as the request
   Then the factory refuses it and names the missing file
@@ -138,7 +138,7 @@ Scenario: A value that looks like a missing file is not taken as the request
 ```gherkin
 @AC-0301-05 @alt-1d
 Scenario: The steps before the step to start at are skipped
-  # Verified by: internal/runner/runner_test.go::TestFromSkipsTheStepsBeforeIt
+  # Verified by: core/runner/runner_test.go::TestFromSkipsTheStepsBeforeIt
   Given a factory whose first step has guidance
   When the requester starts a run at a later step of the inner loop
   Then the factory records the first step as skipped and starts no agent there
@@ -149,7 +149,7 @@ Scenario: The steps before the step to start at are skipped
 ```gherkin
 @AC-0301-06 @alt-1e
 Scenario: A step that the factory does not have is a configuration error
-  # Verified by: internal/cli/produce_test.go::TestProduceNeedsARequest
+  # Verified by: cli/internal/cli/produce_test.go::TestProduceNeedsARequest
   Given a factory whose outer loop has no step called deploy
   When the requester starts a run at that step, or stops it after a step written without its loop
   Then the factory reports a configuration error
@@ -159,7 +159,7 @@ Scenario: A step that the factory does not have is a configuration error
 ```gherkin
 @AC-0301-07 @alt-1f
 Scenario: The workbench starts the run and shows it
-  # Verified by: internal/tui/request_test.go::TestTheStartButtonStartsTheRunAndShowsIt
+  # Verified by: cli/internal/tui/request_test.go::TestTheStartButtonStartsTheRunAndShowsIt
   Given the workbench on the screen of a new run
   When the requester writes a request and chooses to start the run
   Then the factory records one run with that request
@@ -171,7 +171,7 @@ Scenario: The workbench starts the run and shows it
 ```gherkin
 @AC-0301-26 @alt-1g
 Scenario: A request given in two ways at once is refused
-  # Verified by: internal/cli/produce_test.go::TestProduceRefusesAnIntentBesideARequest
+  # Verified by: cli/internal/cli/produce_test.go::TestProduceRefusesAnIntentBesideARequest
   Given a valid factory
   When the requester gives the request as one value and also as an argument, or also as a file
   Then the factory reports a configuration error that says to give one of them
@@ -181,7 +181,7 @@ Scenario: A request given in two ways at once is refused
 ```gherkin
 @AC-0301-08 @alt-2a
 Scenario: Settings for a step that the factory does not have stop the run before it starts
-  # Verified by: internal/cli/produce_test.go::TestProduceRejectsRunnerSettingsForAnUnknownStep
+  # Verified by: cli/internal/cli/produce_test.go::TestProduceRejectsRunnerSettingsForAnUnknownStep
   Given settings of the run for a step that the factory does not have
   When the requester gives the factory a change request
   Then the factory reports a configuration error that names the step
@@ -191,7 +191,7 @@ Scenario: Settings for a step that the factory does not have stop the run before
 ```gherkin
 @AC-0301-09 @alt-3a @BR-0208
 Scenario: A workspace with changes that are not committed is refused
-  # Verified by: internal/cli/produce_test.go::TestProduceRefusesAWorkspaceWithChangesThatAreNotCommitted
+  # Verified by: cli/internal/cli/produce_test.go::TestProduceRefusesAWorkspaceWithChangesThatAreNotCommitted
   Given a workspace under version control with a file changed after the last commit
   When the requester gives the factory a change request
   Then the factory reports a configuration error that names the changed file and how to allow it
@@ -202,7 +202,7 @@ Scenario: A workspace with changes that are not committed is refused
 ```gherkin
 @AC-0301-10 @alt-3b @BR-0208
 Scenario: A run that the requester allows to start with changes records them
-  # Verified by: internal/cli/produce_test.go::TestProduceRefusesAWorkspaceWithChangesThatAreNotCommitted
+  # Verified by: cli/internal/cli/produce_test.go::TestProduceRefusesAWorkspaceWithChangesThatAreNotCommitted
   Given a workspace under version control with a file changed after the last commit
   When the requester gives the factory a change request and allows the changes
   Then the run completes
@@ -213,7 +213,7 @@ Scenario: A run that the requester allows to start with changes records them
 ```gherkin
 @AC-0301-11 @alt-3c
 Scenario: A run starts in a workspace that is not under version control
-  # Verified by: internal/cli/produce_test.go::TestProduceRunsInAWorkspaceThatIsNotInARepository
+  # Verified by: cli/internal/cli/produce_test.go::TestProduceRunsInAWorkspaceThatIsNotInARepository
   Given a workspace that is not under version control
   When the requester gives the factory a change request
   Then the run completes
@@ -224,7 +224,7 @@ Scenario: A run starts in a workspace that is not under version control
 ```gherkin
 @AC-0301-12 @alt-3d @BR-0208
 Scenario: The workbench asks before it starts a run in a workspace with changes
-  # Verified by: internal/tui/request_test.go::TestAWorkspaceWithChangesAsksBeforeARunStarts
+  # Verified by: cli/internal/tui/request_test.go::TestAWorkspaceWithChangesAsksBeforeARunStarts
   Given a workspace under version control with a file changed after the last commit
   When the requester starts a run in the workbench
   Then the workbench asks first and names the changed file
@@ -236,7 +236,7 @@ Scenario: The workbench asks before it starts a run in a workspace with changes
 ```gherkin
 @AC-0301-13 @alt-5a
 Scenario: A step whose loop has a task file runs the loop once for each task
-  # Verified by: internal/runner/tasks_test.go::TestEachTaskRunsTheInnerLoopOnceInTheOrderOfItsNeeds
+  # Verified by: core/runner/tasks_test.go::TestEachTaskRunsTheInnerLoopOnceInTheOrderOfItsNeeds
   Given a step that runs a loop and a task file with two tasks
   When the run reaches that step
   Then the factory runs the loop once for each task
@@ -248,7 +248,7 @@ Scenario: A step whose loop has a task file runs the loop once for each task
 ```gherkin
 @AC-0301-14 @alt-6a @BR-0005
 Scenario: A step without guidance starts no agent and runs its actions
-  # Verified by: internal/runner/runner_test.go::TestAStepWithActionsOnlyStartsNoAgentAndIsRecorded
+  # Verified by: core/runner/runner_test.go::TestAStepWithActionsOnlyStartsNoAgentAndIsRecorded
   Given a step that has an action and no instruction or skill
   When the run reaches that step
   Then the factory starts no agent at that step
@@ -260,7 +260,7 @@ Scenario: A step without guidance starts no agent and runs its actions
 ```gherkin
 @AC-0301-15 @alt-8a @BR-0204
 Scenario: The run fails when its sessions have spent its cost limit
-  # Verified by: internal/runner/runner_test.go::TestTheRunBudgetLimitsEverySessionAndThenStopsTheRun
+  # Verified by: core/runner/runner_test.go::TestTheRunBudgetLimitsEverySessionAndThenStopsTheRun
   Given settings of the run with a cost limit of 1 dollar
   And an agent whose session costs 0.60 dollars and whose work fails the gate
   When the run reaches its third attempt
@@ -273,7 +273,7 @@ Scenario: The run fails when its sessions have spent its cost limit
 ```gherkin
 @AC-0301-16 @alt-9a @BR-0202
 Scenario: A session that ends with an error counts as an attempt and skips the gate
-  # Verified by: internal/runner/runner_test.go::TestAnAgentErrorCountsAsAnAttemptAndSkipsTheGate
+  # Verified by: core/runner/runner_test.go::TestAnAgentErrorCountsAsAnAttemptAndSkipsTheGate
   Given an agent whose first session ends with a time-out
   When the run reaches the first step
   Then the factory records the attempt with its error and its cost and runs no gate
@@ -285,7 +285,7 @@ Scenario: A session that ends with an error counts as an attempt and skips the g
 ```gherkin
 @AC-0301-17 @alt-10a @BR-0301 @BR-0302
 Scenario: An agent that changes a protected file ends the run without a retry
-  # Verified by: internal/runner/runner_test.go::TestAnAgentThatChangesAProtectedFileStopsTheRun
+  # Verified by: core/runner/runner_test.go::TestAnAgentThatChangesAProtectedFileStopsTheRun
   Given an agent that changes the contract of an installed package
   When the session ends
   Then the factory records the run as failed for integrity and names the changed file
@@ -296,7 +296,7 @@ Scenario: An agent that changes a protected file ends the run without a retry
 ```gherkin
 @AC-0301-18 @alt-11a @BR-0202
 Scenario: The findings of a failed action go back to the agent
-  # Verified by: internal/runner/runner_test.go::TestAFailedActionSendsItsFindingsBackToTheAgent
+  # Verified by: core/runner/runner_test.go::TestAFailedActionSendsItsFindingsBackToTheAgent
   Given a step with guidance and an action that fails the first time
   When the action fails after the first session
   Then the factory runs no gate for that attempt
@@ -308,7 +308,7 @@ Scenario: The findings of a failed action go back to the agent
 ```gherkin
 @AC-0301-19 @alt-11b
 Scenario: A failed action at a step without an agent fails the run
-  # Verified by: internal/runner/runner_test.go::TestAFailedActionAtAStepWithoutAnAgentFailsTheRun
+  # Verified by: core/runner/runner_test.go::TestAFailedActionAtAStepWithoutAnAgentFailsTheRun
   Given a step with an action and without guidance
   When the action fails
   Then the factory records the step as failed and the run as failed for the action
@@ -319,7 +319,7 @@ Scenario: A failed action at a step without an agent fails the run
 ```gherkin
 @AC-0301-20 @alt-11c @BR-0301 @BR-0302
 Scenario: An action that changes a protected file ends the run
-  # Verified by: internal/runner/runner_test.go::TestAnActionThatChangesAProtectedFileStopsTheRun
+  # Verified by: core/runner/runner_test.go::TestAnActionThatChangesAProtectedFileStopsTheRun
   Given an action that changes a protected file
   When the action ends
   Then the factory records the run as failed for integrity and names the action and the file
@@ -330,7 +330,7 @@ Scenario: An action that changes a protected file ends the run
 ```gherkin
 @AC-0301-21 @alt-12a @BR-0201
 Scenario: A failed gate sends its findings to the next session of the step
-  # Verified by: internal/runner/runner_test.go::TestAFailedGateSendsItsFindingsBackToTheAgent
+  # Verified by: core/runner/runner_test.go::TestAFailedGateSendsItsFindingsBackToTheAgent
   Given an agent whose first try fails the gate of the first step
   When the gate fails
   Then the second session is told the findings and that it is attempt 2 of 3
@@ -342,7 +342,7 @@ Scenario: A failed gate sends its findings to the next session of the step
 ```gherkin
 @AC-0301-22 @alt-12b @BR-0201
 Scenario: A failed gate after a loop runs the loop again
-  # Verified by: internal/runner/runner_test.go::TestAFailedGateAfterALoopRunsTheLoopAgain
+  # Verified by: core/runner/runner_test.go::TestAFailedGateAfterALoopRunsTheLoopAgain
   Given a step that runs an inner loop whose result fails the gate of the step the first time
   When the gate of the step fails
   Then the factory runs the inner loop a second time
@@ -354,7 +354,7 @@ Scenario: A failed gate after a loop runs the loop again
 ```gherkin
 @AC-0301-23 @alt-12c @BR-0202
 Scenario: A run fails when the attempts of a step are used up
-  # Verified by: internal/runner/runner_test.go::TestARunFailsWhenTheAttemptsAreUsedUp
+  # Verified by: core/runner/runner_test.go::TestARunFailsWhenTheAttemptsAreUsedUp
   Given an agent whose work always fails the gate of the first step
   When the third attempt fails the gate
   Then the factory records the step and the run as failed at the gate
@@ -365,7 +365,7 @@ Scenario: A run fails when the attempts of a step are used up
 ```gherkin
 @AC-0301-24 @alt-12d @BR-0203
 Scenario: A failed gate at a step without an agent fails the run at once
-  # Verified by: internal/cli/produce_test.go::TestProduceFailsWhenAGateCannotBeRepaired
+  # Verified by: cli/internal/cli/produce_test.go::TestProduceFailsWhenAGateCannotBeRepaired
   Given a gate that fails at a step that no package gives guidance to
   When the run reaches that gate
   Then the factory records the run as failed and names the gate
@@ -376,7 +376,7 @@ Scenario: A failed gate at a step without an agent fails the run at once
 ```gherkin
 @AC-0301-25 @alt-12e @BR-0405
 Scenario: A gate that asks for an approval makes the run wait
-  # Verified by: internal/cli/produce_test.go::TestAnApprovalPausesTheRunUntilAPersonApproves
+  # Verified by: cli/internal/cli/produce_test.go::TestAnApprovalPausesTheRunUntilAPersonApproves
   Given an approval check at the gate of the last step
   When the run reaches that gate and every other check passed
   Then the factory records the run as waiting for approval
@@ -385,5 +385,5 @@ Scenario: A gate that asks for an approval makes the run wait
 
 ## Traceability
 - Commands: `factory produce "<request>"`, `--request-file <file>`, `--intent <value>`, `--from <loop/step>`, `--until <loop/step>`, `--allow-dirty`, `--runner <file>`, `--factory <file>`, `--workspace <dir>`; the workbench screen `New run`
-- Code: `internal/cli/produce.go`, `internal/ops/ops.go`, `internal/ops/intent.go`, `internal/ops/origin.go`, `internal/runner/runner.go`, `internal/journal`, `internal/runcfg`, `internal/guard`, `internal/tui/request.go`
+- Code: `cli/internal/cli/produce.go`, `core/ops/ops.go`, `core/ops/intent.go`, `core/ops/origin.go`, `core/runner/runner.go`, `core/journal`, `core/internal/runcfg`, `core/internal/guard`, `cli/internal/tui/request.go`
 - Documents: [Let the factory do the work](../../run-the-factory.md#let-the-factory-do-the-work), [What the runner does at each step](../../run-the-factory.md#what-the-runner-does-at-each-step), [Write the intent](../../run-the-factory.md#write-the-intent), [Exit codes and flags](../../run-the-factory.md#exit-codes-and-flags)

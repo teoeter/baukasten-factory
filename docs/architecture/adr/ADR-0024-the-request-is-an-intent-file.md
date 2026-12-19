@@ -24,10 +24,10 @@ The request of a run is a text or an intent: a Markdown file with a title, an au
 - The rules of an intent as a gate: not taken. A gate reads each file that matches its pattern, so each run would check all earlier intents again. The rules are a command.
 
 ## Evidence
-- `internal/intent/intent.go`
-- `internal/ops/intent.go`
-- `internal/guard/guard.go`
-- `internal/intent/intent_test.go::TestLintNamesWhatIsMissingAndWhere`
-- `internal/ops/intent_test.go::TestTheFileOfTheRequestIsNoChangeThatStopsARun`
-- `internal/ops/intent_test.go::TestSaveIntentWritesOnlyBelowTheFolderOfTheIntents`
-- `internal/cli/intent_test.go::TestIntentLintFailsWithTheFindingsAndTheirLines`
+- `core/intent/intent.go`
+- `core/ops/intent.go`
+- `core/internal/guard/guard.go`
+- `core/intent/intent_test.go::TestLintNamesWhatIsMissingAndWhere`
+- `core/ops/intent_test.go::TestTheFileOfTheRequestIsNoChangeThatStopsARun`
+- `core/ops/intent_test.go::TestSaveIntentWritesOnlyBelowTheFolderOfTheIntents`
+- `cli/internal/cli/intent_test.go::TestIntentLintFailsWithTheFindingsAndTheirLines`

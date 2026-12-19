@@ -166,5 +166,5 @@ Scenario: An existing branch of the run is reused
 
 ## Traceability
 - Commands: `factory produce` with the package `git-release` installed, which runs its action `commit-change` (`go run ./actions/commit-change`) at `outer/release`
-- Code: `packages/git-release/contract.yaml`, `packages/git-release/actions/commit-change/main.go`, `internal/runner/runner.go` (`act`, `summarise`), `internal/action`
+- Code: `packages/git-release/contract.yaml`, `packages/git-release/actions/commit-change/main.go`, `core/runner/runner.go` (`act`, `summarise`), `core/internal/action`
 - Documents: [What the commit carries](../../run-in-a-pipeline.md#2-what-the-commit-carries), [What the runner does at each step](../../run-the-factory.md#what-the-runner-does-at-each-step), [Exit codes and flags](../../run-the-factory.md#exit-codes-and-flags)

@@ -92,7 +92,7 @@ Scenario: A package that the record of the installed packages does not name exte
 ```gherkin
 @AC-0004-04 @alt-5a @BR-0003
 Scenario: A locked package that is not installed is a configuration error
-  # Verified by: internal/apm/apm_test.go::TestDiscoverErrors
+  # Verified by: core/internal/apm/apm_test.go::TestDiscoverErrors
   Given a record of the installed packages that names a package that is not installed
   When the factory reads the installed packages
   Then the factory reports an error that asks to install the packages
@@ -102,7 +102,7 @@ Scenario: A locked package that is not installed is a configuration error
 ```gherkin
 @AC-0004-05 @alt-6a @BR-0007
 Scenario: A contract that declares a skill its package does not ship is rejected
-  # Verified by: internal/cli/cli_test.go::TestValidateFailsWhenADeclaredSkillIsNotShipped
+  # Verified by: cli/internal/cli/cli_test.go::TestValidateFailsWhenADeclaredSkillIsNotShipped
   Given an installed package whose contract declares a skill that the package does not ship
   When the factory operator asks the factory to validate the factory
   Then the command reports a configuration error
@@ -113,7 +113,7 @@ Scenario: A contract that declares a skill its package does not ship is rejected
 ```gherkin
 @AC-0004-06 @alt-6b @BR-0008
 Scenario: A package that requires a missing package is rejected
-  # Verified by: internal/assembly/assembly_test.go::TestAPackageThatRequiresAMissingPackageIsRejected
+  # Verified by: core/internal/assembly/assembly_test.go::TestAPackageThatRequiresAMissingPackageIsRejected
   Given an installed package whose contract requires a package that is not installed
   When the factory operator asks the factory to validate the factory
   Then the factory reports a configuration error that names both packages
@@ -124,7 +124,7 @@ Scenario: A package that requires a missing package is rejected
 ```gherkin
 @AC-0004-07 @alt-6c @BR-0004
 Scenario: Removing a package that a step requires is a configuration error
-  # Verified by: internal/assembly/assembly_test.go::TestAStepRequiresABlockingCheckOfEachPackageItNames
+  # Verified by: core/internal/assembly/assembly_test.go::TestAStepRequiresABlockingCheckOfEachPackageItNames
   Given a step of the factory definition that requires a package
   And the package is not installed
   When the factory operator asks the factory to validate the factory
@@ -135,7 +135,7 @@ Scenario: Removing a package that a step requires is a configuration error
 ```gherkin
 @AC-0004-08 @alt-9a @BR-0001
 Scenario: An extension of a step that the factory lacks never applies
-  # Verified by: internal/cli/cli_test.go::TestValidateWarnsAboutExtensionsOfStepsTheFactoryLacks
+  # Verified by: cli/internal/cli/cli_test.go::TestValidateWarnsAboutExtensionsOfStepsTheFactoryLacks
   Given an installed contract that extends a step that the factory does not have
   When the factory operator asks the factory to validate the factory
   Then the command succeeds
@@ -144,5 +144,5 @@ Scenario: An extension of a step that the factory lacks never applies
 
 ## Traceability
 - Commands: `apm install`, `factory validate`, `factory plan`
-- Code: `internal/apm/apm.go` (`Installed`), `internal/assembly/assembly.go` (`requiredPackages`, `requiredAtSteps`), `internal/step`, `internal/gate/resolve.go`, `internal/cli/cli.go`
+- Code: `core/internal/apm/apm.go` (`Installed`), `core/internal/assembly/assembly.go` (`requiredPackages`, `requiredAtSteps`), `core/step`, `core/gate/resolve.go`, `cli/internal/cli/cli.go`
 - Documents: [Add or remove a package](../../run-the-factory.md#add-or-remove-a-package), [After you change a package](../../run-the-factory.md#after-you-change-a-package)

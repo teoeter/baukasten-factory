@@ -1,6 +1,6 @@
 # C4 level 4: the contract model
 
-This view is for a person who changes the engine or writes a package and wants to know what the engine reads before it does anything: the factory definition with its loops and steps, the installed packages, and the contract of each package with its components and its entries of `extends`. It is level 4 of the C4 model, the code. Two class diagrams show the types, and one sequence diagram shows how `factory validate` puts them together and checks them. Everything is taken from `internal/factory`, `internal/contract`, `internal/apm` and `internal/assembly`.
+This view is for a person who changes the engine or writes a package and wants to know what the engine reads before it does anything: the factory definition with its loops and steps, the installed packages, and the contract of each package with its components and its entries of `extends`. It is level 4 of the C4 model, the code. Two class diagrams show the types, and one sequence diagram shows how `factory validate` puts them together and checks them. Everything is taken from `fgc/factory`, `fgc/contract`, `core/internal/apm` and `core/internal/assembly`.
 
 ## Types of the factory definition and its assembly
 
@@ -69,7 +69,7 @@ classDiagram
   Factory ..> Address : Walk gives the gates in order
 ```
 
-Packages: `internal/assembly` holds Assembly. `internal/factory` holds Factory, Loop, Step and Address. `internal/apm` holds Installation, Package and FactoryFile.
+Packages: `core/internal/assembly` holds Assembly. `fgc/factory` holds Factory, Loop, Step and Address. `core/internal/apm` holds Installation, Package and FactoryFile.
 
 ## Types of a contract
 
@@ -127,7 +127,7 @@ classDiagram
   Component o-- Judge : a judge
 ```
 
-Packages: `internal/apm` holds Package. `internal/contract` holds Contract, Component, Extension, Run and Judge.
+Packages: `core/internal/apm` holds Package. `fgc/contract` holds Contract, Component, Extension, Run and Judge.
 
 ## Sequence: validate the factory
 
@@ -181,25 +181,25 @@ sequenceDiagram
   Note over cli,fac: any error ends the command with exit code 2
 ```
 
-This sequence shows [UC-0002](../../requirements/use-cases/UC-0002-validate-the-factory-and-its-contracts.md) and the rules [BR-0001](../../requirements/business-rules/BR-0001-only-the-factory-names-loops-and-steps.md), [BR-0003](../../requirements/business-rules/BR-0003-only-installed-packages-extend-a-step.md), [BR-0004](../../requirements/business-rules/BR-0004-a-required-package-gives-a-blocking-check.md), [BR-0008](../../requirements/business-rules/BR-0008-a-required-package-must-be-installed.md), [BR-0009](../../requirements/business-rules/BR-0009-one-factory-definition-is-used.md) and [BR-0207](../../requirements/business-rules/BR-0207-every-command-works-without-a-terminal.md). Code path: `validateCmd` in `internal/cli/cli.go`, `ops.Open` and `Session.Warnings` in `internal/ops/ops.go`, `assembly.Load`, `apm.Installed`, `contract.Load` and `factory.Load`.
+This sequence shows [UC-0002](../../requirements/use-cases/UC-0002-validate-the-factory-and-its-contracts.md) and the rules [BR-0001](../../requirements/business-rules/BR-0001-only-the-factory-names-loops-and-steps.md), [BR-0003](../../requirements/business-rules/BR-0003-only-installed-packages-extend-a-step.md), [BR-0004](../../requirements/business-rules/BR-0004-a-required-package-gives-a-blocking-check.md), [BR-0008](../../requirements/business-rules/BR-0008-a-required-package-must-be-installed.md), [BR-0009](../../requirements/business-rules/BR-0009-one-factory-definition-is-used.md) and [BR-0207](../../requirements/business-rules/BR-0207-every-command-works-without-a-terminal.md). Code path: `validateCmd` in `cli/internal/cli/cli.go`, `ops.Open` and `Session.Warnings` in `core/ops/ops.go`, `assembly.Load`, `apm.Installed`, `contract.Load` and `factory.Load`.
 
 ## Elements
 
 | Element | Kind | What it does |
 |---|---|---|
-| Assembly | struct, `internal/assembly` | A factory with the packages installed into it: the definition in use, where it comes from, the packages with a contract and the notes for the user. `Load` builds it. |
-| Factory | struct, `internal/factory` | A parsed factory definition: its name, its entry loop and its loops. `Walk` gives every gate in the order the factory reaches it. |
-| Loop | struct, `internal/factory` | An ordered list of steps. |
-| Step | struct, `internal/factory` | One unit of work. `Loop` names a loop the step runs, `Tasks` a glob for task files, `Requires` the packages that must give its gate a blocking check. |
-| Address | struct, `internal/factory` | One gate: the step of a loop, written `loop/step`. |
-| Installation | struct, `internal/apm` | What the installed packages give a factory, in the order of `apm.lock.yaml`: every name, the packages with a contract and the factory definitions they ship. |
-| Package | struct, `internal/apm` | An installed package that ships a contract, with its directory and its parsed contract. |
-| FactoryFile | struct, `internal/apm` | A factory definition that an installed package ships. |
-| Contract | struct, `internal/contract` | A parsed `contract.yaml`: the package, the packages it requires, its components and its entries of `extends`. |
-| Component | struct, `internal/contract` | One thing a package gives a factory. Its type decides where it acts: guidance for the work (skill, instruction), work after the agent (action), or a check at the gate (validator, judge, approval). |
-| Extension | struct, `internal/contract` | One entry of `extends`: the address of a step, the components it gives that step, and `on_fail` and `on_empty` for its checks. |
-| Run | struct, `internal/contract` | How to run a validator or an action: the program and its time limit. |
-| Judge | struct, `internal/contract` | How to run a judge: the rubric, the threshold and the model. `PassScore` is the lowest score that passes. |
+| Assembly | struct, `core/internal/assembly` | A factory with the packages installed into it: the definition in use, where it comes from, the packages with a contract and the notes for the user. `Load` builds it. |
+| Factory | struct, `fgc/factory` | A parsed factory definition: its name, its entry loop and its loops. `Walk` gives every gate in the order the factory reaches it. |
+| Loop | struct, `fgc/factory` | An ordered list of steps. |
+| Step | struct, `fgc/factory` | One unit of work. `Loop` names a loop the step runs, `Tasks` a glob for task files, `Requires` the packages that must give its gate a blocking check. |
+| Address | struct, `fgc/factory` | One gate: the step of a loop, written `loop/step`. |
+| Installation | struct, `core/internal/apm` | What the installed packages give a factory, in the order of `apm.lock.yaml`: every name, the packages with a contract and the factory definitions they ship. |
+| Package | struct, `core/internal/apm` | An installed package that ships a contract, with its directory and its parsed contract. |
+| FactoryFile | struct, `core/internal/apm` | A factory definition that an installed package ships. |
+| Contract | struct, `fgc/contract` | A parsed `contract.yaml`: the package, the packages it requires, its components and its entries of `extends`. |
+| Component | struct, `fgc/contract` | One thing a package gives a factory. Its type decides where it acts: guidance for the work (skill, instruction), work after the agent (action), or a check at the gate (validator, judge, approval). |
+| Extension | struct, `fgc/contract` | One entry of `extends`: the address of a step, the components it gives that step, and `on_fail` and `on_empty` for its checks. |
+| Run | struct, `fgc/contract` | How to run a validator or an action: the program and its time limit. |
+| Judge | struct, `fgc/contract` | How to run a judge: the rubric, the threshold and the model. `PassScore` is the lowest score that passes. |
 
 ## Decisions
 

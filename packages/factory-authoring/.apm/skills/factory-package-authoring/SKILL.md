@@ -28,7 +28,7 @@ A package is a directory under `packages/` with `apm.yml` and `contract.yaml`. T
 - `components`: what the package brings. The type decides what a component is: `skill`, `instruction`, `validator`, `judge`, `approval`, `action`. Do not add an approval to catch a recurring finding: a person reviews in the merge request, outside the factory.
 - `extends`: at which step (`loop`, `step`) the components apply (`with`). A package cannot add, remove or reorder steps. Only the factory definition does that.
 
-The file `schemas/contract.schema.yaml` is the reference for every field.
+The file `fgc/schemas/contract.schema.yaml` is the reference for every field.
 
 ### An instruction
 

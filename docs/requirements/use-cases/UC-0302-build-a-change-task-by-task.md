@@ -70,7 +70,7 @@ The requester wants a change that does not fit in one agent session built one ta
 ```gherkin
 @AC-0302-01 @main @BR-0501 @BR-0502
 Scenario: The shipped factory builds a change one task after the other
-  # Verified by: internal/cli/tasks_e2e_test.go::TestTheShippedFactoryBuildsAChangeTaskByTask
+  # Verified by: cli/internal/cli/tasks_e2e_test.go::TestTheShippedFactoryBuildsAChangeTaskByTask
   Given a workspace under version control with the shipped packages installed
   And a task file that the change touched, whose task T2 needs task T1 and comes first in the file
   When the run works through the step that runs the inner loop
@@ -85,7 +85,7 @@ Scenario: The shipped factory builds a change one task after the other
 ```gherkin
 @AC-0302-02 @alt-2a
 Scenario: Without a task file the loop runs once
-  # Verified by: internal/runner/tasks_test.go::TestWithoutATaskFileTheLoopRunsOnceAsBefore
+  # Verified by: core/runner/tasks_test.go::TestWithoutATaskFileTheLoopRunsOnceAsBefore
   Given a step that names task files and a workspace without one
   When the run reaches that step
   Then the factory runs the loop once without a task
@@ -97,7 +97,7 @@ Scenario: Without a task file the loop runs once
 ```gherkin
 @AC-0302-03 @alt-2b
 Scenario: Two task files that the change touched fail the run
-  # Verified by: internal/runner/tasks_test.go::TestMoreThanOneTaskFileThatTheChangeTouchedFailsTheRun
+  # Verified by: core/runner/tasks_test.go::TestMoreThanOneTaskFileThatTheChangeTouchedFailsTheRun
   Given a run that started from a commit and a change that touched two task files
   When the run reaches the step that names task files
   Then the factory records the run as failed for its tasks
@@ -108,7 +108,7 @@ Scenario: Two task files that the change touched fail the run
 ```gherkin
 @AC-0302-04 @alt-2c
 Scenario: Without a commit the last task file in the order of the names counts
-  # Verified by: internal/runner/tasks_test.go::TestWithoutACommitTheLastTaskFileCounts
+  # Verified by: core/runner/tasks_test.go::TestWithoutACommitTheLastTaskFileCounts
   Given a run that did not start from a commit and two task files
   When the run reaches the step that names task files
   Then the factory works through the task file whose name comes last
@@ -118,7 +118,7 @@ Scenario: Without a commit the last task file in the order of the names counts
 ```gherkin
 @AC-0302-05 @alt-2d
 Scenario: A task file that appears after the loop ran is not taken
-  # Verified by: internal/runner/tasks_test.go::TestALoopThatRanWithoutATaskFileDoesNotTakeOneThatAppearsLater
+  # Verified by: core/runner/tasks_test.go::TestALoopThatRanWithoutATaskFileDoesNotTakeOneThatAppearsLater
   Given a run that stopped inside the loop, which ran without a task file
   And a task file that was written after that
   When the requester continues the run
@@ -130,7 +130,7 @@ Scenario: A task file that appears after the loop ran is not taken
 ```gherkin
 @AC-0302-06 @alt-3a
 Scenario: A task file whose tasks need each other fails the run at the step
-  # Verified by: internal/runner/tasks_test.go::TestAnInvalidTaskFileFailsTheRunAtTheStep
+  # Verified by: core/runner/tasks_test.go::TestAnInvalidTaskFileFailsTheRunAtTheStep
   Given a task file in which T1 needs T2 and T2 needs T1
   When the run reaches the step that names task files
   Then the factory records the step and the run as failed for its tasks
@@ -142,7 +142,7 @@ Scenario: A task file whose tasks need each other fails the run at the step
 ```gherkin
 @AC-0302-07 @alt-6a
 Scenario: A task whose base cannot be kept starts again when the run is continued
-  # Verified by: internal/runner/tasks_test.go::TestAResumeBeforeTheFirstSnapshotOfATaskStartsThatTask
+  # Verified by: core/runner/tasks_test.go::TestAResumeBeforeTheFirstSnapshotOfATaskStartsThatTask
   Given a workspace in which the snapshot of the base of task T1 cannot be written
   When the run reaches task T1
   Then the factory records the run as failed for its tasks and keeps T1 as to do
@@ -155,7 +155,7 @@ Scenario: A task whose base cannot be kept starts again when the run is continue
 ```gherkin
 @AC-0302-08 @alt-7a @BR-0302 @BR-0501
 Scenario: An agent that changes the task file ends the run
-  # Verified by: internal/runner/task_context_test.go::TestAnAgentThatChangesTheTaskFileStopsTheRun
+  # Verified by: core/runner/task_context_test.go::TestAnAgentThatChangesTheTaskFileStopsTheRun
   Given a session inside a task whose agent changes the task file
   When the session ends
   Then the factory records the run as failed for integrity
@@ -166,7 +166,7 @@ Scenario: An agent that changes the task file ends the run
 ```gherkin
 @AC-0302-09 @alt-7b @BR-0203 @BR-0206
 Scenario: A task whose gate fails at a step without an agent fails the run, and a continued run goes on at it
-  # Verified by: internal/runner/tasks_test.go::TestAFailedTaskFailsTheRunAndAResumeContinuesAtIt
+  # Verified by: core/runner/tasks_test.go::TestAFailedTaskFailsTheRunAndAResumeContinuesAtIt
   Given two tasks, and code of the second task that fails the gate of a step of the loop that has no agent
   When that gate fails
   Then the factory records the run as failed at once, without a retry
@@ -180,7 +180,7 @@ Scenario: A task whose gate fails at a step without an agent fails the run, and 
 ```gherkin
 @AC-0302-10 @alt-7c
 Scenario: A task in which the run stopped as asked goes on when the run is continued
-  # Verified by: internal/runner/tasks_test.go::TestAResumedRunClosesATaskWhoseLoopHadPassedAndGoesOn
+  # Verified by: core/runner/tasks_test.go::TestAResumedRunClosesATaskWhoseLoopHadPassedAndGoesOn
   Given a run that stopped, as asked, after the last step of the loop inside task T1
   And T1 is recorded as running
   When the requester continues the run
@@ -214,7 +214,7 @@ Scenario: A task whose gate waited for approval goes on when the run is continue
 ```gherkin
 @AC-0302-11 @alt-12a @BR-0201
 Scenario: A failed gate after the tasks runs the loop once more without a task
-  # Verified by: internal/runner/tasks_test.go::TestAFailedGateAfterTheTasksRunsTheLoopOnceMoreWithoutATask
+  # Verified by: core/runner/tasks_test.go::TestAFailedGateAfterTheTasksRunsTheLoopOnceMoreWithoutATask
   Given two tasks that pass and a gate of the step that fails on their result
   When the gate of the step fails
   Then the factory runs the loop once more without a task, with the findings
@@ -223,5 +223,5 @@ Scenario: A failed gate after the tasks runs the loop once more without a task
 
 ## Traceability
 - Commands: `factory produce "<request>"`, `factory produce --resume <run-id>`, `factory status`; the key `tasks` of a step in `factory.yaml`; `budget_usd_per_task` in `runner.yaml`
-- Code: `internal/runner/tasks.go`, `internal/runner/runner.go`, `internal/ledger`, `internal/journal`, `internal/prompt`, `internal/gate`, `packages/tasks/contract.yaml`
+- Code: `core/runner/tasks.go`, `core/runner/runner.go`, `core/internal/ledger`, `core/journal`, `core/internal/prompt`, `core/gate`, `packages/tasks/contract.yaml`
 - Documents: [Work through the plan task by task](../../run-the-factory.md#work-through-the-plan-task-by-task)

@@ -120,5 +120,5 @@ Scenario: A judge that passes the bad sample fails the evaluation
 
 ## Traceability
 - Commands: `go test -tags eval ./evals -run TestJudges -v`, `factory gate --loop <loop> --step <step> --json --judge-timeout 5m --request-file <file>`
-- Code: `evals/eval_test.go` (`TestJudges`, `workspace`, `commit`), `evals/doc.go`, `evals/testdata/judges`, `internal/check/judge.go`
+- Code: `evals/eval_test.go` (`TestJudges`, `workspace`, `commit`), `evals/doc.go`, `evals/testdata/judges`, `core/check/judge.go`
 - Documents: [Run the evals](../../run-the-factory.md#run-the-evals)

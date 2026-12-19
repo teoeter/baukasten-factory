@@ -24,9 +24,9 @@ The runner starts every attempt of every step as a new headless session of the C
 None recorded.
 
 ## Evidence
-- `internal/agent/claudecli/claudecli.go`
-- `internal/prompt/prompt.go`
-- `internal/agent/claudecli/claudecli_test.go::TestRunStartsAnIsolatedHeadlessSession`
-- `internal/prompt/prompt_test.go::TestSystemNamesTheStepTheRulesTheGateAndTheGuidance`
-- `internal/prompt/prompt_test.go::TestTaskCarriesReportsFindingsAndRework`
-- `internal/runner/runner_test.go::TestEveryAttemptIsRecordedOnDisk`
+- `core/agent/claudecli/claudecli.go`
+- `core/internal/prompt/prompt.go`
+- `core/agent/claudecli/claudecli_test.go::TestRunStartsAnIsolatedHeadlessSession`
+- `core/internal/prompt/prompt_test.go::TestSystemNamesTheStepTheRulesTheGateAndTheGuidance`
+- `core/internal/prompt/prompt_test.go::TestTaskCarriesReportsFindingsAndRework`
+- `core/runner/runner_test.go::TestEveryAttemptIsRecordedOnDisk`

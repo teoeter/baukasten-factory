@@ -30,10 +30,10 @@ One entry of `extends` may name components of every type. The brief of a step ta
 - Separate lists for the two ends of a step (`checks` and `hooks`, with `provides`): the first shape of the contract, replaced on 2026-12-16 by `components` and `extends`. The design gives no reason for the change.
 
 ## Evidence
-- `schemas/contract.schema.yaml`
-- `internal/contract/contract.go`
-- `internal/step/step_test.go::TestResolveLeavesChecksOutOfTheBrief`
-- `internal/gate/resolve_test.go::TestResolveTakesOnlyTheChecksOfAnEntryThatMixesComponents`
-- `internal/step/step_test.go::TestResolveGivesNothingToAStepThatRunsALoop`
-- `internal/step/step_test.go::TestAStepThatRunsALoopGetsNoActionsAndAWarning`
-- `internal/contract/contract_test.go::TestParseRejectsComponentsWithFieldsOfAnotherType`
+- `fgc/schemas/contract.schema.yaml`
+- `fgc/contract/contract.go`
+- `core/step/step_test.go::TestResolveLeavesChecksOutOfTheBrief`
+- `core/gate/resolve_test.go::TestResolveTakesOnlyTheChecksOfAnEntryThatMixesComponents`
+- `core/step/step_test.go::TestResolveGivesNothingToAStepThatRunsALoop`
+- `core/step/step_test.go::TestAStepThatRunsALoopGetsNoActionsAndAWarning`
+- `fgc/contract/contract_test.go::TestParseRejectsComponentsWithFieldsOfAnotherType`

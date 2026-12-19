@@ -30,10 +30,10 @@ The model of a judge comes from its contract, and the model of an agent from the
 - Several samples per judge, or another model family for judges: left out by the plan of the light factory, 2026-12-18. The evals show first whether a judge is unstable.
 
 ## Evidence
-- `internal/check/judge.go`
-- `internal/agent/agent.go`
-- `internal/check/claudecli/claudecli_test.go::TestEvaluateCallsTheCLIInHeadlessStructuredMode`
-- `internal/check/claudecli/claudecli_test.go::TestEvaluateFailsClosed`
-- `internal/agent/claudecli/claudecli_test.go::TestRunStartsAnIsolatedHeadlessSession`
-- `internal/check/judge_test.go::TestJudgePassesWhenTheScoreReachesTheThreshold`
-- `internal/intent/claudecli/claudecli_test.go::TestTheCLIIsCalledHeadlessWithoutToolsAndWithASchema`
+- `core/check/judge.go`
+- `core/agent/agent.go`
+- `core/check/claudecli/claudecli_test.go::TestEvaluateCallsTheCLIInHeadlessStructuredMode`
+- `core/check/claudecli/claudecli_test.go::TestEvaluateFailsClosed`
+- `core/agent/claudecli/claudecli_test.go::TestRunStartsAnIsolatedHeadlessSession`
+- `core/check/judge_test.go::TestJudgePassesWhenTheScoreReachesTheThreshold`
+- `core/intent/claudecli/claudecli_test.go::TestTheCLIIsCalledHeadlessWithoutToolsAndWithASchema`

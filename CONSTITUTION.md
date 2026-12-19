@@ -8,7 +8,7 @@ Only the factory definition names the loops and the steps, and an installed pack
 
 Why: ADR-0002, ADR-0003, ADR-0004, ADR-0026. One team owns the shape of the factory, and the other teams own its content.
 
-Held by: BR-0001, BR-0002, BR-0003, BR-0009; `schemas/factory.schema.yaml`, `schemas/contract.schema.yaml`; `internal/gate/resolve_test.go::TestUnknownAddressesReportsEntriesThisFactoryCannotApply`.
+Held by: BR-0001, BR-0002, BR-0003, BR-0009; `fgc/schemas/factory.schema.yaml`, `fgc/schemas/contract.schema.yaml`; `core/gate/resolve_test.go::TestUnknownAddressesReportsEntriesThisFactoryCannotApply`.
 
 ## Article 2: The engine has no features of its own
 
@@ -16,9 +16,9 @@ Every capability of a step comes from a package, and the engine grows only where
 
 Why: ADR-0002, every feature of the factory comes from an installed package. ADR-0027, the summary is in the engine because it reads only the record of a run.
 
-Held by: BR-0005, BR-0101; `internal/runner/runner_test.go::TestARunCompletesAndOnlyStepsWithGuidanceGetAnAgent`, `internal/gate/run_test.go::TestRunAnEmptyPlanPasses`.
+Held by: BR-0005, BR-0101; `core/runner/runner_test.go::TestARunCompletesAndOnlyStepsWithGuidanceGetAnAgent`, `core/gate/run_test.go::TestRunAnEmptyPlanPasses`.
 
-Not yet held: The rules and the rubric of an intent are part of the engine (`internal/intent`), not of a package, and the review of an intent passes at a score that no package changes (BR-0604).
+Not yet held: The rules and the rubric of an intent are part of the engine (`core/intent`), not of a package, and the review of an intent passes at a score that no package changes (BR-0604).
 
 ## Article 3: Every part of the factory is a file with an owner, a review and a version
 
@@ -26,7 +26,7 @@ The factory definition, the contracts, the runner settings and the list of packa
 
 Why: ADR-0006, ADR-0012, ADR-0026. Packages come locked from the package manager, and the factory definition and the settings of the agents are files of their own.
 
-Held by: BR-0003, BR-0009, BR-0210; `schemas/contract.schema.yaml`, `schemas/factory.schema.yaml`, `schemas/runner.schema.yaml`; `internal/apm/apm_test.go::TestDiscoverReturnsContractPackagesInLockfileOrder`.
+Held by: BR-0003, BR-0009, BR-0210; `fgc/schemas/contract.schema.yaml`, `fgc/schemas/factory.schema.yaml`, `core/core/internal/runcfg/runner.schema.yaml`; `core/internal/apm/apm_test.go::TestDiscoverReturnsContractPackagesInLockfileOrder`.
 
 ## Article 4: A rule that can be code is a validator, and a judge is for the rest
 
@@ -34,7 +34,7 @@ A rule that a program can decide is a validator, and a judge scores only what no
 
 Why: ADR-0007, ADR-0008, ADR-0009. A validator is a deterministic program, and a judge is a model behind an interface.
 
-Held by: BR-0102, BR-0103; `internal/gate/resolve_test.go::TestResolvePutsValidatorsBeforeJudgesAcrossPackages`, `internal/gate/run_test.go::TestRunABlockingValidatorFailureFailsTheGateAndSkipsJudges`.
+Held by: BR-0102, BR-0103; `core/gate/resolve_test.go::TestResolvePutsValidatorsBeforeJudgesAcrossPackages`, `core/gate/run_test.go::TestRunABlockingValidatorFailureFailsTheGateAndSkipsJudges`.
 
 Not yet held: The engine keeps the order only. Nothing checks that a judge scores a rule that no validator could check: that is the choice of the package author.
 
@@ -44,7 +44,7 @@ A check that gives no verdict or has no file to read fails, and an approval is a
 
 Why: ADR-0007, ADR-0014.
 
-Held by: BR-0104, BR-0105, BR-0405, and BR-0004 for a gate that must not pass without checks; `internal/check/validator_test.go::TestValidatorFailsClosed`, `internal/check/judge_test.go::TestJudgeFailsClosed`, `internal/gate/run_test.go::TestRunACheckWithNoArtifactsFailsWithoutRunning`.
+Held by: BR-0104, BR-0105, BR-0405, and BR-0004 for a gate that must not pass without checks; `core/check/validator_test.go::TestValidatorFailsClosed`, `core/check/judge_test.go::TestJudgeFailsClosed`, `core/gate/run_test.go::TestRunACheckWithNoArtifactsFailsWithoutRunning`.
 
 Not yet held: The matching of artifacts follows symbolic links and enters `.git/`, `apm_modules/` and other directories whose names start with a dot, which the design of the contracts keeps out (BR-0107). A check can so be handed files that are not the work of its step, where an empty set would have failed it.
 
@@ -54,7 +54,7 @@ An agent cannot change the packages, the settings, the records or the protected 
 
 Why: ADR-0011, deny rules plus a comparison of hashes. ADR-0019, the builder cannot change the acceptance scenarios. ADR-0028, each attempt is a fresh session that loads only its brief.
 
-Held by: BR-0301, BR-0302, BR-0303, BR-0601; `internal/runner/runner_test.go::TestAnAgentThatChangesAProtectedFileStopsTheRun`, `internal/runner/runner_test.go::TestAnAgentThatChangesAPathItsStepProtectsStopsTheRun`.
+Held by: BR-0301, BR-0302, BR-0303, BR-0601; `core/runner/runner_test.go::TestAnAgentThatChangesAProtectedFileStopsTheRun`, `core/runner/runner_test.go::TestAnAgentThatChangesAPathItsStepProtectsStopsTheRun`.
 
 Not yet held: The comparison of hashes records a symbolic link by its target and does not follow it, while a check follows links (BR-0107). A protected path that is or holds a symbolic link, to a file or a directory, leaves what is behind the link out of the snapshot, and the checks still read it. An agent cannot add such a link unseen, so the gap needs a link that is there before the session.
 
@@ -64,7 +64,7 @@ A failed gate sends its findings back to the work of its step as the next instru
 
 Why: ADR-0010, one rule for both loops.
 
-Held by: BR-0201, BR-0203, BR-0209; `internal/runner/runner_test.go::TestAFailedGateSendsItsFindingsBackToTheAgent`, `internal/prompt/prompt_test.go::TestTaskCarriesReportsFindingsAndRework`, `internal/runner/runner_test.go::TestAFailedGateAtAStepWithoutWorkFailsAtOnce`.
+Held by: BR-0201, BR-0203, BR-0209; `core/runner/runner_test.go::TestAFailedGateSendsItsFindingsBackToTheAgent`, `core/internal/prompt/prompt_test.go::TestTaskCarriesReportsFindingsAndRework`, `core/runner/runner_test.go::TestAFailedGateAtAStepWithoutWorkFailsAtOnce`.
 
 Not yet held: Nothing warns when a package attaches a check to a step at which no agent works: the run finds it only when that gate fails (BR-0203). Nothing checks that a finding says what to do.
 
@@ -74,7 +74,7 @@ A model writes the work, the task file and the drafts, the engine alone records 
 
 Why: ADR-0013, ADR-0021, ADR-0014.
 
-Held by: BR-0501, BR-0402; `schemas/tasks.schema.yaml`; `internal/runner/task_context_test.go::TestAnAgentThatChangesTheTaskFileStopsTheRun`, `internal/runner/runner_test.go::TestAnAgentThatApprovesItsOwnWorkStopsTheRun`.
+Held by: BR-0501, BR-0402; `fgc/schemas/tasks.schema.yaml`; `core/runner/task_context_test.go::TestAnAgentThatChangesTheTaskFileStopsTheRun`, `core/runner/runner_test.go::TestAnAgentThatApprovesItsOwnWorkStopsTheRun`.
 
 Not yet held: Nothing checks who records an approval. The engine keeps the name it is given. An agent of a run is refused its edit and write tools for the records of the factory, and the comparison of hashes ends the run when the agent records an approval in another way (BR-0402).
 
@@ -84,7 +84,7 @@ No agent changes the intent of the person, and the factory ends with a commit on
 
 Why: ADR-0024, ADR-0015, ADR-0016.
 
-Held by: BR-0601, BR-0602, BR-0403, BR-0404; `internal/ops/intent_test.go::TestSaveIntentWritesOnlyBelowTheFolderOfTheIntents`, `packages/git-release/actions/commit-change/main_test.go::TestTheChangeIsCommittedOnABranchOfTheRun`.
+Held by: BR-0601, BR-0602, BR-0403, BR-0404; `core/ops/intent_test.go::TestSaveIntentWritesOnlyBelowTheFolderOfTheIntents`, `packages/git-release/actions/commit-change/main_test.go::TestTheChangeIsCommittedOnABranchOfTheRun`.
 
 Not yet held: Nothing enforces that the factory does not push (BR-0404), and no test changes an intent during a run (BR-0601). With `git-release` and `sign-off` both installed, the release commit is made before the person is asked for the sign-off.
 
@@ -94,7 +94,7 @@ The steps and the tasks of a run run one after another, and every agent of a run
 
 Why: ADR-0022, ADR-0021.
 
-Held by: BR-0502; `internal/ledger/ledger_test.go::TestTasksRunInTheOrderOfTheirNeedsAndThenOfTheFile`, `internal/runner/tasks_test.go::TestEachTaskRunsTheInnerLoopOnceInTheOrderOfItsNeeds`.
+Held by: BR-0502; `core/internal/ledger/ledger_test.go::TestTasksRunInTheOrderOfTheirNeedsAndThenOfTheFile`, `core/runner/tasks_test.go::TestEachTaskRunsTheInnerLoopOnceInTheOrderOfItsNeeds`.
 
 Not yet held: Nothing keeps a second run, or a second continuation of the same run, from working in the same workspace at the same time. Only a workspace under version control refuses a new run while it holds changes that are not committed (BR-0208).
 
@@ -104,7 +104,7 @@ The workbench and the commands share one layer of operations, and every command 
 
 Why: ADR-0017, ADR-0025.
 
-Held by: BR-0207; `internal/cli/cli_test.go::TestWithoutACommandAndWithoutATerminalTheHelpIsPrinted`, `internal/cli/cli_test.go::TestTheWorkbenchNeedsATerminal`, `internal/tui/run_test.go::TestTheCommandOfARunThatWaitsIsWhatAPipelineWouldRun`.
+Held by: BR-0207; `cli/internal/cli/cli_test.go::TestWithoutACommandAndWithoutATerminalTheHelpIsPrinted`, `cli/internal/cli/cli_test.go::TestTheWorkbenchNeedsATerminal`, `cli/internal/tui/run_test.go::TestTheCommandOfARunThatWaitsIsWhatAPipelineWouldRun`.
 
 Not yet held: The interview that clarifies an intent has no command (UC-0204). The workbench refuses a run that is to stop at a step before the one it starts at, while the command line starts it and runs it to the end.
 
@@ -114,7 +114,7 @@ The format grows only by optional fields and values, under the one version `fgc/
 
 Why: ADR-0018. The runner settings are outside the format, with a version of their own: ADR-0012.
 
-Held by: BR-0006; `schemas/contract.schema.yaml`, `schemas/factory.schema.yaml`, `schemas/tasks.schema.yaml`, which fix `apiVersion` as a constant.
+Held by: BR-0006; `fgc/schemas/contract.schema.yaml`, `fgc/schemas/factory.schema.yaml`, `fgc/schemas/tasks.schema.yaml`, which fix `apiVersion` as a constant.
 
 Not yet held: No test checks that a contract written for an earlier state of the format still validates. Only the constant version and the convention of optional fields hold it.
 

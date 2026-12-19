@@ -1,11 +1,25 @@
 # The factory, alone in a job: from an intent to a pushed branch.
 #
-# Start a pipeline on the default branch with the variable FACTORY_INTENT.
-# Its value is the path of an intent file of the repository, such as
-# intents/cancel-order/intent.md, or the request as text.
+# Start a pipeline on the default branch with the input intent, or with the
+# variable FACTORY_INTENT, which wins when both are set. The value is the
+# path of an intent file of the repository, such as
+# intents/cancel-order/intent.md, or the request as text. A text with quotes
+# or line breaks is safer in the variable or in a file.
 #
 # The repository needs the package git-release, so that a run ends with a
 # commit, and must not install sign-off: nobody can answer in a job.
+spec:
+  inputs:
+    intent:
+      default: ""
+      description: The path of an intent file of the repository, or the request as text. Empty starts no run.
+---
+variables:
+  FACTORY_INTENT:
+    value: $[[ inputs.intent ]]
+    # GitLab would otherwise expand a $ in the request.
+    expand: false
+
 factory-produce:
   extends: .factory-tools
   stage: build
@@ -15,8 +29,20 @@ factory-produce:
   # One run at a time: two runs would start from the same commit.
   resource_group: factory-produce
   script:
-    - apt-get update -qq && apt-get install -y -qq nodejs npm > /dev/null
-    - npm install --global @anthropic-ai/claude-code > /dev/null
+    # The coding agent. An image that has claude installs nothing. Else npm
+    # comes from the package sources of the image, and the CLI from the
+    # registry of the input npm-registry.
+    - |
+      if ! command -v claude >/dev/null 2>&1; then
+        if ! command -v npm >/dev/null 2>&1; then
+          apt-get update -qq && apt-get install -y -qq nodejs npm > /dev/null
+        fi
+        if [ -n "${FACTORY_NPM_REGISTRY}" ]; then
+          npm install --global --registry "${FACTORY_NPM_REGISTRY}" @anthropic-ai/claude-code > /dev/null
+        else
+          npm install --global @anthropic-ai/claude-code > /dev/null
+        fi
+      fi
     - git config user.name "factory for ${GITLAB_USER_LOGIN}"
     - git config user.email "${GITLAB_USER_EMAIL}"
     - factory produce --progress plain --intent "$FACTORY_INTENT"
@@ -35,7 +61,7 @@ factory-produce:
       git push "$remote" "HEAD:refs/heads/${branch}"
   # The summary is printed also when the run failed: it says where.
   after_script:
-    - export PATH="$HOME/.local/bin:$(go env GOPATH)/bin:$PATH"
+    - export PATH="$HOME/.local/bin:$(go env GOPATH 2>/dev/null || echo "$HOME/go")/bin:$PATH"
     - factory summary latest || true
   # Everything every agent was told and did, and every gate result.
   artifacts:

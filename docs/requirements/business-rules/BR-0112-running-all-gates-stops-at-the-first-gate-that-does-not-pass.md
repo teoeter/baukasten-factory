@@ -11,7 +11,7 @@ When the gates run in the order of the factory, no gate runs after the first gat
 Not recorded.
 
 ## Enforced by
-- `internal/cli/cli.go` (`runCmd`, `verdict`): the loop over the steps in the order of the factory breaks at the first gate whose verdict is not pass, and its verdict sets the exit code, 1 for a failed gate and 3 for a gate that waits for approval. Tests: `internal/cli/cli_test.go::TestRunStopsAfterTheFirstFailedGate`, `internal/cli/produce_test.go::TestGateWaitsForAnApprovalWithExitCode3`.
+- `cli/internal/cli/cli.go` (`runCmd`, `verdict`): the loop over the steps in the order of the factory breaks at the first gate whose verdict is not pass, and its verdict sets the exit code, 1 for a failed gate and 3 for a gate that waits for approval. Tests: `cli/internal/cli/cli_test.go::TestRunStopsAfterTheFirstFailedGate`, `cli/internal/cli/produce_test.go::TestGateWaitsForAnApprovalWithExitCode3`.
 
 ## Applies to
 - UC-0103

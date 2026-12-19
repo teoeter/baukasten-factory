@@ -1,0 +1,210 @@
+// Package runcfg loads runner.yaml: how the runner starts the agent of each
+// step. The file is optional and is not part of the Federated Gate Contracts
+// format.
+package runcfg
+
+import (
+	_ "embed"
+	"errors"
+	"fmt"
+	"io/fs"
+	"maps"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"time"
+
+	"go.yaml.in/yaml/v3"
+
+	"github.com/teoeter/baukasten-factory/fgc/factory"
+	"github.com/teoeter/baukasten-factory/fgc/schema"
+)
+
+// runnerSchema is the specification of runner.yaml. It is not part of the
+// format fgc/v1alpha1: it has a version of its own (ADR-0012).
+//
+//go:embed runner.schema.yaml
+var runnerSchema []byte
+
+// Settings says how the work of one step is done.
+type Settings struct {
+	// Model is the agent's model. Empty means the backend's default.
+	Model string
+	// Tools are the permission rules the agent is allowed. Everything else is denied.
+	Tools []string
+	// MaxAttempts is how often the work is done before the run fails.
+	MaxAttempts int
+	// BudgetUSD limits one agent session. Zero means no limit.
+	BudgetUSD float64
+	// Timeout limits one agent session.
+	Timeout time.Duration
+	// Protect are the workspace paths the agent of the step must not change,
+	// beside the paths of the factory itself. A trailing slash marks a
+	// directory.
+	Protect []string
+}
+
+// Config is a parsed runner.yaml.
+type Config struct {
+	// BudgetUSD limits all agent sessions of one run. Zero means no limit.
+	BudgetUSD float64
+	// BudgetUSDPerTask is what each task of a plan adds to BudgetUSD.
+	BudgetUSDPerTask float64
+	// DenyTools are the permission rules no agent gets, whoever asks.
+	DenyTools []string
+
+	defaults Settings
+	steps    map[factory.Address]override
+}
+
+type override struct {
+	Model          string   `yaml:"model"`
+	Tools          []string `yaml:"tools"`
+	MaxAttempts    int      `yaml:"max_attempts"`
+	BudgetUSD      float64  `yaml:"budget_usd"`
+	TimeoutMinutes int      `yaml:"timeout_minutes"`
+	Protect        []string `yaml:"protect"`
+}
+
+type file struct {
+	BudgetUSD        float64             `yaml:"budget_usd"`
+	BudgetUSDPerTask float64             `yaml:"budget_usd_per_task"`
+	DenyTools        []string            `yaml:"deny_tools"`
+	Defaults         override            `yaml:"defaults"`
+	Steps            map[string]override `yaml:"steps"`
+}
+
+// Default is the configuration of a workspace without a runner.yaml: an
+// agent may read and edit files and nothing else.
+func Default() *Config {
+	return &Config{
+		defaults: Settings{
+			Tools:       []string{"Read", "Glob", "Grep", "Edit", "Write"},
+			MaxAttempts: 3,
+			Timeout:     30 * time.Minute,
+		},
+		steps: map[factory.Address]override{},
+	}
+}
+
+// Load reads the runner settings at path. A missing file gives Default.
+func Load(path string, f *factory.Factory) (*Config, error) {
+	src, err := os.ReadFile(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return Default(), nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	cfg, err := Parse(src, f)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	return cfg, nil
+}
+
+// Parse validates src against the runner specification and checks that every
+// step it names is a step of f.
+func Parse(src []byte, f *factory.Factory) (*Config, error) {
+	if err := schema.Validate(runnerSchema, src); err != nil {
+		return nil, err
+	}
+	var raw file
+	if err := yaml.Unmarshal(src, &raw); err != nil {
+		return nil, err
+	}
+
+	cfg := Default()
+	cfg.BudgetUSD = raw.BudgetUSD
+	cfg.BudgetUSDPerTask = raw.BudgetUSDPerTask
+	cfg.DenyTools = raw.DenyTools
+	if err := inWorkspace("defaults", raw.Defaults.Protect); err != nil {
+		return nil, err
+	}
+	cfg.defaults = raw.Defaults.apply(cfg.defaults)
+	for _, key := range slices.Sorted(maps.Keys(raw.Steps)) {
+		loop, step, _ := strings.Cut(key, "/")
+		addr := factory.Address{Loop: loop, Step: step}
+		if !f.Has(addr) {
+			return nil, fmt.Errorf("steps names %s, which is not a step of factory %q", key, f.Name)
+		}
+		if err := inWorkspace("steps."+key, raw.Steps[key].Protect); err != nil {
+			return nil, err
+		}
+		cfg.steps[addr] = raw.Steps[key]
+	}
+	return cfg, nil
+}
+
+// inWorkspace checks that every protected path is a relative path that does
+// not leave the workspace.
+func inWorkspace(where string, paths []string) error {
+	for _, path := range paths {
+		if !filepath.IsLocal(filepath.FromSlash(strings.TrimSuffix(path, "/"))) {
+			return fmt.Errorf("%s protects %q, which is not a path inside the workspace", where, path)
+		}
+	}
+	return nil
+}
+
+// RunBudget is the limit of a run whose step works through the given number
+// of tasks: BudgetUSD, and BudgetUSDPerTask for each task. Zero means no
+// limit.
+func (c *Config) RunBudget(tasks int) float64 {
+	if c.BudgetUSD == 0 {
+		return 0
+	}
+	return c.BudgetUSD + c.BudgetUSDPerTask*float64(tasks)
+}
+
+// For returns the settings of the step at addr: the defaults with the step's
+// own fields laid over them.
+func (c *Config) For(addr factory.Address) Settings {
+	return c.steps[addr].apply(c.defaults)
+}
+
+// Grant returns the tools of one agent session: the tools of its step, then
+// the tools the step's guidance needs, without the rules DenyTools names.
+// refused lists the needed tools that were left out for that reason.
+func (c *Config) Grant(stepTools, needs []string) (tools, refused []string) {
+	for _, tool := range stepTools {
+		if !slices.Contains(c.DenyTools, tool) && !slices.Contains(tools, tool) {
+			tools = append(tools, tool)
+		}
+	}
+	for _, tool := range needs {
+		switch {
+		case slices.Contains(c.DenyTools, tool):
+			refused = append(refused, tool)
+		case !slices.Contains(tools, tool):
+			tools = append(tools, tool)
+		}
+	}
+	return tools, refused
+}
+
+// apply lays every field o sets over base.
+func (o override) apply(base Settings) Settings {
+	if o.Model != "" {
+		base.Model = o.Model
+	}
+	if o.Tools != nil {
+		base.Tools = o.Tools
+	}
+	if o.MaxAttempts != 0 {
+		base.MaxAttempts = o.MaxAttempts
+	}
+	if o.BudgetUSD != 0 {
+		base.BudgetUSD = o.BudgetUSD
+	}
+	if o.TimeoutMinutes != 0 {
+		base.Timeout = time.Duration(o.TimeoutMinutes) * time.Minute
+	}
+	if o.Protect != nil {
+		base.Protect = o.Protect
+	}
+	base.Tools = slices.Clone(base.Tools)
+	base.Protect = slices.Clone(base.Protect)
+	return base
+}

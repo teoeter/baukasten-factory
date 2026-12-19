@@ -56,7 +56,7 @@ The pipeline wants to run the deterministic checks of every gate again on a clea
 ```gherkin
 @AC-0104-01 @main @BR-0207
 Scenario: The validators of the shipped packages pass a finished change on the branch of a run
-  # Verified by: internal/cli/handoff_test.go::TestTheValidatorsOfTheShippedPackagesPassAFinishedChangeOnABranch
+  # Verified by: cli/internal/cli/handoff_test.go::TestTheValidatorsOfTheShippedPackagesPassAFinishedChangeOnABranch
   Given the example workspace with the shipped packages, committed on the default branch
   And a branch of a run whose commit changes one file of the code
   When the pipeline runs all gates with the validators only and the commit of the default branch as the base
@@ -68,7 +68,7 @@ Scenario: The validators of the shipped packages pass a finished change on the b
 ```gherkin
 @AC-0104-02 @alt-2a
 Scenario: The gate of one step with the validators only asks no judge
-  # Verified by: internal/cli/cli_test.go::TestGateWithChecksValidatorsNeedsNoJudge
+  # Verified by: cli/internal/cli/cli_test.go::TestGateWithChecksValidatorsNeedsNoJudge
   Given the gate of "outer/review" has one blocking judge
   And the judge model would give a score below the threshold
   When the pipeline runs the gate of "outer/review" with the validators only
@@ -91,7 +91,7 @@ Scenario: A validator that reads the change request is skipped when the pipeline
 ```gherkin
 @AC-0104-04 @alt-2c
 Scenario: Without a base commit the current commit of the workspace is the base
-  # Verified by: internal/ops/ops_test.go::TestChangeComparesWithTheCommitOfTheWorkspaceByDefault
+  # Verified by: core/ops/ops_test.go::TestChangeComparesWithTheCommitOfTheWorkspaceByDefault
   Given two files of the workspace are committed
   And one of them was edited after that commit and the edit is not committed
   When the factory loads the change without a base commit
@@ -103,7 +103,7 @@ Scenario: Without a base commit the current commit of the workspace is the base
 ```gherkin
 @AC-0104-05 @alt-2d @BR-0207
 Scenario: A set of checks other than all or the validators is refused
-  # Verified by: internal/cli/cli_test.go::TestAnUnknownValueOfChecksIsAConfigurationError
+  # Verified by: cli/internal/cli/cli_test.go::TestAnUnknownValueOfChecksIsAConfigurationError
   Given a valid factory
   When the pipeline runs the gate of "outer/review" with the set of checks "judges"
   Then the command reports a configuration error that says which sets of checks exist
@@ -113,7 +113,7 @@ Scenario: A set of checks other than all or the validators is refused
 ```gherkin
 @AC-0104-06 @alt-3a @BR-0207
 Scenario: All gates are refused when a package that a contract requires is missing
-  # Verified by: internal/cli/produce_test.go::TestAnInstallationWithAMissingPackageIsAConfigurationError
+  # Verified by: cli/internal/cli/produce_test.go::TestAnInstallationWithAMissingPackageIsAConfigurationError
   Given a contract of an installed package requires the package "specs", which is not installed
   When all gates run
   Then the command reports a configuration error that names the missing package "specs"
@@ -123,7 +123,7 @@ Scenario: All gates are refused when a package that a contract requires is missi
 ```gherkin
 @AC-0104-07 @alt-4a
 Scenario: A base commit that version control does not know is a configuration error
-  # Verified by: internal/gate/change_test.go::TestAnUnknownBaseIsAnError
+  # Verified by: core/gate/change_test.go::TestAnUnknownBaseIsAnError
   Given a workspace with a commit
   When the pipeline runs all gates with the base commit "0000000"
   Then the command reports a configuration error
@@ -134,7 +134,7 @@ Scenario: A base commit that version control does not know is a configuration er
 ```gherkin
 @AC-0104-08 @alt-6a @BR-0104
 Scenario: A failed blocking validator fails the gate when only the validators run
-  # Verified by: internal/gate/run_test.go::TestRunFailsWhenOnlyValidatorsAreAskedForAndABlockingValidatorFails
+  # Verified by: core/gate/run_test.go::TestRunFailsWhenOnlyValidatorsAreAskedForAndABlockingValidatorFails
   Given the gate has a blocking validator, a blocking judge and a blocking approval check
   And the validator fails
   When the gate runs with the validators only
@@ -145,5 +145,5 @@ Scenario: A failed blocking validator fails the gate when only the validators ru
 
 ## Traceability
 - Commands: `factory run --checks validators --base <base> --request-file <file>`, `factory gate --loop <loop> --step <step> --checks validators`, `--checks all`, the job `factory-gates` in `packages/gitlab-pipeline/ci/factory-gates.gitlab-ci.yml` with `.factory-change` in `packages/gitlab-pipeline/ci/factory-tools.gitlab-ci.yml`, the job `factory-merge-request` (`needs: [factory-gates]`)
-- Code: `internal/cli/cli.go` (`runCmd`, `gateCmd`, `onlyValidators`), `internal/gate/run.go` (`RunObserved`, `ValidatorsOnly`), `internal/gate/change.go` (`LoadChange`)
+- Code: `cli/internal/cli/cli.go` (`runCmd`, `gateCmd`, `onlyValidators`), `core/gate/run.go` (`RunObserved`, `ValidatorsOnly`), `core/gate/change.go` (`LoadChange`)
 - Documents: [Exit codes and flags](../../run-the-factory.md#exit-codes-and-flags), [What the handoff checks](../../run-in-a-pipeline.md#6-what-the-handoff-checks), [Use some parts, or another forge](../../run-in-a-pipeline.md#8-use-some-parts-or-another-forge)

@@ -67,7 +67,7 @@ The package author wants the gate of a step to check what the work of the step p
 ```gherkin
 @AC-0602-01 @main @BR-0107
 Scenario: A validator of a package reports its findings at the gate of its step
-  # Verified by: internal/cli/cli_test.go::TestGateExitsOneAndPrintsFindingsWhenItFails
+  # Verified by: cli/internal/cli/cli_test.go::TestGateExitsOneAndPrintsFindingsWhenItFails
   Given the installed package "demo" attaches the validator "format" to the gate of "inner/verify"
   And the validator reads a specification of the workspace and finds a missing section on line 2
   When the gate of "inner/verify" runs
@@ -80,7 +80,7 @@ Scenario: A validator of a package reports its findings at the gate of its step
 ```gherkin
 @AC-0602-02 @alt-3a @BR-0001
 Scenario: A check for a gate that the factory does not have never runs
-  # Verified by: internal/cli/cli_test.go::TestValidateWarnsAboutExtensionsOfStepsTheFactoryLacks
+  # Verified by: cli/internal/cli/cli_test.go::TestValidateWarnsAboutExtensionsOfStepsTheFactoryLacks
   Given the contract of an installed package attaches a judge to the step "outer/audit"
   And the factory definition has no step "outer/audit"
   When the factory checks the factory and its contracts
@@ -92,7 +92,7 @@ Scenario: A check for a gate that the factory does not have never runs
 ```gherkin
 @AC-0602-03 @alt-3b @BR-0106
 Scenario: A check attached twice by one package runs once and blocks
-  # Verified by: internal/gate/resolve_test.go::TestResolveRunsACheckOncePerPackageAndBlockWins
+  # Verified by: core/gate/resolve_test.go::TestResolveRunsACheckOncePerPackageAndBlockWins
   Given the package "a" attaches its validator "v" to "inner/verify" once under warn and once under block
   And the package "b" attaches its own validator "v" to "inner/verify" under warn
   When the factory resolves the gate of "inner/verify"
@@ -104,7 +104,7 @@ Scenario: A check attached twice by one package runs once and blocks
 ```gherkin
 @AC-0602-04 @alt-5a
 Scenario: A check with the fields of another type is refused
-  # Verified by: internal/contract/contract_test.go::TestParseRejectsComponentsWithFieldsOfAnotherType
+  # Verified by: fgc/contract/contract_test.go::TestParseRejectsComponentsWithFieldsOfAnotherType
   Given a contract declares a validator without the patterns of the files it reads
   When the factory reads the contract
   Then the factory refuses the contract
@@ -114,7 +114,7 @@ Scenario: A check with the fields of another type is refused
 ```gherkin
 @AC-0602-05 @alt-5b @BR-0111
 Scenario: A judge whose rubric is missing or outside its package is refused
-  # Verified by: internal/apm/apm_test.go::TestDiscoverErrors
+  # Verified by: core/internal/apm/apm_test.go::TestDiscoverErrors
   Given the contract of an installed package declares a judge whose rubric is outside the package
   When the factory reads the installed packages
   Then the factory reports an error that the rubric must be a path inside the package
@@ -124,7 +124,7 @@ Scenario: A judge whose rubric is missing or outside its package is refused
 ```gherkin
 @AC-0602-06 @alt-5c @BR-0004
 Scenario: A required package whose check at the step only warns is a configuration error
-  # Verified by: internal/assembly/assembly_test.go::TestAStepRequiresABlockingCheckOfEachPackageItNames
+  # Verified by: core/internal/assembly/assembly_test.go::TestAStepRequiresABlockingCheckOfEachPackageItNames
   Given the step "outer/specify" requires the package "specs"
   And "specs" attaches its check to the gate of "outer/specify" under warn
   When the factory loads the factory and its packages
@@ -135,7 +135,7 @@ Scenario: A required package whose check at the step only warns is a configurati
 ```gherkin
 @AC-0602-07 @alt-7a @BR-0105
 Scenario: A check with no matching file fails without running
-  # Verified by: internal/gate/run_test.go::TestRunACheckWithNoArtifactsFailsWithoutRunning
+  # Verified by: core/gate/run_test.go::TestRunACheckWithNoArtifactsFailsWithoutRunning
   Given no file of the workspace matches the patterns of a blocking validator
   When the gate runs
   Then the validator does not run
@@ -147,7 +147,7 @@ Scenario: A check with no matching file fails without running
 ```gherkin
 @AC-0602-08 @alt-7b @BR-0105
 Scenario: A check with no matching file is skipped when its entry says skip
-  # Verified by: internal/gate/run_test.go::TestRunACheckWithNoArtifactsIsSkippedUnderOnEmptySkip
+  # Verified by: core/gate/run_test.go::TestRunACheckWithNoArtifactsIsSkippedUnderOnEmptySkip
   Given no file of the workspace matches the patterns of a check
   And the entry of the check says to skip when no file matches
   When the gate runs
@@ -159,7 +159,7 @@ Scenario: A check with no matching file is skipped when its entry says skip
 ```gherkin
 @AC-0602-09 @alt-7c @BR-0102 @BR-0103
 Scenario: A judge is skipped after a blocking validator of its gate failed
-  # Verified by: internal/gate/run_test.go::TestRunABlockingValidatorFailureFailsTheGateAndSkipsJudges
+  # Verified by: core/gate/run_test.go::TestRunABlockingValidatorFailureFailsTheGateAndSkipsJudges
   Given a gate with a blocking validator and a judge
   And the validator fails
   When the gate runs
@@ -171,7 +171,7 @@ Scenario: A judge is skipped after a blocking validator of its gate failed
 ```gherkin
 @AC-0602-10 @alt-7d @BR-0110
 Scenario: A check that reads the request is skipped at a gate without one
-  # Verified by: internal/gate/run_test.go::TestRunSkipsACheckThatNeedsARequestWhenThereIsNone
+  # Verified by: core/gate/run_test.go::TestRunSkipsACheckThatNeedsARequestWhenThereIsNone
   Given a check whose contract asks for the request
   And the gate has no request
   When the gate runs
@@ -182,7 +182,7 @@ Scenario: A check that reads the request is skipped at a gate without one
 ```gherkin
 @AC-0602-11 @alt-8a @BR-0104
 Scenario: A validator that gives no verdict has the status error
-  # Verified by: internal/check/validator_test.go::TestValidatorFailsClosed
+  # Verified by: core/check/validator_test.go::TestValidatorFailsClosed
   Given a validator that exits with an error, prints a reply that is not a verdict, or runs past its time limit
   When the factory runs the validator
   Then the check has no verdict and an error
@@ -193,7 +193,7 @@ Scenario: A validator that gives no verdict has the status error
 ```gherkin
 @AC-0602-12 @alt-8b @BR-0108
 Scenario: A judge whose score is below its threshold fails and keeps its findings
-  # Verified by: internal/check/judge_test.go::TestJudgeFailsBelowTheThresholdAndKeepsFindings
+  # Verified by: core/check/judge_test.go::TestJudgeFailsBelowTheThresholdAndKeepsFindings
   Given a judge with a threshold
   And the judge model gives a score below that threshold with findings
   When the factory runs the judge
@@ -205,7 +205,7 @@ Scenario: A judge whose score is below its threshold fails and keeps its finding
 ```gherkin
 @AC-0602-13 @alt-8c @BR-0109
 Scenario: A check under warn that fails does not fail the gate
-  # Verified by: internal/gate/run_test.go::TestRunAFailureUnderWarnIsReportedButDoesNotFailTheGateOrSkipJudges
+  # Verified by: core/gate/run_test.go::TestRunAFailureUnderWarnIsReportedButDoesNotFailTheGateOrSkipJudges
   Given a validator whose entry says warn
   And the validator fails
   When the gate runs
@@ -216,5 +216,5 @@ Scenario: A check under warn that fails does not fail the gate
 
 ## Traceability
 - Commands: `apm install`, `factory validate`, `factory plan`, `factory gate --loop <loop> --step <step>`, `factory run`, `factory produce`
-- Code: `schemas/contract.schema.yaml`, `internal/contract/contract.go` (`Parse`), `internal/apm/apm.go` (`Installed`, `checkRubrics`), `internal/assembly/assembly.go` (`requiredAtSteps`), `internal/gate/resolve.go` (`Resolve`), `internal/gate/run.go` (`RunObserved`), `internal/check/validator.go` (`ValidatorRunner`), `internal/check/judge.go` (`JudgeRunner`), `packages/go-tdd/internal/protocol/protocol.go` (`Main`)
+- Code: `fgc/schemas/contract.schema.yaml`, `fgc/contract/contract.go` (`Parse`), `core/internal/apm/apm.go` (`Installed`, `checkRubrics`), `core/internal/assembly/assembly.go` (`requiredAtSteps`), `core/gate/resolve.go` (`Resolve`), `core/gate/run.go` (`RunObserved`), `core/check/validator.go` (`ValidatorRunner`), `core/check/judge.go` (`JudgeRunner`), `packages/go-tdd/internal/protocol/protocol.go` (`Main`)
 - Documents: [Write your own package](../../../README.md#write-your-own-package), [Run the gate of a step](../../run-the-factory.md#6-run-the-gate-of-a-step)

@@ -11,8 +11,8 @@ A step gets at most its attempt limit of tries at its work, counted anew in each
 Not recorded.
 
 ## Enforced by
-- `schemas/runner.schema.yaml` and `internal/runcfg/runcfg.go`: `max_attempts` is set in the defaults or per step, and is 3 without runner settings. Tests: `internal/runcfg/runcfg_test.go::TestAMissingFileGivesTheBuiltInDefaults`, `internal/runcfg/runcfg_test.go::TestAStepOverridesSingleFieldsAndInheritsTheRest`.
-- `internal/runner/runner.go` (`step`): the run fails with the reason `gate` when the attempts are used up. An agent error and a failed action each use up an attempt. `restart` and a continued run set the count back to zero. Tests: `internal/runner/runner_test.go::TestARunFailsWhenTheAttemptsAreUsedUp`, `internal/runner/runner_test.go::TestAnAgentErrorCountsAsAnAttemptAndSkipsTheGate`, `internal/runner/runner_test.go::TestAFailedActionUsesUpAnAttempt`.
+- `core/core/internal/runcfg/runner.schema.yaml` and `core/internal/runcfg/runcfg.go`: `max_attempts` is set in the defaults or per step, and is 3 without runner settings. Tests: `core/internal/runcfg/runcfg_test.go::TestAMissingFileGivesTheBuiltInDefaults`, `core/internal/runcfg/runcfg_test.go::TestAStepOverridesSingleFieldsAndInheritsTheRest`.
+- `core/runner/runner.go` (`step`): the run fails with the reason `gate` when the attempts are used up. An agent error and a failed action each use up an attempt. `restart` and a continued run set the count back to zero. Tests: `core/runner/runner_test.go::TestARunFailsWhenTheAttemptsAreUsedUp`, `core/runner/runner_test.go::TestAnAgentErrorCountsAsAnAttemptAndSkipsTheGate`, `core/runner/runner_test.go::TestAFailedActionUsesUpAnAttempt`.
 
 ## Applies to
 - UC-0006

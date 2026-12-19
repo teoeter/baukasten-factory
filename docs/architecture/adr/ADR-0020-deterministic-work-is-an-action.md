@@ -23,12 +23,12 @@ A component of type `action` is a program of a package that does part of the wor
 None recorded.
 
 ## Evidence
-- `internal/action/action.go`
-- `schemas/contract.schema.yaml`
-- `internal/contract/contract_test.go::TestParseReadsAnAction`
-- `internal/runner/runner_test.go::TestAnActionRunsAfterTheAgentAndBeforeTheGate`
-- `internal/runner/runner_test.go::TestAStepWithActionsOnlyStartsNoAgentAndIsRecorded`
-- `internal/runner/runner_test.go::TestAFailedActionUsesUpAnAttempt`
-- `internal/runner/runner_test.go::TestAFailedActionAtAStepWithoutAnAgentFailsTheRun`
-- `internal/runner/runner_test.go::TestAnActionIsNotGivenTheFilesItsStepProtects`
+- `core/internal/action/action.go`
+- `fgc/schemas/contract.schema.yaml`
+- `fgc/contract/contract_test.go::TestParseReadsAnAction`
+- `core/runner/runner_test.go::TestAnActionRunsAfterTheAgentAndBeforeTheGate`
+- `core/runner/runner_test.go::TestAStepWithActionsOnlyStartsNoAgentAndIsRecorded`
+- `core/runner/runner_test.go::TestAFailedActionUsesUpAnAttempt`
+- `core/runner/runner_test.go::TestAFailedActionAtAStepWithoutAnAgentFailsTheRun`
+- `core/runner/runner_test.go::TestAnActionIsNotGivenTheFilesItsStepProtects`
 - `packages/go-tdd/actions`

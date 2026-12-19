@@ -48,7 +48,7 @@ The package author wants an agent to stop making the same mistake in run after r
 ```gherkin
 @AC-0604-01 @main
 Scenario: The summary of the runs names the findings that keep coming back and the first pass of each step
-  # Verified by: internal/stats/stats_test.go::TestTheTextNamesEscalationsFirstPassAndFindings
+  # Verified by: core/stats/stats_test.go::TestTheTextNamesEscalationsFirstPassAndFindings
   Given the records of three runs, one of which failed at a gate after its last attempt
   And the validator "demo/format" reported a finding of the rule "gofmt"
   When the package author asks the factory to sum up the runs
@@ -93,7 +93,7 @@ Scenario: A finding about work that is the same every time becomes an action
 ```gherkin
 @AC-0604-05 @alt-5a @BR-0203
 Scenario: A new check at a step without an agent ends the run when it fails
-  # Verified by: internal/runner/runner_test.go::TestAFailedGateAtAStepWithoutWorkFailsAtOnce
+  # Verified by: core/runner/runner_test.go::TestAFailedGateAtAStepWithoutWorkFailsAtOnce
   Given a blocking check is attached to the gate of a step where no coding agent works
   When the check fails in a run
   Then the run fails and says that no agent can repair the result
@@ -102,5 +102,5 @@ Scenario: A new check at a step without an agent ends the run when it fails
 
 ## Traceability
 - Commands: `factory stats`, `factory status <run> --findings`, `apm install`, `factory validate`, `factory plan`, `go test -tags eval ./evals -run 'TestJudges/<name>' -v`
-- Code: `internal/stats/stats.go` (`Summarise`, `Text`), `internal/runner/runner.go` (`step`), `packages/factory-authoring/.apm/skills/factory-package-authoring/SKILL.md`, `.claude/skills/factory-package-authoring/SKILL.md`
+- Code: `core/stats/stats.go` (`Summarise`, `Text`), `core/runner/runner.go` (`step`), `packages/factory-authoring/.apm/skills/factory-package-authoring/SKILL.md`, `.claude/skills/factory-package-authoring/SKILL.md`
 - Documents: [Sum up the runs of a workspace](../../run-the-factory.md#sum-up-the-runs-of-a-workspace), [Write your own package](../../../README.md#write-your-own-package)

@@ -25,5 +25,5 @@ The factory contains no container, sandbox or network rule. The runner works in 
 ## Evidence
 - `README.md`
 - `packages/go-factory/runner.yaml`
-- `internal/runcfg/runcfg.go`
-- `internal/guard/guard.go`
+- `core/internal/runcfg/runcfg.go`
+- `core/internal/guard/guard.go`

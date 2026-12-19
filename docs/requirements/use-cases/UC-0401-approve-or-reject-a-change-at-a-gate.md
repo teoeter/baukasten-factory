@@ -60,7 +60,7 @@ The approver decides whether a change may pass a gate that waits for a person. A
 ```gherkin
 @AC-0401-01 @main @BR-0206
 Scenario: An approval lets a waiting run go on to its end
-  # Verified by: internal/cli/produce_test.go::TestAnApprovalPausesTheRunUntilAPersonApproves
+  # Verified by: cli/internal/cli/produce_test.go::TestAnApprovalPausesTheRunUntilAPersonApproves
   Given a run that waits at a gate with one approval check that covers two files
   When the approver approves under the name "ana" without naming a gate
   Then the factory says that the check was approved at that gate for ana for 2 files
@@ -73,7 +73,7 @@ Scenario: An approval lets a waiting run go on to its end
 ```gherkin
 @AC-0401-02 @alt-1a
 Scenario: A rejection is recorded with its reason
-  # Verified by: internal/ops/ops_test.go::TestARejectionNeedsAReason
+  # Verified by: core/ops/ops_test.go::TestARejectionNeedsAReason
   Given a run that waits at a gate with one approval check
   When the approver rejects with the reason "UC-002 misses the refund."
   Then the factory records a rejection for that check
@@ -84,7 +84,7 @@ Scenario: A rejection is recorded with its reason
 ```gherkin
 @AC-0401-03 @alt-1b
 Scenario: A rejection without a reason is refused
-  # Verified by: internal/cli/produce_test.go::TestARejectionNeedsAReasonAndFailsAGateWithoutWork
+  # Verified by: cli/internal/cli/produce_test.go::TestARejectionNeedsAReasonAndFailsAGateWithoutWork
   Given a run that waits at a gate with one approval check
   When the approver rejects without a reason
   Then the command reports a configuration error that asks for a reason
@@ -95,7 +95,7 @@ Scenario: A rejection without a reason is refused
 ```gherkin
 @AC-0401-04 @alt-1c
 Scenario: An approval at a named gate counts when no run waits there
-  # Verified by: internal/cli/produce_test.go::TestGateWaitsForAnApprovalWithExitCode3
+  # Verified by: cli/internal/cli/produce_test.go::TestGateWaitsForAnApprovalWithExitCode3
   Given a gate with one approval check and no run that waits at it
   And the gate reports that it waits for approval
   When the approver approves at that gate by its loop and its step
@@ -118,7 +118,7 @@ Scenario: A decision for one named check leaves the other checks of the gate ope
 ```gherkin
 @AC-0401-06 @alt-1e
 Scenario: The workbench asks first and then lets the run go on
-  # Verified by: internal/tui/run_test.go::TestApproveAsksFirstAndThenTheRunGoesOnToItsEnd
+  # Verified by: cli/internal/tui/run_test.go::TestApproveAsksFirstAndThenTheRunGoesOnToItsEnd
   Given the workbench shows a run that waits at a gate for an approval
   When the approver asks to approve
   Then the workbench asks whether to approve the check for its files, as the approver
@@ -132,7 +132,7 @@ Scenario: The workbench asks first and then lets the run go on
 ```gherkin
 @AC-0401-07 @alt-1f
 Scenario: Any answer but yes approves nothing
-  # Verified by: internal/tui/run_test.go::TestAnyAnswerButYesApprovesNothing
+  # Verified by: cli/internal/tui/run_test.go::TestAnyAnswerButYesApprovesNothing
   Given the workbench asks whether to approve at a gate
   When the approver answers no, or closes the question
   Then no approval is recorded
@@ -143,7 +143,7 @@ Scenario: Any answer but yes approves nothing
 ```gherkin
 @AC-0401-08 @alt-1g @BR-0203
 Scenario: The workbench asks for the reason of a rejection and sends the run back
-  # Verified by: internal/tui/run_test.go::TestARejectionAsksForItsReasonAndSendsTheRunBack
+  # Verified by: cli/internal/tui/run_test.go::TestARejectionAsksForItsReasonAndSendsTheRunBack
   Given the workbench shows a run that waits at the gate of a step without an agent
   When the approver asks to reject and gives no reason
   Then the workbench says that a rejection needs a reason, and records nothing
@@ -156,7 +156,7 @@ Scenario: The workbench asks for the reason of a rejection and sends the run bac
 ```gherkin
 @AC-0401-09 @alt-2a
 Scenario: Without a recorded run an approval that names no gate is refused
-  # Verified by: internal/cli/produce_test.go::TestApproveNamesWhatItCannotDo
+  # Verified by: cli/internal/cli/produce_test.go::TestApproveNamesWhatItCannotDo
   Given a workspace with no recorded run
   When the approver approves without naming a gate
   Then the command reports a configuration error
@@ -166,7 +166,7 @@ Scenario: Without a recorded run an approval that names no gate is refused
 ```gherkin
 @AC-0401-10 @alt-3a
 Scenario: A gate or check that the factory cannot decide is refused
-  # Verified by: internal/cli/produce_test.go::TestApproveNamesWhatItCannotDo
+  # Verified by: cli/internal/cli/produce_test.go::TestApproveNamesWhatItCannotDo
   Given a factory with no approval check
   When the approver names only a loop, a gate that the factory does not have, or a gate without an approval check
   Then the command reports a configuration error each time
@@ -190,7 +190,7 @@ Scenario: An approval check that covers no file cannot be decided
 ```gherkin
 @AC-0401-12 @alt-6a @BR-0201 @BR-0401
 Scenario: A rejection goes back to the work and the new result needs a new approval
-  # Verified by: internal/runner/runner_test.go::TestARejectionGoesBackToTheWorkAndTheNewResultNeedsApprovalAgain
+  # Verified by: core/runner/runner_test.go::TestARejectionGoesBackToTheWorkAndTheNewResultNeedsApprovalAgain
   Given a run that waits for an approval at the gate of a step with an agent
   And a rejection with the reason "The refund rule is missing." is recorded for that gate
   When the run continues
@@ -202,7 +202,7 @@ Scenario: A rejection goes back to the work and the new result needs a new appro
 ```gherkin
 @AC-0401-13 @alt-6b @BR-0203
 Scenario: A rejection at a step without an agent fails the run
-  # Verified by: internal/cli/produce_test.go::TestARejectionNeedsAReasonAndFailsAGateWithoutWork
+  # Verified by: cli/internal/cli/produce_test.go::TestARejectionNeedsAReasonAndFailsAGateWithoutWork
   Given a run that waits for an approval at the gate of a step without an agent
   And the approver rejected with the reason "UC-002 has no test." under the name "ana"
   When the requester continues the run
@@ -214,7 +214,7 @@ Scenario: A rejection at a step without an agent fails the run
 ```gherkin
 @AC-0401-14 @alt-6c @BR-0401
 Scenario: A change to the approved files makes the gate ask again
-  # Verified by: internal/cli/produce_test.go::TestGateWaitsForAnApprovalWithExitCode3
+  # Verified by: cli/internal/cli/produce_test.go::TestGateWaitsForAnApprovalWithExitCode3
   Given an approval recorded at a gate, and the gate passes
   When a file that the approval covers changes
   And the gate runs again
@@ -225,7 +225,7 @@ Scenario: A change to the approved files makes the gate ask again
 ```gherkin
 @AC-0401-15 @alt-6d @BR-0405
 Scenario: An approval is not asked for after a blocking failure
-  # Verified by: internal/gate/approval_test.go::TestAnApprovalIsNotAskedForAfterABlockingFailure
+  # Verified by: core/gate/approval_test.go::TestAnApprovalIsNotAskedForAfterABlockingFailure
   Given a gate with a blocking judge and an approval check
   When the judge fails
   Then the approval check is skipped and is not asked
@@ -234,5 +234,5 @@ Scenario: An approval is not asked for after a blocking failure
 
 ## Traceability
 - Commands: `factory approve [--loop <loop> --step <step>] [--check <package/check>] [--reject --reason "<reason>"] [--by <name>]`, `factory produce --resume <run-id>`, the keys `a`, `x` and `o` of the workbench (`factory ui`)
-- Code: `internal/cli/produce.go` (`approveCmd`), `internal/ops/approve.go`, `internal/check/approval.go`, `internal/gate/run.go`, `internal/runner/runner.go`, `internal/tui/run.go`
+- Code: `cli/internal/cli/produce.go` (`approveCmd`), `core/ops/approve.go`, `core/check/approval.go`, `core/gate/run.go`, `core/runner/runner.go`, `cli/internal/tui/run.go`
 - Documents: [Approve or reject](../../run-the-factory.md#approve-or-reject), [The workbench](../../run-the-factory.md#the-workbench)

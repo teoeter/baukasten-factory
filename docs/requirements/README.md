@@ -82,6 +82,7 @@ This directory says what Baukasten Factory does, reverse engineered from its doc
 | [BR-0403](business-rules/BR-0403-a-release-commits-on-a-branch-of-the-run.md) | A release commits the change on a branch of the run | 2 |
 | [BR-0404](business-rules/BR-0404-the-factory-does-not-push.md) | The factory does not push and opens no merge request | 3 |
 | [BR-0405](business-rules/BR-0405-an-approval-is-asked-for-after-the-checks-pass.md) | An approval is asked for only when no blocking check failed | 4 |
+| [BR-0406](business-rules/BR-0406-a-job-fetches-only-from-inputs.md) | A job of the pipeline fetches only from sources that an input names | 2 |
 | [BR-0501](business-rules/BR-0501-only-the-engine-records-task-status.md) | Only the engine records the status of a task | 1 |
 | [BR-0502](business-rules/BR-0502-tasks-run-one-after-another.md) | Tasks run one after another | 1 |
 | [BR-0601](business-rules/BR-0601-no-agent-changes-an-intent.md) | No agent changes an intent | 1 |
@@ -116,8 +117,8 @@ This directory says what Baukasten Factory does, reverse engineered from its doc
 | [UC-0305](use-cases/UC-0305-see-where-a-run-stands.md) | See where a run stands | requester | implemented | 1 | 10 | 9 | `factory status` |
 | [UC-0401](use-cases/UC-0401-approve-or-reject-a-change-at-a-gate.md) | Approve or reject a change at a gate | approver | implemented | 5 | 15 | 13 | `factory approve` |
 | [UC-0402](use-cases/UC-0402-release-a-change-as-one-commit.md) | Release a change as one commit | requester | implemented | 4 | 9 | 5 | `factory produce` |
-| [UC-0403](use-cases/UC-0403-produce-a-change-in-a-pipeline.md) | Produce a change in a pipeline | pipeline | implemented | 3 | 9 | 0 | `factory-produce` |
-| [UC-0404](use-cases/UC-0404-hand-a-change-over-as-a-merge-request.md) | Hand a change over as a merge request | pipeline | implemented | 2 | 9 | 0 | `factory-gates` |
+| [UC-0403](use-cases/UC-0403-produce-a-change-in-a-pipeline.md) | Produce a change in a pipeline | pipeline | implemented | 4 | 9 | 0 | `factory-produce` |
+| [UC-0404](use-cases/UC-0404-hand-a-change-over-as-a-merge-request.md) | Hand a change over as a merge request | pipeline | implemented | 3 | 9 | 0 | `factory-gates` |
 | [UC-0405](use-cases/UC-0405-read-the-summary-of-a-run.md) | Read the summary of a run | reviewer | implemented | 0 | 7 | 3 | `factory summary` |
 | [UC-0501](use-cases/UC-0501-sum-up-the-runs-of-a-workspace.md) | Sum up the runs of a workspace | factory-operator | implemented | 1 | 4 | 3 | `factory stats` |
 | [UC-0502](use-cases/UC-0502-evaluate-the-judges-of-a-factory.md) | Evaluate the judges of a factory | factory-operator | implemented | 2 | 6 | 1 | `go test -tags eval ./evals -run TestJudges -v` |

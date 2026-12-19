@@ -8,8 +8,9 @@ This guide shows how to run the factory alone in a GitLab job, and how a branch 
 
 | Need | Why |
 |---|---|
-| GitLab 16.11 or later | The job keeps its records with `artifacts:access`, which older versions do not know |
-| A runner with Docker | The jobs use the image `golang:1.26-bookworm`. The engine needs Go 1.26, and the image sets `GOTOOLCHAIN=local`, so Go downloads no other version |
+| GitLab 17.0 or later, Free or higher, GitLab.com or Self-Managed | The files take `inputs` with `include`, generally available since 17.0. The input `intent` in the form of a new pipeline needs 17.11, and in the pipelines API 18.1. An older instance starts a run with the variable `FACTORY_INTENT` |
+| A mirror of the factory on your instance | The jobs are included from it, and clone it to build the engine and to install the packages. It may be the public repository on GitLab.com |
+| A runner with Docker | The jobs use the image of the input `image`, `golang:1.26-bookworm` by default. The engine needs Go 1.26, and the image sets `GOTOOLCHAIN=local`, so Go downloads no other version |
 | A Claude account for the job | `factory produce` starts `claude`. The sandbox in which you run the factory injects the key and the tokens |
 | A repository with a factory | `apm.yml`, `apm.lock.yaml` and the packages, as in [Start a new factory](start-a-new-factory.md) |
 
@@ -60,31 +61,37 @@ A run with `--allow-dirty` commits the changes that were in the workspace before
 
 ## 3. Set up the repository on GitLab
 
-1. Install the two packages, and do not install `sign-off`: nobody can answer in a job.
+1. Mirror the repository of the factory on your instance, for example as `tools/baukasten-factory`. Allow the projects that run the factory to use its job token: in the mirror, Settings, CI/CD, Job token permissions. A job then clones the mirror with its own token.
+
+2. Install the package `git-release` in your repository, and do not install `sign-off`: nobody can answer in a job. Install the packages from a clone of the mirror beside the repository:
 
    ```sh
-   apm install \
-     ../baukasten-factory/packages/git-release \
-     ../baukasten-factory/packages/gitlab-pipeline
+   git clone https://gitlab.example.com/tools/baukasten-factory.git ../baukasten-factory
+   apm install ../baukasten-factory/packages/git-release
    ```
 
-2. Copy the files of the installed package to `ci/factory/` and commit them.
+   `apm.yml` then records the path `../baukasten-factory/packages/git-release`. A job clones the mirror to that path before `apm install`.
 
-   ```sh
-   mkdir -p ci/factory
-   cp apm_modules/_local/gitlab-pipeline/ci/*.yml ci/factory/
-   git add ci apm.yml apm.lock.yaml
-   git commit -m "Run the factory in GitLab CI"
-   ```
-
-   The path under `apm_modules/` depends on how you installed the package. Look for the directory `gitlab-pipeline/ci/`.
-
-3. Add the `include` to the `.gitlab-ci.yml` of the repository:
+3. Include the jobs from the mirror in the `.gitlab-ci.yml` of the repository. The input `intent` of the pipeline is passed on to the jobs:
 
    ```yaml
+   spec:
+     inputs:
+       intent:
+         default: ""
+         description: The path of an intent file, or the request as text.
+   ---
    include:
-     - local: ci/factory/factory.gitlab-ci.yml
+     - project: tools/baukasten-factory
+       ref: v0.1.0
+       file: packages/gitlab-pipeline/ci/factory.gitlab-ci.yml
+       inputs:
+         intent: $[[ inputs.intent ]]
+         factory-repository: https://gitlab.example.com/tools/baukasten-factory.git
+         factory-version: v0.1.0
    ```
+
+   Give `ref` and `factory-version` the same value, so that the jobs and the engine have one version. On GitLab before 17.11, leave out the `spec` block and the input `intent`, and start a run with the variable `FACTORY_INTENT`.
 
 4. Set the CI/CD variables in the settings of the project (Settings, CI/CD, Variables):
 
@@ -97,13 +104,38 @@ A run with `--allow-dirty` commits the changes that were in the workspace before
 
 5. Add `.factory/` to `.gitignore`. It holds the records of the runs.
 
-The variables `FACTORY_VERSION` (the engine: a tag, a commit or a branch), `FACTORY_APM_VERSION`, `FACTORY_IMAGE` and `FACTORY_PACKAGES_PATH` are in `factory-tools.gitlab-ci.yml`. Set one in your own `.gitlab-ci.yml` or in the project settings to change it.
+### The inputs
 
-If you installed the packages from a clone of the factory beside the repository, as in step 1, `apm.yml` records paths like `../baukasten-factory/packages/git-release`. A job has no such clone. So before `apm install`, each job that installs the packages clones `https://github.com/teoeter/baukasten-factory` at `FACTORY_VERSION` into `FACTORY_PACKAGES_PATH`, when nothing is there. The default is `../baukasten-factory`, relative to the directory of the project. If your clone has another name, set `FACTORY_PACKAGES_PATH` to the path that `apm.yml` uses. The packages then have the version of the engine.
+Every source that a job fetches from is an input of `factory.gitlab-ci.yml` (ADR-0030). The defaults point at public sources, so the files run on GitLab.com as they are.
+
+| Input | Default | What it is |
+|---|---|---|
+| `intent` | empty | The request. Empty starts no run |
+| `factory-repository` | the public repository on GitHub | The repository of the factory. A job clones it to build the engine and to install the packages |
+| `factory-version` | `main` | A tag, a commit or a branch of that repository |
+| `packages-path` | `../baukasten-factory` | Where the clone goes, relative to the project. It must be the path that `apm.yml` uses |
+| `apm-version` | `0.27.0` | The version of APM |
+| `apm-installer` | `https://aka.ms/apm-unix` | The install script of APM |
+| `npm-registry` | empty, the setting of the image | The registry of the Claude Code CLI |
+| `goproxy` | empty, the setting of the image | `GOPROXY` for the build of the engine and the Go tests of the gates |
+| `image` | `golang:1.26-bookworm` | The image of the jobs |
+| `runner-tags` | none | The tags that choose the runners |
+
+Each input becomes a variable of the jobs, such as `FACTORY_VERSION` for `factory-version`. A CI/CD variable of the project with that name wins over the input.
+
+### An instance without internet access
+
+Point every source at your instance:
+
+- `factory-repository` at the mirror, `image` at your registry, `goproxy` at your Go proxy, and `npm-registry` at your npm registry.
+- `apm-installer` at a copy of the install script, or give an image that has `apm`.
+- The image needs package sources that it can reach, for `apt-get install nodejs npm`, or it has `claude` already.
+
+A job installs no tool that is on the `PATH`: `apm`, `factory` and `claude`. An image with all three, and with the Go modules of your repository in its proxy, makes the jobs fetch nothing but the mirror and the model. The factory builds no image. The model is reached as your sandbox sets it up.
 
 ## 4. Run the factory in the pipeline
 
-Start a pipeline on the default branch with the variable `FACTORY_INTENT`. Its value is the path of an intent file of the repository, or the request as text. The rule is the one of `--intent`: see [Start a run](run-the-factory.md#start-a-run).
+Start a pipeline on the default branch with the input `intent`, or with the variable `FACTORY_INTENT`, which wins when both are set. Its value is the path of an intent file of the repository, or the request as text. The rule is the one of `--intent`: see [Start a run](run-the-factory.md#start-a-run).
 
 In the web page: Build, Pipelines, New pipeline. Choose the default branch, add the variable `FACTORY_INTENT`, and run the pipeline.
 
@@ -125,9 +157,10 @@ curl --request POST --header "PRIVATE-TOKEN: $TOKEN" \
   "https://gitlab.example.com/api/v4/projects/$PROJECT_ID/pipeline"
 ```
 
-Things to know about the variable:
+Things to know about the request:
 
-- GitLab may expand `$NAME` inside the value. Do not write a dollar sign in a request.
+- The input `intent` keeps a dollar sign as it is (`expand: false`). The variable `FACTORY_INTENT` may be expanded by GitLab: do not write a dollar sign in it.
+- The documents of GitLab do not say how an input treats quotes and line breaks. Give a longer text as an intent file of the repository, or in `FACTORY_INTENT`.
 - A `[skip ci]` in the intent ends up in the commit message and skips the branch pipeline. Do not write it.
 - The project setting `pipeline_variables_minimum_override_role` can stop people from setting variables when they start a pipeline. If the variable is refused, check this setting.
 
@@ -180,13 +213,13 @@ If your repository runs merge request pipelines (`workflow:rules`), it gets no b
 
 | File | What it is for |
 |---|---|
-| `factory.gitlab-ci.yml` | Includes the four files below. Include this one to use everything |
-| `factory-tools.gitlab-ci.yml` | The variables of the jobs, the setup that `factory-produce` and `factory-gates` need, and the lookup `.factory-change`. The setup installs APM, the engine and the packages, and runs `factory validate`. `factory-merge-request` uses only the image and the lookup, and installs nothing. The file starts no job |
-| `factory-produce.gitlab-ci.yml` | The job that runs the factory alone from `FACTORY_INTENT` and pushes the branch. Leave it out if developers run the factory on their machines |
+| `factory.gitlab-ci.yml` | Declares every input and includes the four files below with them. Include this one to use everything |
+| `factory-tools.gitlab-ci.yml` | The inputs of the sources and the variables they become, the image and the tags of every job (`.factory-runner`), the setup that `factory-produce` and `factory-gates` need, and the lookup `.factory-change`. The setup clones the factory, installs APM and builds the engine unless the image has them, installs the packages, and runs `factory validate`. `factory-merge-request` uses only the runner and the lookup, and installs nothing. The file starts no job |
+| `factory-produce.gitlab-ci.yml` | The job that runs the factory alone from the input `intent` or `FACTORY_INTENT` and pushes the branch. Leave it out if developers run the factory on their machines |
 | `factory-gates.gitlab-ci.yml` | The job that runs the validators again on a clean machine |
 | `factory-merge-request.gitlab-ci.yml` | The job that opens the merge request |
 
-To use some parts, include `factory-tools.gitlab-ci.yml` and the files of the jobs that you want. The jobs use the stages `build`, `test` and `deploy`. If your repository has other stages, set `stage` on a job after the include.
+To use some parts, include `factory-tools.gitlab-ci.yml` with its inputs and the files of the jobs that you want, each with `include:project` from the mirror. `factory-produce.gitlab-ci.yml` takes the input `intent`. The jobs use the stages `build`, `test` and `deploy`. If your repository has other stages, set `stage` on a job after the include.
 
 For another forge, write a package like `gitlab-pipeline`. It needs three commands:
 
@@ -198,8 +231,11 @@ Nothing in the engine or in the other packages changes.
 
 ## Before the first run
 
-Three points of the GitLab files come from documentation and not from a run. Check them on the first run:
+These points of the GitLab files come from documentation and not from a run. Check them on the first run:
 
-1. The install command of APM: `curl -sSL https://aka.ms/apm-unix | sh -s -- @v<version>`.
-2. Node.js from the packages of Debian for the Claude Code CLI (`apt-get install nodejs npm`, then `npm install --global @anthropic-ai/claude-code`).
+1. The install command of APM: `curl -sSL <apm-installer> | sh -s -- @v<version>`.
+2. Node.js from the package sources of the image for the Claude Code CLI (`apt-get install nodejs npm`, then `npm install --global @anthropic-ai/claude-code`).
 3. The calls of the merge request API in `factory-merge-request`: the list of open merge requests and the creation.
+4. The inputs: `include:project` with `inputs`, the local includes inside it, which resolve in the mirror, and an empty list for `runner-tags`.
+5. The clone of the mirror with the job token, which needs the permission of step 1 of [Set up the repository on GitLab](#3-set-up-the-repository-on-gitlab).
+6. The build of the engine from the clone, which fetches the Go modules of the engine through `goproxy`.

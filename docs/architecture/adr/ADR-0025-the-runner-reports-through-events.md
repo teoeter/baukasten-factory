@@ -11,7 +11,7 @@ source: design
 `factory produce` printed one line per event. A person who watched it saw nothing while an agent worked, could not see how much of the factory was left, and got a failed gate as a wall of unwrapped text. The design of the live view, 2026-12-17, makes a run readable while it happens without changing what a run does, what is recorded, or the exit codes. Its table "Decisions" says that the runner reports through typed events to a sink and no longer formats text, and that pipes, CI and `--json` get the lines of before, byte for byte, so that scripts and the existing tests do not change.
 
 ## Decision
-The package `internal/progress` defines the events of a run and the interface `Sink`, with one method `Handle`. The runner emits events, such as a run that starts, an agent that starts, an action of the agent, a check that ends, a gate that ends, a task that starts and a run that fails. It calls the sink from one goroutine, in order. It prints nothing itself. Sinks only read the events: `report.Lines` prints the plain lines for a pipe or a log, `ui.Live` paints the live tree at a terminal, and the run screen of the workbench shows the same events. `--progress auto|live|plain` chooses the sink, and `auto` takes the live view only for a terminal that can show it.
+The package `core/progress` defines the events of a run and the interface `Sink`, with one method `Handle`. The runner emits events, such as a run that starts, an agent that starts, an action of the agent, a check that ends, a gate that ends, a task that starts and a run that fails. It calls the sink from one goroutine, in order. It prints nothing itself. Sinks only read the events: `report.Lines` prints the plain lines for a pipe or a log, `ui.Live` paints the live tree at a terminal, and the run screen of the workbench shows the same events. `--progress auto|live|plain` chooses the sink, and `auto` takes the live view only for a terminal that can show it.
 
 ## Consequences
 - The view can be replaced without touching the runner. Bubble Tea and Lip Gloss are used by the views only.
@@ -25,10 +25,10 @@ The package `internal/progress` defines the events of a run and the interface `S
 - Keys other than Ctrl-C in the live view: not taken. The view is something to watch, not something to operate.
 
 ## Evidence
-- `internal/progress/progress.go`
-- `internal/report/lines.go`
-- `internal/ui/live.go`
-- `internal/runner/events_test.go::TestARunReportsEveryStepAsEvents`
-- `internal/ui/model_test.go::TestAStepShowsItsAgentThenItsGateThenItsVerdict`
-- `internal/cli/progress_test.go::TestTheLiveViewIsForATerminalThatCanShowIt`
-- `internal/cli/produce_test.go::TestProduceJSONPrintsTheRunAndKeepsProgressOffStdout`
+- `core/progress/progress.go`
+- `core/report/lines.go`
+- `cli/internal/ui/live.go`
+- `core/runner/events_test.go::TestARunReportsEveryStepAsEvents`
+- `cli/internal/ui/model_test.go::TestAStepShowsItsAgentThenItsGateThenItsVerdict`
+- `cli/internal/cli/progress_test.go::TestTheLiveViewIsForATerminalThatCanShowIt`
+- `cli/internal/cli/produce_test.go::TestProduceJSONPrintsTheRunAndKeepsProgressOffStdout`

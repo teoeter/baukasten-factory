@@ -107,14 +107,15 @@ Each package is a unit that you can add or remove:
 
 ## Quick start
 
-You need Go and APM. Run these commands from the root of the repository:
+You need Go and APM. Build the engine at the root of the repository, and try it in the example workspace `examples/orders`:
 
 ```sh
-apm install                                  # installs the packages
-go build -o bin/factory ./cmd/factory        # builds the engine
-bin/factory validate                         # checks the factory and the contracts
-bin/factory plan                             # shows what each package adds to each step
-bin/factory gate --loop outer --step specify # runs the gate of one step
+make build                                         # builds the engine into bin/factory
+cd examples/orders
+apm install                                        # installs the packages
+../../bin/factory validate                         # checks the factory and the contracts
+../../bin/factory plan                             # shows what each package adds to each step
+../../bin/factory gate --loop outer --step specify # runs the gate of one step
 ```
 
 ```
@@ -125,7 +126,7 @@ gate outer/specify: PASS
           this check reads the change request, and this gate has none: give one with --request-file
 ```
 
-The gate checks the sample specifications in [`specs/`](specs).
+The gate checks the sample specifications in [`examples/orders/specs/`](examples/orders/specs).
 
 ## Let the factory do the work
 
@@ -204,11 +205,28 @@ The guide [Run the factory with its packages](docs/run-the-factory.md) shows eac
 
 ## In a pipeline
 
-The factory can run alone in a GitLab job. You start a pipeline with the variable `FACTORY_INTENT`, a path of an intent or a sentence. The job runs `factory produce --intent`, and pushes the branch `factory/<run id>` with one commit.
+The factory can run alone in a GitLab job, also on GitLab Self-Managed without internet access. A repository includes the jobs from a mirror of the factory, and every source the jobs fetch from is an input. You start a pipeline with the input `intent`, a path of an intent or a sentence. The job runs `factory produce --intent`, and pushes the branch `factory/<run id>` with one commit.
 
 A second job runs the deterministic gates again on a clean machine, and a third opens the merge request. The person reviews the change there. The factory does not push and does not open the merge request itself.
 
 See [Run the factory in a pipeline](docs/run-in-a-pipeline.md).
+
+## The repository
+
+The repository is a monorepo (ADR-0029). Each folder at the top is one package with its own `AGENTS.md`:
+
+| Folder | What it is |
+|---|---|
+| [`fgc/`](fgc) | The format `fgc/v1alpha1`: the schemas, and the Go packages that load a contract and a factory definition |
+| [`core/`](core) | The engine without a terminal: gates, runs, records, operations |
+| [`cli/`](cli) | The program `factory`: the commands, the workbench and the live view |
+| [`web/`](web) | The web UI, React. A scaffold for now (ADR-0031) |
+| [`packages/`](packages) | The APM packages: the factory definition, the steps' knowledge, and the GitLab jobs |
+| [`examples/`](examples) | Workspaces that install the packages: `orders` and `shop` |
+| [`evals/`](evals) | The checks of the factory with real models |
+| [`docs/`](docs) | Requirements, architecture and guides |
+
+`make check` runs every check of every package. [`AGENTS.md`](AGENTS.md) has the rules for people and agents who change the repository.
 
 ## Write your own package
 

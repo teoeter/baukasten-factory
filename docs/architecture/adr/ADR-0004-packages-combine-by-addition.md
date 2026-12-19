@@ -27,9 +27,9 @@ A step gets the union of what the installed packages give it. The engine walks t
 - Operator overrides of `on_fail`, `on_empty` and the threshold of a judge: named as an open question and not answered.
 
 ## Evidence
-- `internal/step/step_test.go::TestResolveCollectsInPackageThenEntryThenListedOrder`
-- `internal/step/step_test.go::TestResolveKeepsAComponentGivenTwiceOnce`
-- `internal/gate/resolve_test.go::TestResolveFollowsPackageThenEntryThenListedOrder`
-- `internal/gate/resolve_test.go::TestResolveRunsACheckOncePerPackageAndBlockWins`
-- `internal/gate/resolve_test.go::TestResolveCarriesOnEmptyAndFailWinsOverSkip`
-- `internal/gate/resolve.go`
+- `core/step/step_test.go::TestResolveCollectsInPackageThenEntryThenListedOrder`
+- `core/step/step_test.go::TestResolveKeepsAComponentGivenTwiceOnce`
+- `core/gate/resolve_test.go::TestResolveFollowsPackageThenEntryThenListedOrder`
+- `core/gate/resolve_test.go::TestResolveRunsACheckOncePerPackageAndBlockWins`
+- `core/gate/resolve_test.go::TestResolveCarriesOnEmptyAndFailWinsOverSkip`
+- `core/gate/resolve.go`

@@ -1,6 +1,6 @@
 # C4 level 4: the record of a run
 
-This view is for a person who changes the engine, or who reads a run, and wants to know what the record of a run holds, what the runner reports while it works, and what a continued run reads from the record. It is level 4 of the C4 model, the code. Two class diagrams show the types of `internal/journal`, `internal/progress` and `internal/report`, and two sequence diagrams show how a run stops and how it continues, in the order the code runs them.
+This view is for a person who changes the engine, or who reads a run, and wants to know what the record of a run holds, what the runner reports while it works, and what a continued run reads from the record. It is level 4 of the C4 model, the code. Two class diagrams show the types of `core/journal`, `core/progress` and `core/report`, and two sequence diagrams show how a run stops and how it continues, in the order the code runs them.
 
 ## Types of the record of a run
 
@@ -104,7 +104,7 @@ classDiagram
   SummaryInput --> Run : the run to sum up
 ```
 
-Packages: `internal/journal` holds Run, Origin, Ledger, LedgerTask, Step, Attempt, AgentRecord and ActionRecord. `internal/gate` holds Result. `internal/report` holds SummaryInput. `Run.Save` writes `run.json` under `.factory/runs/<run id>/`. Each attempt has a directory of its own there, with `system.md`, `task.md`, `report.md` and `gate.json`. The run also keeps `summary.md` and, in task mode, `tasks.yaml` and one `handoff.md` per task.
+Packages: `core/journal` holds Run, Origin, Ledger, LedgerTask, Step, Attempt, AgentRecord and ActionRecord. `core/gate` holds Result. `core/report` holds SummaryInput. `Run.Save` writes `run.json` under `.factory/runs/<run id>/`. Each attempt has a directory of its own there, with `system.md`, `task.md`, `report.md` and `gate.json`. The run also keeps `summary.md` and, in task mode, `tasks.yaml` and one `handoff.md` per task.
 
 ## Types of the events of a run
 
@@ -162,7 +162,7 @@ classDiagram
   RunFinished *-- RunState : a copy of the record
 ```
 
-Packages: `internal/progress` holds Event, Sink, RunState, RunStarted, GateFinished, RunFailed and RunFinished. `internal/report` holds Lines. `progress.Snapshot` makes a RunState from a Run. The diagram shows four of the events: `internal/progress` has seventeen.
+Packages: `core/progress` holds Event, Sink, RunState, RunStarted, GateFinished, RunFailed and RunFinished. `core/report` holds Lines. `progress.Snapshot` makes a RunState from a Run. The diagram shows four of the events: `core/progress` has seventeen.
 
 ## Sequence: stop a run
 
@@ -197,7 +197,7 @@ sequenceDiagram
   cli-->>req: where the run stands, read from the record
 ```
 
-This sequence shows [UC-0304](../../requirements/use-cases/UC-0304-stop-and-continue-a-run.md), main flow and flow 1a. Code path: `produceCmd` in `internal/cli/produce.go`, `Session.Start` and `journal.Create`, then `Runner.Run`, `execution.step` and `execution.session` in `internal/runner/runner.go`. A stopped run has the status `stopped`, and the command ends with exit code 0.
+This sequence shows [UC-0304](../../requirements/use-cases/UC-0304-stop-and-continue-a-run.md), main flow and flow 1a. Code path: `produceCmd` in `cli/internal/cli/produce.go`, `Session.Start` and `journal.Create`, then `Runner.Run`, `execution.step` and `execution.session` in `core/runner/runner.go`. A stopped run has the status `stopped`, and the command ends with exit code 0.
 
 ## Sequence: continue a run
 
@@ -253,30 +253,30 @@ sequenceDiagram
   run->>snk: RunFinished
 ```
 
-This sequence shows [UC-0304](../../requirements/use-cases/UC-0304-stop-and-continue-a-run.md), flows 4a, 4b, 5a, 5b and 7a, and the rules [BR-0202](../../requirements/business-rules/BR-0202-the-work-is-repeated-up-to-the-attempt-limit.md) and [BR-0206](../../requirements/business-rules/BR-0206-a-run-continues-at-the-first-step-not-passed.md). Code path: `ops.LoadRun` and `ops.Resumable` in `internal/ops/ops.go`, `journal.Load` and `journal.Latest`, `Runner.Run`, `execution.step` and `execution.reports` in `internal/runner/runner.go`, `execution.tasksOf`, `runTasks` and `promptTask` in `internal/runner/tasks.go`. A gate that runs first also reads the approvals a person gave in the meantime, from `.factory/approvals/`.
+This sequence shows [UC-0304](../../requirements/use-cases/UC-0304-stop-and-continue-a-run.md), flows 4a, 4b, 5a, 5b and 7a, and the rules [BR-0202](../../requirements/business-rules/BR-0202-the-work-is-repeated-up-to-the-attempt-limit.md) and [BR-0206](../../requirements/business-rules/BR-0206-a-run-continues-at-the-first-step-not-passed.md). Code path: `ops.LoadRun` and `ops.Resumable` in `core/ops/ops.go`, `journal.Load` and `journal.Latest`, `Runner.Run`, `execution.step` and `execution.reports` in `core/runner/runner.go`, `execution.tasksOf`, `runTasks` and `promptTask` in `core/runner/tasks.go`. A gate that runs first also reads the approvals a person gave in the meantime, from `.factory/approvals/`.
 
 ## Elements
 
 | Element | Kind | What it does |
 |---|---|---|
-| Run | struct, `internal/journal` | The record of one change going through the factory: the request, the status and why, the cost, the origin, the ledger, the state of every step and every attempt. `Create`, `Load`, `Latest` and `All` make or read it. |
-| Origin | struct, `internal/journal` | What the run started from: the commit, whether the workspace had other changes, the hash of `apm.lock.yaml` and the version of the engine. |
-| Ledger | struct, `internal/journal` | The task file a step works through and where each task stands. |
-| LedgerTask | struct, `internal/journal` | Where one task stands: `todo`, `running`, `passed` or `failed`, with its base and its head. |
-| Step | struct, `internal/journal` | Where one step stands: its status, its attempts since it last started over, whether its work was done, and the report that passed its gate. |
-| Attempt | struct, `internal/journal` | One pass through a step: the session, the actions and the verdict of the gate, with the directory of its files. |
-| AgentRecord | struct, `internal/journal` | What one session cost and how it ended. |
-| ActionRecord | struct, `internal/journal` | How one action ended: `done`, `failed` or `skipped`, with its findings. |
-| Result | struct, `internal/gate` | The verdict of a gate, kept in the attempt and in `gate.json`. |
-| SummaryInput | struct, `internal/report` | What `report.Summary` needs to write the summary of a run: the record and what changed. |
-| Event | interface, `internal/progress` | One thing that happened in a run. |
-| Sink | interface, `internal/progress` | Receives the events of one run, in order. `report.Lines`, the live view of `internal/ui` and the run screen of `internal/tui` implement it. |
-| Lines | struct, `internal/report` | The sink for a log: one line per event and the report of every gate. |
-| RunState | struct, `internal/progress` | A copy of the record of a run at one moment, which a sink may keep. |
-| RunStarted | struct, `internal/progress` | Opens a run, with what was recorded before and whether the run was resumed. |
-| GateFinished | struct, `internal/progress` | The verdict of a gate, the attempt, and what comes next: the next step, a retry, the loop again, or the end. |
-| RunFailed | struct, `internal/progress` | Says why the run failed. |
-| RunFinished | struct, `internal/progress` | Closes a run, whatever its end: completed, failed, stopped or waiting for an approval. |
+| Run | struct, `core/journal` | The record of one change going through the factory: the request, the status and why, the cost, the origin, the ledger, the state of every step and every attempt. `Create`, `Load`, `Latest` and `All` make or read it. |
+| Origin | struct, `core/journal` | What the run started from: the commit, whether the workspace had other changes, the hash of `apm.lock.yaml` and the version of the engine. |
+| Ledger | struct, `core/journal` | The task file a step works through and where each task stands. |
+| LedgerTask | struct, `core/journal` | Where one task stands: `todo`, `running`, `passed` or `failed`, with its base and its head. |
+| Step | struct, `core/journal` | Where one step stands: its status, its attempts since it last started over, whether its work was done, and the report that passed its gate. |
+| Attempt | struct, `core/journal` | One pass through a step: the session, the actions and the verdict of the gate, with the directory of its files. |
+| AgentRecord | struct, `core/journal` | What one session cost and how it ended. |
+| ActionRecord | struct, `core/journal` | How one action ended: `done`, `failed` or `skipped`, with its findings. |
+| Result | struct, `core/gate` | The verdict of a gate, kept in the attempt and in `gate.json`. |
+| SummaryInput | struct, `core/report` | What `report.Summary` needs to write the summary of a run: the record and what changed. |
+| Event | interface, `core/progress` | One thing that happened in a run. |
+| Sink | interface, `core/progress` | Receives the events of one run, in order. `report.Lines`, the live view of `cli/internal/ui` and the run screen of `cli/internal/tui` implement it. |
+| Lines | struct, `core/report` | The sink for a log: one line per event and the report of every gate. |
+| RunState | struct, `core/progress` | A copy of the record of a run at one moment, which a sink may keep. |
+| RunStarted | struct, `core/progress` | Opens a run, with what was recorded before and whether the run was resumed. |
+| GateFinished | struct, `core/progress` | The verdict of a gate, the attempt, and what comes next: the next step, a retry, the loop again, or the end. |
+| RunFailed | struct, `core/progress` | Says why the run failed. |
+| RunFinished | struct, `core/progress` | Closes a run, whatever its end: completed, failed, stopped or waiting for an approval. |
 
 ## Decisions
 

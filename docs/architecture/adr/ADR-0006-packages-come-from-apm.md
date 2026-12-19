@@ -25,8 +25,8 @@ A package is an APM package. `apm.yml` names the packages of a workspace, and `a
 - New infrastructure to distribute and lock packages: not taken. APM is enterprise-ready technology, and its policy already controls which packages a team can install.
 
 ## Evidence
-- `internal/apm/apm.go`
-- `internal/apm/apm_test.go::TestDiscoverReturnsContractPackagesInLockfileOrder`
-- `internal/apm/apm_test.go::TestDiscoverErrors`
+- `core/internal/apm/apm.go`
+- `core/internal/apm/apm_test.go::TestDiscoverReturnsContractPackagesInLockfileOrder`
+- `core/internal/apm/apm_test.go::TestDiscoverErrors`
 - `apm.yml`
 - `apm.lock.yaml`

@@ -10,7 +10,7 @@ flowchart TB
     reviewer["Reviewer<br/>[Person]"]
 
     subgraph boundary["Baukasten Factory"]
-        engine["factory<br/>[Container: Go, one binary]<br/>The commands, and the workbench at a terminal"]
+        engine["factory<br/>[Container: Go, one binary, three modules]<br/>The commands, and the workbench at a terminal"]
         packages["Installed packages<br/>[Container: files under apm_modules]<br/>Factory definition, runner settings, contracts,<br/>skills, instructions, check and action programs"]
         deployed["Deployed copies<br/>[Container: files under .claude]<br/>Skills and rules that APM copies"]
         workspace["Workspace files<br/>[Container: files of the repository]<br/>apm.yml, apm.lock.yaml, intents, specs, plans, app"]
@@ -60,7 +60,7 @@ flowchart TB
 | Requester | Person | Gives a sentence or an intent, starts a run and watches it, in the workbench or with `factory produce`. |
 | Approver | Person | Records a decision on an approval check, in the workbench or with `factory approve`. |
 | Reviewer | Person | Reviews the merge request that the pipeline opens. |
-| `factory` | Container: Go, one binary | The engine, built from `cmd/factory`. With a command it works without a terminal and reports with an exit code. Most commands print JSON with `--json`. `validate`, `approve`, `summary`, `intent new` and `intent draft` ignore the flag and print text, and `summary` prints Markdown by design: see F-11 of the [findings](../../requirements/findings.md). Without a command, at a terminal, it opens the workbench. Both faces call the same layer of operations. It assembles the factory, starts the agents and the checks, runs the gates and keeps the record of the run. |
+| `factory` | Container: Go, one binary | The engine, built from `cli/cmd/factory` with the modules `fgc`, `core` and `cli` (ADR-0029). With a command it works without a terminal and reports with an exit code. Most commands print JSON with `--json`. `validate`, `approve`, `summary`, `intent new` and `intent draft` ignore the flag and print text, and `summary` prints Markdown by design: see F-11 of the [findings](../../requirements/findings.md). Without a command, at a terminal, it opens the workbench. Both faces call the same layer of operations. It assembles the factory, starts the agents and the checks, runs the gates and keeps the record of the run. |
 | Installed packages | Container: files under `apm_modules/` | One directory per package: its `apm.yml`, its `contract.yaml`, its skills under `.apm/skills/` and instructions under `.apm/instructions/`, and the source of its check and action programs. The package `go-factory` ships `factory.yaml` and `runner.yaml`. Protected: no agent may change it. |
 | Deployed copies | Container: files under `.claude/` | The skills and rules that `apm install` copies to `.claude/skills/` and `.claude/rules/`. The engine does not read them. The agent of a step runs in safe mode and does not load them. Protected. |
 | Workspace files | Container: files of the repository | `apm.yml` and `apm.lock.yaml`, the intents under `intents/`, and what the agents write: `specs/`, `plans/` with the task files, and `app/`. A workspace may also have its own `factory.yaml` and `runner.yaml`, which replace those of the package. `apm.yml`, `apm.lock.yaml` and `intents/` are protected. |
@@ -78,6 +78,8 @@ The check and action programs speak JSON: the engine writes a request on stdin, 
 ## Decisions
 
 - [ADR-0005](../adr/ADR-0005-the-engine-is-one-go-program.md): why the engine is one Go binary, and the programs of the packages are not part of it.
+- [ADR-0029](../adr/ADR-0029-the-repository-is-a-monorepo-of-modules.md): why the engine is built from three Go modules.
+- [ADR-0031](../adr/ADR-0031-the-web-ui-is-a-package-of-its-own.md): why the web UI is not a container of the factory yet. It shows no data of a run.
 - [ADR-0006](../adr/ADR-0006-packages-come-from-apm.md): why APM fills `apm_modules/`, `.claude/` and the lockfile.
 - [ADR-0008](../adr/ADR-0008-a-validator-speaks-json.md): why a check is a program that reads and prints JSON.
 - [ADR-0009](../adr/ADR-0009-agents-and-judges-run-on-claude-code.md): why the engine starts the Claude Code CLI for agents and judges.

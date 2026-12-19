@@ -311,18 +311,81 @@ func TestEveryAcceptanceCriterionBelongsToItsUseCaseAndNamesATestThatExists(t *t
 	}
 }
 
+// engineModules are the Go modules of the engine, by their folder (ADR-0029).
+var engineModules = []string{"fgc", "core", "cli"}
+
 func TestTheComponentViewNamesEveryPackageOfTheEngine(t *testing.T) {
 	view, err := os.ReadFile("architecture/c4/c3-engine-components.md")
 	if err != nil {
 		t.Fatal(err)
 	}
-	entries, err := os.ReadDir("../internal")
+	for _, module := range engineModules {
+		err := filepath.WalkDir(filepath.Join("..", module), func(path string, entry os.DirEntry, err error) error {
+			if err != nil || !entry.IsDir() {
+				return err
+			}
+			if entry.Name() == "testdata" {
+				return filepath.SkipDir
+			}
+			if !hasGoCode(path) {
+				return nil
+			}
+			name := filepath.ToSlash(strings.TrimPrefix(path, ".."+string(filepath.Separator)))
+			if !strings.Contains(string(view), "`"+name+"`") {
+				t.Errorf("the component view does not name the package %s", name)
+			}
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// hasGoCode says whether a folder holds a Go file that is not a test.
+func hasGoCode(dir string) bool {
+	entries, _ := os.ReadDir(dir)
+	for _, entry := range entries {
+		if strings.HasSuffix(entry.Name(), ".go") && !strings.HasSuffix(entry.Name(), "_test.go") {
+			return true
+		}
+	}
+	return false
+}
+
+// A package of the monorepo is a folder at the root that is a Go module or a
+// JavaScript package, and the two folders that hold packages and examples.
+func TestEveryPackageOfTheMapHasInstructionsForAgents(t *testing.T) {
+	root, err := os.ReadFile("../AGENTS.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	entries, err := os.ReadDir("..")
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, entry := range entries {
-		if entry.IsDir() && !strings.Contains(string(view), "internal/"+entry.Name()) {
-			t.Errorf("the component view does not name internal/%s", entry.Name())
+		name := entry.Name()
+		if !entry.IsDir() || strings.HasPrefix(name, ".") {
+			continue
+		}
+		if !isPackage(filepath.Join("..", name)) && name != "packages" && name != "examples" {
+			continue
+		}
+		if _, err := os.Stat(filepath.Join("..", name, "AGENTS.md")); err != nil {
+			t.Errorf("%s/ is a package of the monorepo and has no AGENTS.md", name)
+		}
+		if !strings.Contains(string(root), "]("+name+"/AGENTS.md)") {
+			t.Errorf("the map in AGENTS.md has no link to %s/AGENTS.md", name)
 		}
 	}
+}
+
+func isPackage(dir string) bool {
+	for _, manifest := range []string{"go.mod", "package.json"} {
+		if _, err := os.Stat(filepath.Join(dir, manifest)); err == nil {
+			return true
+		}
+	}
+	return false
 }

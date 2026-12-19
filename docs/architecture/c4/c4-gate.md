@@ -1,6 +1,6 @@
 # C4 level 4: the gate
 
-This view is for a person who changes the engine or writes a check and wants to know how a gate decides. It shows the plan of a gate, the checks in it, the outcome of each check, its findings, the three runners, and the verdict. It is level 4 of the C4 model, the code. Two class diagrams show the types of `internal/gate` and `internal/check`, and two sequence diagrams show one gate and one check, in the order the code runs them.
+This view is for a person who changes the engine or writes a check and wants to know how a gate decides. It shows the plan of a gate, the checks in it, the outcome of each check, its findings, the three runners, and the verdict. It is level 4 of the C4 model, the code. Two class diagrams show the types of `core/gate` and `core/check`, and two sequence diagrams show one gate and one check, in the order the code runs them.
 
 ## Types of the plan and the verdict
 
@@ -72,7 +72,7 @@ classDiagram
   Observer ..> CheckResult : hears each one
 ```
 
-Packages: `internal/gate` holds Plan, PlannedCheck, Change, Result, CheckResult and Observer. `internal/check` holds Spec and Finding.
+Packages: `core/gate` holds Plan, PlannedCheck, Change, Result, CheckResult and Observer. `core/check` holds Spec and Finding.
 
 ## Types of a check and its runners
 
@@ -158,7 +158,7 @@ classDiagram
   ApprovalRunner ..> Approval : reads the recorded decision
 ```
 
-Packages: `internal/gate` holds Runners. `internal/check` holds every other type of this diagram.
+Packages: `core/gate` holds Runners. `core/check` holds every other type of this diagram.
 
 ## Sequence: run one gate
 
@@ -210,7 +210,7 @@ sequenceDiagram
   cli-->>req: the verdict and each check, with exit code 0, 1 or 3
 ```
 
-This sequence shows [UC-0102](../../requirements/use-cases/UC-0102-run-the-gate-of-a-step.md) and the rules [BR-0002](../../requirements/business-rules/BR-0002-a-step-gets-the-union.md), [BR-0101](../../requirements/business-rules/BR-0101-a-gate-with-no-checks-passes.md), [BR-0102](../../requirements/business-rules/BR-0102-validators-then-judges-then-approvals.md), [BR-0103](../../requirements/business-rules/BR-0103-judges-run-only-after-validators-pass.md), [BR-0104](../../requirements/business-rules/BR-0104-a-check-without-a-verdict-fails.md), [BR-0105](../../requirements/business-rules/BR-0105-a-check-without-files-fails.md), [BR-0106](../../requirements/business-rules/BR-0106-the-stricter-setting-wins.md), [BR-0107](../../requirements/business-rules/BR-0107-a-check-gets-the-files-its-patterns-match.md), [BR-0109](../../requirements/business-rules/BR-0109-a-check-under-warn-never-fails-a-gate.md), [BR-0110](../../requirements/business-rules/BR-0110-a-check-that-reads-the-request-needs-one.md) and [BR-0405](../../requirements/business-rules/BR-0405-an-approval-is-asked-for-after-the-checks-pass.md). Code path: `gateCmd` in `internal/cli/cli.go`, `gate.Resolve` in `internal/gate/resolve.go`, `gate.LoadChange` in `internal/gate/change.go`, `gate.RunObserved` and `runOne` in `internal/gate/run.go`. A gate with no checks runs the loop zero times and passes. The sequence leaves out the mode in which a gate runs its validators only (the field `ValidatorsOnly` of the plan, [UC-0104](../../requirements/use-cases/UC-0104-run-the-gates-without-a-model.md)): the judges and the approvals are skipped with the note "left out: only the validators were asked for", and the validators run as usual.
+This sequence shows [UC-0102](../../requirements/use-cases/UC-0102-run-the-gate-of-a-step.md) and the rules [BR-0002](../../requirements/business-rules/BR-0002-a-step-gets-the-union.md), [BR-0101](../../requirements/business-rules/BR-0101-a-gate-with-no-checks-passes.md), [BR-0102](../../requirements/business-rules/BR-0102-validators-then-judges-then-approvals.md), [BR-0103](../../requirements/business-rules/BR-0103-judges-run-only-after-validators-pass.md), [BR-0104](../../requirements/business-rules/BR-0104-a-check-without-a-verdict-fails.md), [BR-0105](../../requirements/business-rules/BR-0105-a-check-without-files-fails.md), [BR-0106](../../requirements/business-rules/BR-0106-the-stricter-setting-wins.md), [BR-0107](../../requirements/business-rules/BR-0107-a-check-gets-the-files-its-patterns-match.md), [BR-0109](../../requirements/business-rules/BR-0109-a-check-under-warn-never-fails-a-gate.md), [BR-0110](../../requirements/business-rules/BR-0110-a-check-that-reads-the-request-needs-one.md) and [BR-0405](../../requirements/business-rules/BR-0405-an-approval-is-asked-for-after-the-checks-pass.md). Code path: `gateCmd` in `cli/internal/cli/cli.go`, `gate.Resolve` in `core/gate/resolve.go`, `gate.LoadChange` in `core/gate/change.go`, `gate.RunObserved` and `runOne` in `core/gate/run.go`. A gate with no checks runs the loop zero times and passes. The sequence leaves out the mode in which a gate runs its validators only (the field `ValidatorsOnly` of the plan, [UC-0104](../../requirements/use-cases/UC-0104-run-the-gates-without-a-model.md)): the judges and the approvals are skipped with the note "left out: only the validators were asked for", and the validators run as usual.
 
 ## Sequence: one check, by its runner
 
@@ -243,31 +243,31 @@ sequenceDiagram
   end
 ```
 
-This sequence shows the checks of [UC-0102](../../requirements/use-cases/UC-0102-run-the-gate-of-a-step.md) and of [UC-0401](../../requirements/use-cases/UC-0401-approve-or-reject-a-change-at-a-gate.md), and the rules [BR-0104](../../requirements/business-rules/BR-0104-a-check-without-a-verdict-fails.md), [BR-0108](../../requirements/business-rules/BR-0108-a-judge-passes-at-its-threshold.md) and [BR-0401](../../requirements/business-rules/BR-0401-an-approval-holds-for-its-content-only.md). Code path: `ValidatorRunner.Run` in `internal/check/validator.go`, `JudgeRunner.Run` in `internal/check/judge.go`, `ApprovalRunner.Run` in `internal/check/approval.go`. The default Judge backend is `Judge` of `internal/check/claudecli`.
+This sequence shows the checks of [UC-0102](../../requirements/use-cases/UC-0102-run-the-gate-of-a-step.md) and of [UC-0401](../../requirements/use-cases/UC-0401-approve-or-reject-a-change-at-a-gate.md), and the rules [BR-0104](../../requirements/business-rules/BR-0104-a-check-without-a-verdict-fails.md), [BR-0108](../../requirements/business-rules/BR-0108-a-judge-passes-at-its-threshold.md) and [BR-0401](../../requirements/business-rules/BR-0401-an-approval-holds-for-its-content-only.md). Code path: `ValidatorRunner.Run` in `core/check/validator.go`, `JudgeRunner.Run` in `core/check/judge.go`, `ApprovalRunner.Run` in `core/check/approval.go`. The default Judge backend is `Judge` of `core/check/claudecli`.
 
 ## Elements
 
 | Element | Kind | What it does |
 |---|---|---|
-| Plan | struct, `internal/gate` | The checks that the installed contracts attach to one gate, in run order, with what the gate knows of the change, of the run and of the task. `Resolve` builds it. |
-| PlannedCheck | struct, `internal/gate` | One check in the plan, with `on_fail` and `on_empty` of the entry of `extends` that put it there. |
-| Spec | struct, `internal/check` | Which check it is: the package, its directory, the component id and the component. |
-| Change | struct, `internal/gate` | The request and the base commit of the change, and which files it touched. It gives the diff of a set of files. |
-| Result | struct, `internal/gate` | The verdict of one gate, `pass`, `fail` or `pending`, with the result of each check. |
-| CheckResult | struct, `internal/gate` | The result of one check: its status (`pass`, `fail`, `warn`, `skipped`, `error`, `pending`), the score and threshold of a judge, and the findings. |
-| Finding | struct, `internal/check` | One problem a check reports. A validator sets the rule and the line, a judge sets the criterion. |
-| Observer | interface, `internal/gate` | Hears each check start and end while the gate runs. The runner uses it to emit events. |
-| Runners | struct, `internal/gate` | The runner for each kind of check: validator, judge and approval. |
-| Runner | interface, `internal/check` | Runs one kind of check for a Request and returns an Outcome. |
-| Request | struct, `internal/check` | One check at one gate: the files it reads, and what the gate tells it of the change, the run and the task. |
-| Outcome | struct, `internal/check` | What a runner returns: passed, pending, a score, findings, the model, or an error that means no verdict. |
-| ValidatorRunner | struct, `internal/check` | Starts the program of a validator, sends it the request as JSON and reads its verdict. |
-| JudgeRunner | struct, `internal/check` | Reads the rubric and the files, asks the Judge for a verdict and applies the threshold. |
-| ApprovalRunner | struct, `internal/check` | Compares the recorded decision of a person with the digest of the files as they are now. |
-| Judge | interface, `internal/check` | Scores files against a rubric. The backend calls a model. |
-| JudgeRequest | struct, `internal/check` | What a judge scores: the rubric, the files, and the request and the diff when the contract asks for them. |
-| JudgeVerdict | struct, `internal/check` | The reply of a judge: a score from 0 to 1 and findings. |
-| Approval | struct, `internal/check` | One decision of a person, `approved` or `rejected`, bound to the digest of the files. |
+| Plan | struct, `core/gate` | The checks that the installed contracts attach to one gate, in run order, with what the gate knows of the change, of the run and of the task. `Resolve` builds it. |
+| PlannedCheck | struct, `core/gate` | One check in the plan, with `on_fail` and `on_empty` of the entry of `extends` that put it there. |
+| Spec | struct, `core/check` | Which check it is: the package, its directory, the component id and the component. |
+| Change | struct, `core/gate` | The request and the base commit of the change, and which files it touched. It gives the diff of a set of files. |
+| Result | struct, `core/gate` | The verdict of one gate, `pass`, `fail` or `pending`, with the result of each check. |
+| CheckResult | struct, `core/gate` | The result of one check: its status (`pass`, `fail`, `warn`, `skipped`, `error`, `pending`), the score and threshold of a judge, and the findings. |
+| Finding | struct, `core/check` | One problem a check reports. A validator sets the rule and the line, a judge sets the criterion. |
+| Observer | interface, `core/gate` | Hears each check start and end while the gate runs. The runner uses it to emit events. |
+| Runners | struct, `core/gate` | The runner for each kind of check: validator, judge and approval. |
+| Runner | interface, `core/check` | Runs one kind of check for a Request and returns an Outcome. |
+| Request | struct, `core/check` | One check at one gate: the files it reads, and what the gate tells it of the change, the run and the task. |
+| Outcome | struct, `core/check` | What a runner returns: passed, pending, a score, findings, the model, or an error that means no verdict. |
+| ValidatorRunner | struct, `core/check` | Starts the program of a validator, sends it the request as JSON and reads its verdict. |
+| JudgeRunner | struct, `core/check` | Reads the rubric and the files, asks the Judge for a verdict and applies the threshold. |
+| ApprovalRunner | struct, `core/check` | Compares the recorded decision of a person with the digest of the files as they are now. |
+| Judge | interface, `core/check` | Scores files against a rubric. The backend calls a model. |
+| JudgeRequest | struct, `core/check` | What a judge scores: the rubric, the files, and the request and the diff when the contract asks for them. |
+| JudgeVerdict | struct, `core/check` | The reply of a judge: a score from 0 to 1 and findings. |
+| Approval | struct, `core/check` | One decision of a person, `approved` or `rejected`, bound to the digest of the files. |
 
 ## Decisions
 

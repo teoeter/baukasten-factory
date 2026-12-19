@@ -24,7 +24,7 @@ The runner starts one agent session at a time. Steps run in the order of the fac
 - Parallel tasks that own disjoint files, run in waves: named by the research report as a later optimisation, not a starting point. Out of scope of the design of the task ledger.
 
 ## Evidence
-- `internal/runner/runner.go`
-- `internal/runner/tasks.go`
-- `internal/ledger/ledger_test.go::TestTasksRunInTheOrderOfTheirNeedsAndThenOfTheFile`
-- `internal/runner/tasks_test.go::TestEachTaskRunsTheInnerLoopOnceInTheOrderOfItsNeeds`
+- `core/runner/runner.go`
+- `core/runner/tasks.go`
+- `core/internal/ledger/ledger_test.go::TestTasksRunInTheOrderOfTheirNeedsAndThenOfTheFile`
+- `core/runner/tasks_test.go::TestEachTaskRunsTheInnerLoopOnceInTheOrderOfItsNeeds`

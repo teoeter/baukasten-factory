@@ -59,7 +59,7 @@ The factory operator wants a working factory in a new project, built only from i
 ```gherkin
 @AC-0001-01 @main @BR-0001 @BR-0003
 Scenario: A factory is assembled from the installed packages
-  # Verified by: internal/cli/produce_test.go::TestTheFactoryComesFromAnInstalledPackage
+  # Verified by: cli/internal/cli/produce_test.go::TestTheFactoryComesFromAnInstalledPackage
   Given a project without a factory definition of its own
   And an installed package that ships the factory definition and no contract
   And a second installed package that ships a contract
@@ -72,7 +72,7 @@ Scenario: A factory is assembled from the installed packages
 ```gherkin
 @AC-0001-02 @alt-6a @BR-0003
 Scenario: A project without a record of the installed packages has no factory
-  # Verified by: internal/cli/cli_test.go::TestValidateFailsWithoutALockfile
+  # Verified by: cli/internal/cli/cli_test.go::TestValidateFailsWithoutALockfile
   Given a project whose record of the installed packages is missing
   When the factory operator asks the factory to validate the factory
   Then the command reports a configuration error
@@ -83,7 +83,7 @@ Scenario: A project without a record of the installed packages has no factory
 ```gherkin
 @AC-0001-03 @alt-7a @BR-0001 @BR-0009
 Scenario: Without a factory definition there is no factory
-  # Verified by: internal/assembly/assembly_test.go::TestLoadFailsWithoutAFactoryAndWithMoreThanOne
+  # Verified by: core/internal/assembly/assembly_test.go::TestLoadFailsWithoutAFactoryAndWithMoreThanOne
   Given a project without a factory definition of its own
   And no installed package that ships a factory definition
   When the factory operator asks the factory to validate the factory
@@ -94,7 +94,7 @@ Scenario: Without a factory definition there is no factory
 ```gherkin
 @AC-0001-04 @alt-9a @BR-0008
 Scenario: A contract that requires a missing package makes the factory invalid
-  # Verified by: internal/assembly/assembly_test.go::TestAPackageThatRequiresAMissingPackageIsRejected
+  # Verified by: core/internal/assembly/assembly_test.go::TestAPackageThatRequiresAMissingPackageIsRejected
   Given an installed package whose contract requires a package that is not installed
   When the factory operator asks the factory to validate the factory
   Then the factory reports a configuration error that names both packages
@@ -105,7 +105,7 @@ Scenario: A contract that requires a missing package makes the factory invalid
 ```gherkin
 @AC-0001-05 @alt-9b @BR-0004
 Scenario: A step that requires a package needs a blocking check of that package
-  # Verified by: internal/assembly/assembly_test.go::TestAStepRequiresABlockingCheckOfEachPackageItNames
+  # Verified by: core/internal/assembly/assembly_test.go::TestAStepRequiresABlockingCheckOfEachPackageItNames
   Given a step of the factory definition that requires a package
   And the package is not installed, or it adds no check to the gate of that step, or its check only warns
   When the factory operator asks the factory to validate the factory
@@ -114,5 +114,5 @@ Scenario: A step that requires a package needs a blocking check of that package
 
 ## Traceability
 - Commands: `apm init -y --target claude`, `apm install <path of a package> ...`, `factory validate`, `git commit`
-- Code: `internal/assembly`, `internal/apm`, `internal/factory`, `internal/contract`, `internal/cli/cli.go`
+- Code: `core/internal/assembly`, `core/internal/apm`, `fgc/factory`, `fgc/contract`, `cli/internal/cli/cli.go`
 - Documents: `docs/start-a-new-factory.md`, section "3. Install the packages"; [Install the packages](../../run-the-factory.md#1-install-the-packages)

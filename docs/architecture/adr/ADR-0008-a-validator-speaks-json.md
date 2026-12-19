@@ -24,9 +24,9 @@ A validator is the command in `run.exec` of its component. The engine runs it wi
 - Built-in declarative validators: out of scope. `run` is an object so that other kinds can be added beside `exec`.
 
 ## Evidence
-- `internal/check/validator.go`
-- `internal/check/check.go`
+- `core/check/validator.go`
+- `core/check/check.go`
 - `packages/go-tdd/internal/protocol/protocol.go`
-- `internal/check/validator_test.go::TestValidatorGetsTheRequestOnStdinAndRunsInThePackageDirectory`
-- `internal/check/validator_test.go::TestTheValidatorIsSentWhatTheGateKnowsAboutTheChange`
-- `internal/check/validator_test.go::TestValidatorFailsClosed`
+- `core/check/validator_test.go::TestValidatorGetsTheRequestOnStdinAndRunsInThePackageDirectory`
+- `core/check/validator_test.go::TestTheValidatorIsSentWhatTheGateKnowsAboutTheChange`
+- `core/check/validator_test.go::TestValidatorFailsClosed`

@@ -21,9 +21,9 @@ flowchart TB
   JM["Judge model<br/>[System: Claude Code CLI]"]
   ART["Records of the run<br/>[Job artifacts: .factory/runs/]"]
 
-  REQ -->|starts a pipeline on the default branch with FACTORY_INTENT| FORGE
+  REQ -->|starts a pipeline on the default branch with the input intent| FORGE
   REQ -->|pushes a branch of a run made on a machine| FORGE
-  FORGE -->|runs the job when FACTORY_INTENT is set| PRODUCE
+  FORGE -->|runs the job when the intent is set| PRODUCE
   INC -->|includes the tools and the three jobs| TOOLS
   PRODUCE -->|extends| TOOLS
   GATES -->|extends| TOOLS
@@ -48,17 +48,17 @@ The jobs do not hand anything to each other directly in one pipeline, except `fa
 
 | Element | Kind | What it does |
 |---|---|---|
-| Requester | Person | Starts a pipeline with the variable `FACTORY_INTENT`, or runs the factory on a machine and pushes the branch of the run. |
+| Requester | Person | Starts a pipeline with the input `intent` or the variable `FACTORY_INTENT`, or runs the factory on a machine and pushes the branch of the run. |
 | Reviewer | Person | Reviews the merge request in the forge. Approves and merges by the rules of the project. |
 | Forge | System | Holds the repository, starts the pipelines, takes the push of a branch and holds the merge request. Today: GitLab. |
-| Pipeline | System | The jobs of the package `gitlab-pipeline`, copied to `ci/factory/` of the repository. Today: GitLab CI. |
-| `factory.gitlab-ci.yml` | CI file | Includes `factory-tools.gitlab-ci.yml` and the files of the three jobs. A repository includes it, or only the files of the jobs it wants. |
-| `.factory-tools` | Hidden job | In `factory-tools.gitlab-ci.yml`, with the variables `FACTORY_VERSION`, `FACTORY_APM_VERSION`, `FACTORY_IMAGE` and `FACTORY_PACKAGES_PATH`. Its `before_script` installs APM and the engine, clones the factory into `FACTORY_PACKAGES_PATH` when nothing is there, runs `apm install` and `factory validate`. It sets `GIT_DEPTH` to 0. |
+| Pipeline | System | The jobs of the package `gitlab-pipeline`, included from a mirror of the factory with `include:project` and inputs. Today: GitLab CI. |
+| `factory.gitlab-ci.yml` | CI file | Declares the inputs of all files and passes them on when it includes `factory-tools.gitlab-ci.yml` and the files of the three jobs. A repository includes it from the mirror of the factory with `include:project`, or only the files of the jobs it wants. |
+| `.factory-tools` | Hidden job | In `factory-tools.gitlab-ci.yml`, which turns its inputs into the variables `FACTORY_REPOSITORY`, `FACTORY_VERSION`, `FACTORY_APM_VERSION`, `FACTORY_APM_INSTALLER`, `FACTORY_NPM_REGISTRY`, `FACTORY_GOPROXY`, `FACTORY_IMAGE` and `FACTORY_PACKAGES_PATH`, and the input `runner-tags` into its tags. Its `before_script` clones the factory into `FACTORY_PACKAGES_PATH` when nothing is there, with the token of the job when the clone is on the same instance, installs APM and builds the engine from the clone unless the image has them, runs `apm install` and `factory validate`. It sets `GIT_DEPTH` to 0. |
 | `.factory-change` | Hidden job | A script that sets `base`, the commit where the branch left the default branch, and `commit`, the newest commit since `base` with a trailer `Factory-Run`, else the head. |
-| `factory-produce` | Job | Runs on the default branch when `FACTORY_INTENT` is set, one at a time, for at most 2 hours. Installs the Claude Code CLI, runs the factory from the intent, checks that the run made a branch `factory/<run id>` and pushes it. |
+| `factory-produce` | Job | Runs on the default branch when the input `intent` or `FACTORY_INTENT` is set, one at a time, for at most 2 hours. Installs the Claude Code CLI from the registry that an input names, unless the image has it, runs the factory from the intent, checks that the run made a branch `factory/<run id>` and pushes it. |
 | `factory-gates` | Job | Runs on a branch `factory/*`. Runs the validators of every gate again on a clean machine, with the base and the request of the run. No judge runs, so it needs no model. |
 | `factory-merge-request` | Job | Runs on a branch `factory/*` after `factory-gates` passed. Opens a merge request to the default branch, with the subject of the commit of the run as title and its body as description, unless one is open. |
-| `factory` | Container | The engine, installed with `go install` at `FACTORY_VERSION`. |
+| `factory` | Container | The engine, built from the clone of the factory at `FACTORY_VERSION`, unless the image has it. |
 | Package manager | System | Installs the packages that `apm.yml` names. Today: APM. |
 | Coding agent | System | Does the work of the steps in `factory-produce`. Today: the Claude Code CLI. |
 | Judge model | System | Scores the artifacts of the judges in `factory-produce`. Today: the Claude Code CLI. |
@@ -68,7 +68,7 @@ The jobs do not hand anything to each other directly in one pipeline, except `fa
 
 | Job | Stage | Runs when | Needs | Hands to the next |
 |---|---|---|---|---|
-| `factory-produce` | build | A pipeline on the default branch with `FACTORY_INTENT` | `.factory-tools`; the Claude Code CLI, installed by the job; `git-release` installed and `sign-off` not, by the comment of the job; a token that may push, `FACTORY_PUSH_TOKEN` or the credentials of the environment | The branch `factory/<run id>` with one commit, pushed to the forge. Its message holds the request, the summary of the run and the trailers `Factory-Run` and `Factory-Request-File`. Also the job log, the summary from `factory summary latest`, and the records as artifacts |
+| `factory-produce` | build | A pipeline on the default branch with the input `intent` or `FACTORY_INTENT` | `.factory-tools`; the Claude Code CLI, from the image or installed by the job; `git-release` installed and `sign-off` not, by the comment of the job; a token that may push, `FACTORY_PUSH_TOKEN` or the credentials of the environment | The branch `factory/<run id>` with one commit, pushed to the forge. Its message holds the request, the summary of the run and the trailers `Factory-Run` and `Factory-Request-File`. Also the job log, the summary from `factory summary latest`, and the records as artifacts |
 | `factory-gates` | test | A pipeline of a branch `factory/*` | `.factory-tools`; `.factory-change`; the whole history (`GIT_DEPTH` 0); the request of the run, from the file that the trailer `Factory-Request-File` names, else from the message of the commit of the run | Its result. When it passes, `factory-merge-request` may run |
 | `factory-merge-request` | deploy | A pipeline of a branch `factory/*`, after `factory-gates` passed (`needs`) | The variable `FACTORY_IMAGE` of `factory-tools.gitlab-ci.yml`, but not `.factory-tools`: the job runs no engine; `.factory-change`; the whole history; `FACTORY_PUSH_TOKEN` or the credentials of the environment for the API | A merge request in the forge. Nothing in the pipeline comes after it |
 
@@ -78,6 +78,7 @@ The pipeline approves nothing and merges nothing. Who may do that is a rule of t
 
 - ADR-0015: why the run ends with a commit and the person reviews in the merge request.
 - ADR-0016: why the pipeline is a package and the engine names no forge.
+- ADR-0030: why the files take inputs, and every source a job fetches from is an input.
 - ADR-0017: why a job calls the same commands that the workbench uses.
 - ADR-0023: why the jobs set up no sandbox of their own: the environment of the operator gives it.
 - ADR-0027: why the job prints the summary with an engine command.

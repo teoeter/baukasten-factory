@@ -24,11 +24,11 @@ When the runner started agents, it needed settings for them: the model, the tool
 - Settings of the agents in `factory.yaml` or in the format of the contracts: not taken, so that neither changes for a host that does not start agents.
 
 ## Evidence
-- `schemas/runner.schema.yaml`
-- `internal/runcfg/runcfg.go`
+- `core/core/internal/runcfg/runner.schema.yaml`
+- `core/internal/runcfg/runcfg.go`
 - `packages/go-factory/runner.yaml`
-- `internal/runcfg/runcfg_test.go::TestAMissingFileGivesTheBuiltInDefaults`
-- `internal/runcfg/runcfg_test.go::TestAStepOverridesSingleFieldsAndInheritsTheRest`
-- `internal/runcfg/runcfg_test.go::TestAnAgentGetsTheToolsItsGuidanceNeedsExceptTheDeniedOnes`
-- `internal/ops/ops_test.go::TestRunnerRejectsSettingsForAnUnknownStep`
-- `internal/cli/produce_test.go::TestTheRunnerSettingsComeFromTheFactoryPackageUnlessTheWorkspaceHasItsOwn`
+- `core/internal/runcfg/runcfg_test.go::TestAMissingFileGivesTheBuiltInDefaults`
+- `core/internal/runcfg/runcfg_test.go::TestAStepOverridesSingleFieldsAndInheritsTheRest`
+- `core/internal/runcfg/runcfg_test.go::TestAnAgentGetsTheToolsItsGuidanceNeedsExceptTheDeniedOnes`
+- `core/ops/ops_test.go::TestRunnerRejectsSettingsForAnUnknownStep`
+- `cli/internal/cli/produce_test.go::TestTheRunnerSettingsComeFromTheFactoryPackageUnlessTheWorkspaceHasItsOwn`

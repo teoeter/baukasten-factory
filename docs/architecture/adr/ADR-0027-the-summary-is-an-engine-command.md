@@ -23,8 +23,8 @@ The plan of the light factory, 2026-12-18, names gap G5: the person who reviews 
 None recorded.
 
 ## Evidence
-- `internal/report/summary.go`
-- `internal/report/summary_test.go::TestTheSummaryOfARunHasEverySection`
-- `internal/cli/produce_test.go::TestSummaryPrintsTheLatestRun`
-- `internal/runner/runner_test.go::TestTheRunnerKeepsTheSummaryOfTheRunOnDisk`
+- `core/report/summary.go`
+- `core/report/summary_test.go::TestTheSummaryOfARunHasEverySection`
+- `cli/internal/cli/produce_test.go::TestSummaryPrintsTheLatestRun`
+- `core/runner/runner_test.go::TestTheRunnerKeepsTheSummaryOfTheRunOnDisk`
 - `packages/git-release/actions/commit-change/main_test.go::TestTheSummaryOfTheRunIsInTheBodyOfTheCommit`

@@ -105,5 +105,5 @@ Scenario: A run that did not complete fails the evaluation and the summary is st
 
 ## Traceability
 - Commands: `go test -tags eval ./evals -run TestRequests -v -timeout 60m`, `factory produce --request-file <file> --progress plain`
-- Code: `evals/eval_test.go` (`TestRequests`, `workspace`, `commit`), `evals/doc.go`, `evals/testdata/requests`, `internal/stats/stats.go`, `internal/journal/journal.go` (`Latest`)
+- Code: `evals/eval_test.go` (`TestRequests`, `workspace`, `commit`), `evals/doc.go`, `evals/testdata/requests`, `core/stats/stats.go`, `core/journal/journal.go` (`Latest`)
 - Documents: [Run the evals](../../run-the-factory.md#run-the-evals)

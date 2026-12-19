@@ -16,15 +16,15 @@ Steps 1 to 7 run the gates on work that you or your own harness did. To let the 
 | [APM](https://github.com/microsoft/apm) | Installs the packages | 0.27.0 |
 | Claude Code CLI (`claude`), logged in | Runs the judges, and the agents of `factory produce`. Not necessary for validators | 2.1 |
 
-Run all commands from the root of the repository.
+Steps 1 to 7 use the example workspace [`examples/orders`](../examples/orders), which installs every package below and holds the specs, the plan and the code of a small shop. Run its commands there. The engine is built at the root of the repository, so the program is `../../bin/factory`.
 
 ## 1. Install the packages
 
-`apm.yml` names the packages of this factory:
+`examples/orders/apm.yml` names the packages of this factory:
 
 | Package | Adds |
 |---|---|
-| `go-factory` | The factory definition: the loops and steps, and the packages that each step requires. The repository has no `factory.yaml` of its own |
+| `go-factory` | The factory definition: the loops and steps, and the packages that each step requires. The workspace has no `factory.yaml` of its own |
 | `spec-as-code` | The skill to write specs at `outer/specify`, and the checks of the specs |
 | `go-tdd` | Instructions to plan, implement and verify Go code in `app/`, the Go toolchain as their tools, and the checks of the plan and the code |
 | `go-acceptance` | Instructions to write and to keep acceptance scenarios before the code, and checks of their form, coverage and fidelity |
@@ -34,6 +34,7 @@ Run all commands from the root of the repository.
 | `sign-off` | An approval check at `outer/release`: a person must approve before the change is released |
 
 ```sh
+cd examples/orders
 apm install
 ```
 
@@ -45,14 +46,18 @@ APM does three things:
 
 ## 2. Build the engine
 
+At the root of the repository:
+
 ```sh
-go build -o bin/factory ./cmd/factory
+make build    # the same as: cd cli && go build -o ../bin/factory ./cmd/factory
 ```
+
+The engine is three Go modules, `fgc`, `core` and `cli` (ADR-0029). `cli` holds the program.
 
 ## 3. Validate the factory and the contracts
 
 ```sh
-bin/factory validate
+../../bin/factory validate
 ```
 
 ```
@@ -75,7 +80,7 @@ The engine also rejects an installation that is not complete:
 ## 4. See what the packages add to each step
 
 ```sh
-bin/factory plan
+../../bin/factory plan
 ```
 
 ```
@@ -122,7 +127,7 @@ The plan runs nothing. It shows each command that a gate will run on your machin
 The brief is what the agent loads before it does the work of a step: the instructions and the skills that the packages give to this step.
 
 ```sh
-bin/factory step --loop outer --step specify
+../../bin/factory step --loop outer --step specify
 ```
 
 ```
@@ -139,7 +144,7 @@ Add `--json` to get the brief as data. Each skill and instruction has the packag
 A brief also names the tools that the agent needs, if a skill or an instruction of the step declares them:
 
 ```sh
-bin/factory step --loop inner --step implement
+../../bin/factory step --loop inner --step implement
 ```
 
 ```
@@ -155,7 +160,7 @@ The `step` command does not start the agent. The harness that starts the agent g
 ## 6. Run the gate of a step
 
 ```sh
-bin/factory gate --loop outer --step specify
+../../bin/factory gate --loop outer --step specify
 ```
 
 ```
@@ -203,7 +208,7 @@ Inside a task (see [Work through the plan task by task](#work-through-the-plan-t
 ## 7. Run all gates
 
 ```sh
-bin/factory run
+../../bin/factory run
 ```
 
 The engine runs each gate in the order of the plan and stops after the first gate that fails. It also stops at the first gate that waits for an approval, with exit code 3. In a workspace that has specs and no plan, this is the gate `outer/plan`: its check finds no plan. The gate `outer/review` has five judges. Each judge is one call of `claude -p`, so the judges use your Claude account.
@@ -219,7 +224,7 @@ The example workspace `examples/shop/` is a project that uses the factory. It co
 ### Start a run
 
 ```sh
-go build -o bin/factory ./cmd/factory
+make build
 cd examples/shop
 apm install
 ../../bin/factory plan
@@ -841,5 +846,5 @@ A factory is a package with a `factory.yaml`. To use a different one, install th
 - [Run the factory in a pipeline](run-in-a-pipeline.md)
 - [Contract schema](../schemas/contract.schema.yaml)
 - [Factory schema](../schemas/factory.schema.yaml)
-- [Runner settings schema](../schemas/runner.schema.yaml)
+- [Runner settings schema](../core/core/internal/runcfg/runner.schema.yaml)
 - [Federated Gate Contracts: the pattern and the format](https://github.com/teoeter/baukasten)

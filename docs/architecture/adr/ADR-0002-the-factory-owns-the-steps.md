@@ -31,9 +31,9 @@ The factory definition names the loops and the steps, and nothing else. Loop and
 - Standard step names, or a map in the factory definition from the addresses of a package to its own: an open question. Today a mismatch is visible, through warnings and `requires`, but not closed.
 
 ## Evidence
-- `schemas/factory.schema.yaml`
-- `schemas/contract.schema.yaml`
+- `fgc/schemas/factory.schema.yaml`
+- `fgc/schemas/contract.schema.yaml`
 - `packages/go-factory/factory.yaml`
-- `internal/gate/resolve.go`
-- `internal/gate/resolve_test.go::TestUnknownAddressesReportsEntriesThisFactoryCannotApply`
-- `internal/assembly/assembly_test.go::TestAStepRequiresABlockingCheckOfEachPackageItNames`
+- `core/gate/resolve.go`
+- `core/gate/resolve_test.go::TestUnknownAddressesReportsEntriesThisFactoryCannotApply`
+- `core/internal/assembly/assembly_test.go::TestAStepRequiresABlockingCheckOfEachPackageItNames`

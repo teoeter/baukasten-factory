@@ -43,7 +43,7 @@ The factory operator wants to know how well the factory works over all recorded 
 ```gherkin
 @AC-0501-01 @main
 Scenario: The factory operator sums up two completed runs
-  # Verified by: internal/cli/produce_test.go::TestStatsSumsUpTheRunsOfTheWorkspace
+  # Verified by: cli/internal/cli/produce_test.go::TestStatsSumsUpTheRunsOfTheWorkspace
   Given the workspace holds the records of two completed runs
   And each run had one agent session that cost $0.25
   When the factory operator asks the factory to sum up the runs
@@ -57,7 +57,7 @@ Scenario: The factory operator sums up two completed runs
 ```gherkin
 @AC-0501-02 @alt-2a
 Scenario: A workspace without runs is summed up as no runs
-  # Verified by: internal/stats/stats_test.go::TestTextOfNoRunsSaysSo
+  # Verified by: core/stats/stats_test.go::TestTextOfNoRunsSaysSo
   Given the workspace holds no record of a run
   When the factory operator asks the factory to sum up the runs
   Then the factory says that there are no runs
@@ -78,7 +78,7 @@ Scenario: A record of a run that is not valid stops the summary
 ```gherkin
 @AC-0501-04 @alt-8a
 Scenario: The factory operator gets the summary in a machine-readable form
-  # Verified by: internal/cli/produce_test.go::TestStatsSumsUpTheRunsOfTheWorkspace
+  # Verified by: cli/internal/cli/produce_test.go::TestStatsSumsUpTheRunsOfTheWorkspace
   Given the workspace holds the records of two runs
   When the factory operator asks for the summary in a machine-readable form
   Then the factory gives the numbers as data
@@ -87,5 +87,5 @@ Scenario: The factory operator gets the summary in a machine-readable form
 
 ## Traceability
 - Commands: `factory stats`, `--json`, `--workspace`
-- Code: `internal/cli/produce.go` (`statsCmd`), `internal/journal/journal.go` (`All`), `internal/stats/stats.go` (`Summarise`, `Text`)
+- Code: `cli/internal/cli/produce.go` (`statsCmd`), `core/journal/journal.go` (`All`), `core/stats/stats.go` (`Summarise`, `Text`)
 - Documents: [Sum up the runs of a workspace](../../run-the-factory.md#sum-up-the-runs-of-a-workspace)

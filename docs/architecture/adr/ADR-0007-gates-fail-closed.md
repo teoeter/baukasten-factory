@@ -24,12 +24,12 @@ A gate collects its checks from the installed contracts and orders them stably: 
 - Checks that run before a step, parallel execution of checks, and cached judge verdicts: out of scope of the first version. The design gives no reason.
 
 ## Evidence
-- `internal/gate/run.go`
-- `internal/gate/resolve_test.go::TestResolvePutsValidatorsBeforeJudgesAcrossPackages`
-- `internal/gate/run_test.go::TestRunABlockingValidatorFailureFailsTheGateAndSkipsJudges`
-- `internal/gate/run_test.go::TestRunACheckThatErrorsFailsTheGate`
-- `internal/gate/run_test.go::TestRunACheckWithNoArtifactsFailsWithoutRunning`
-- `internal/gate/run_test.go::TestRunAFailureUnderWarnIsReportedButDoesNotFailTheGateOrSkipJudges`
-- `internal/gate/run_test.go::TestRunAnEmptyPlanPasses`
-- `internal/check/validator_test.go::TestValidatorFailsClosed`
-- `internal/check/judge_test.go::TestJudgeFailsClosed`
+- `core/gate/run.go`
+- `core/gate/resolve_test.go::TestResolvePutsValidatorsBeforeJudgesAcrossPackages`
+- `core/gate/run_test.go::TestRunABlockingValidatorFailureFailsTheGateAndSkipsJudges`
+- `core/gate/run_test.go::TestRunACheckThatErrorsFailsTheGate`
+- `core/gate/run_test.go::TestRunACheckWithNoArtifactsFailsWithoutRunning`
+- `core/gate/run_test.go::TestRunAFailureUnderWarnIsReportedButDoesNotFailTheGateOrSkipJudges`
+- `core/gate/run_test.go::TestRunAnEmptyPlanPasses`
+- `core/check/validator_test.go::TestValidatorFailsClosed`
+- `core/check/judge_test.go::TestJudgeFailsClosed`

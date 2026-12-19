@@ -25,10 +25,10 @@ Every run is recorded under `.factory/runs/<run id>/` in the workspace. The id i
 - An export of the runs as OpenTelemetry: left out by the plan of the light factory, 2026-12-18, because its conventions are not stable yet.
 
 ## Evidence
-- `internal/journal/journal.go`
-- `internal/journal/journal_test.go::TestARunSurvivesSaveAndLoad`
-- `internal/runner/runner_test.go::TestEveryAttemptIsRecordedOnDisk`
-- `internal/runner/runner_test.go::TestAttemptsAreNumberedInTheOrderTheyHappen`
-- `internal/runner/runner_test.go::TestAResumedRunStartsAFailedStepWithItsGate`
-- `internal/runner/runner_test.go::TestTheRunnerKeepsTheSummaryOfTheRunOnDisk`
+- `core/journal/journal.go`
+- `core/journal/journal_test.go::TestARunSurvivesSaveAndLoad`
+- `core/runner/runner_test.go::TestEveryAttemptIsRecordedOnDisk`
+- `core/runner/runner_test.go::TestAttemptsAreNumberedInTheOrderTheyHappen`
+- `core/runner/runner_test.go::TestAResumedRunStartsAFailedStepWithItsGate`
+- `core/runner/runner_test.go::TestTheRunnerKeepsTheSummaryOfTheRunOnDisk`
 - `packages/git-release/actions/commit-change/main_test.go::TestTheRecordsOfTheFactoryAreNotCommitted`

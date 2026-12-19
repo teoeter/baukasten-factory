@@ -18,7 +18,7 @@ The engine and the packages are in one repository. Clone it and build the engine
 ```sh
 git clone https://github.com/teoeter/baukasten-factory.git
 cd baukasten-factory
-go build -o bin/factory ./cmd/factory
+go build -o bin/factory ./cli/cmd/factory
 cd ..
 ```
 

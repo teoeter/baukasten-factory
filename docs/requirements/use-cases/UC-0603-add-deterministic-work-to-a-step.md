@@ -59,7 +59,7 @@ The package author wants a part of the work of a step that is the same every tim
 ```gherkin
 @AC-0603-01 @main
 Scenario: An action runs after the agent of its step and before the gate
-  # Verified by: internal/runner/runner_test.go::TestAnActionRunsAfterTheAgentAndBeforeTheGate
+  # Verified by: core/runner/runner_test.go::TestAnActionRunsAfterTheAgentAndBeforeTheGate
   Given the installed package "demo" gives the action "fix" to the step "outer/specify"
   And the step "outer/specify" has guidance for a coding agent
   When the factory runs the step "outer/specify" in a run
@@ -72,7 +72,7 @@ Scenario: An action runs after the agent of its step and before the gate
 ```gherkin
 @AC-0603-02 @alt-3a
 Scenario: An action for a step that runs another loop is not run
-  # Verified by: internal/step/step_test.go::TestAStepThatRunsALoopGetsNoActionsAndAWarning
+  # Verified by: core/step/step_test.go::TestAStepThatRunsALoopGetsNoActionsAndAWarning
   Given an installed package gives an action to the step "outer/build"
   And the step "outer/build" runs another loop
   When the factory builds the brief of "outer/build"
@@ -84,7 +84,7 @@ Scenario: An action for a step that runs another loop is not run
 ```gherkin
 @AC-0603-03 @alt-5a
 Scenario: An action with the fields of another type is refused
-  # Verified by: internal/contract/contract_test.go::TestParseRejectsAnActionWithFieldsOfAnotherType
+  # Verified by: fgc/contract/contract_test.go::TestParseRejectsAnActionWithFieldsOfAnotherType
   Given a contract declares an action that asks for tools, a rubric, only the changed files or the request
   When the factory reads the contract
   Then the factory refuses the contract
@@ -94,7 +94,7 @@ Scenario: An action with the fields of another type is refused
 ```gherkin
 @AC-0603-04 @alt-6a @BR-0005
 Scenario: A step with actions only starts no agent and records the attempt
-  # Verified by: internal/runner/runner_test.go::TestAStepWithActionsOnlyStartsNoAgentAndIsRecorded
+  # Verified by: core/runner/runner_test.go::TestAStepWithActionsOnlyStartsNoAgentAndIsRecorded
   Given the step "inner/verify" has an action and no instruction or skill
   When the factory runs a change through the factory
   Then no coding agent works on "inner/verify"
@@ -106,7 +106,7 @@ Scenario: A step with actions only starts no agent and records the attempt
 ```gherkin
 @AC-0603-05 @alt-7a
 Scenario: An action with no file to work on is skipped
-  # Verified by: internal/runner/runner_test.go::TestAnActionWithNoFileToWorkOnIsSkipped
+  # Verified by: core/runner/runner_test.go::TestAnActionWithNoFileToWorkOnIsSkipped
   Given the action of the step "inner/verify" works on plans
   And the workspace has no plan
   When the factory runs the step "inner/verify"
@@ -118,7 +118,7 @@ Scenario: An action with no file to work on is skipped
 ```gherkin
 @AC-0603-06 @alt-7b @BR-0303
 Scenario: An action is not given the files that its step protects
-  # Verified by: internal/runner/runner_test.go::TestAnActionIsNotGivenTheFilesItsStepProtects
+  # Verified by: core/runner/runner_test.go::TestAnActionIsNotGivenTheFilesItsStepProtects
   Given the step "inner/implement" protects the specifications
   And its action works on the specifications and on the code
   When the factory runs the action
@@ -129,7 +129,7 @@ Scenario: An action is not given the files that its step protects
 ```gherkin
 @AC-0603-07 @alt-8a @BR-0202 @BR-0209
 Scenario: A failed action sends its findings back to the agent of its step
-  # Verified by: internal/runner/runner_test.go::TestAFailedActionSendsItsFindingsBackToTheAgent
+  # Verified by: core/runner/runner_test.go::TestAFailedActionSendsItsFindingsBackToTheAgent
   Given the action "demo/fix" of the step "outer/specify" fails once with "cannot tidy the spec"
   When the factory runs the step "outer/specify"
   Then the first attempt has the failed action and no gate
@@ -141,7 +141,7 @@ Scenario: A failed action sends its findings back to the agent of its step
 ```gherkin
 @AC-0603-08 @alt-8b @BR-0209
 Scenario: A failed action at a step without an agent fails the run
-  # Verified by: internal/runner/runner_test.go::TestAFailedActionAtAStepWithoutAnAgentFailsTheRun
+  # Verified by: core/runner/runner_test.go::TestAFailedActionAtAStepWithoutAnAgentFailsTheRun
   Given the step "inner/verify" has an action and no coding agent
   And the action fails with "cannot tidy the code"
   When the factory runs the step "inner/verify"
@@ -153,7 +153,7 @@ Scenario: A failed action at a step without an agent fails the run
 ```gherkin
 @AC-0603-09 @alt-8c @BR-0202 @BR-0209
 Scenario: An action that fails in every attempt fails the run
-  # Verified by: internal/runner/runner_test.go::TestAFailedActionUsesUpAnAttempt
+  # Verified by: core/runner/runner_test.go::TestAFailedActionUsesUpAnAttempt
   Given the step "outer/specify" has 2 attempts
   And its action fails every time
   When the factory runs the step "outer/specify"
@@ -166,7 +166,7 @@ Scenario: An action that fails in every attempt fails the run
 ```gherkin
 @AC-0603-10 @alt-8d @BR-0301 @BR-0302
 Scenario: An action that changes a protected file stops the run
-  # Verified by: internal/runner/runner_test.go::TestAnActionThatChangesAProtectedFileStopsTheRun
+  # Verified by: core/runner/runner_test.go::TestAnActionThatChangesAProtectedFileStopsTheRun
   Given the action of the step "outer/specify" changes the list of the packages of the project
   When the factory runs the action
   Then the run fails with the reason integrity
@@ -176,5 +176,5 @@ Scenario: An action that changes a protected file stops the run
 
 ## Traceability
 - Commands: `apm install`, `factory validate`, `factory plan`, `factory step --loop <loop> --step <step>`, `factory produce`
-- Code: `schemas/contract.schema.yaml`, `internal/contract/contract.go` (`Parse`, `IsAction`), `internal/step/step.go` (`Resolve`, `Warnings`), `internal/action/action.go` (`Exec`), `internal/runner/runner.go` (`work`, `act`, `runAction`), `packages/go-tdd/internal/protocol/protocol.go` (`ActionMain`), `packages/go-tdd/actions/gofmt-fix`, `packages/git-release/actions/commit-change`
+- Code: `fgc/schemas/contract.schema.yaml`, `fgc/contract/contract.go` (`Parse`, `IsAction`), `core/step/step.go` (`Resolve`, `Warnings`), `core/internal/action/action.go` (`Exec`), `core/runner/runner.go` (`work`, `act`, `runAction`), `packages/go-tdd/internal/protocol/protocol.go` (`ActionMain`), `packages/go-tdd/actions/gofmt-fix`, `packages/git-release/actions/commit-change`
 - Documents: [Write your own package](../../../README.md#write-your-own-package), [What the runner does at each step](../../run-the-factory.md#what-the-runner-does-at-each-step)

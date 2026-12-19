@@ -44,7 +44,7 @@ None.
 ```gherkin
 @AC-0405-01 @main
 Scenario: The summary of a run has every section
-  # Verified by: internal/report/summary_test.go::TestTheSummaryOfARunHasEverySection
+  # Verified by: core/report/summary_test.go::TestTheSummaryOfARunHasEverySection
   Given a run from an intent file that started from a commit, with two judges that passed and a step whose gate failed once
   When the reviewer asks for the summary of the run
   Then the page starts with the title of the request and the file of the request
@@ -80,7 +80,7 @@ Scenario: A run that is not recorded has no summary
 ```gherkin
 @AC-0405-04 @alt-3a
 Scenario: The summary of a run without a commit says so
-  # Verified by: internal/report/summary_test.go::TestTheSummaryOfARunWithoutACommitSaysSo
+  # Verified by: core/report/summary_test.go::TestTheSummaryOfARunWithoutACommitSaysSo
   Given a run that did not start from a commit
   When the reviewer asks for the summary of the run
   Then the page says under what changed that it is not known, because the run did not start from a commit
@@ -101,7 +101,7 @@ Scenario: A run whose start commit is missing has no summary
 ```gherkin
 @AC-0405-06 @alt-4a
 Scenario: The summary lists the tasks after what changed
-  # Verified by: internal/report/tasks_test.go::TestTheSummaryListsTheTasksAfterWhatChanged
+  # Verified by: core/report/tasks_test.go::TestTheSummaryListsTheTasksAfterWhatChanged
   Given a run that worked through a task file
   When the reviewer asks for the summary of the run
   Then the page lists each task with its title and its status, after what changed
@@ -120,5 +120,5 @@ Scenario: The summary of a run that changed nothing says it did not start from a
 
 ## Traceability
 - Commands: `factory summary [<run-id> | latest]`
-- Code: `internal/cli/produce.go` (`summaryCmd`), `internal/ops/ops.go` (`Summary`), `internal/gate/change.go` (`Stat`), `internal/report/summary.go`, `packages/git-release/actions/commit-change/main.go` (`summary`), `packages/gitlab-pipeline/ci/factory-merge-request.gitlab-ci.yml`
+- Code: `cli/internal/cli/produce.go` (`summaryCmd`), `core/ops/ops.go` (`Summary`), `core/gate/change.go` (`Stat`), `core/report/summary.go`, `packages/git-release/actions/commit-change/main.go` (`summary`), `packages/gitlab-pipeline/ci/factory-merge-request.gitlab-ci.yml`
 - Documents: [Exit codes and flags](../../run-the-factory.md#exit-codes-and-flags), [What the commit carries](../../run-in-a-pipeline.md#2-what-the-commit-carries), [What the handoff checks](../../run-in-a-pipeline.md#6-what-the-handoff-checks)

@@ -30,10 +30,10 @@ An agent session that ends with an error counts as an attempt, its gate is not r
 None recorded.
 
 ## Evidence
-- `internal/runner/runner.go`
-- `internal/runner/runner_test.go::TestAFailedGateSendsItsFindingsBackToTheAgent`
-- `internal/runner/runner_test.go::TestAFailedGateAfterALoopRunsTheLoopAgain`
-- `internal/runner/runner_test.go::TestAFailedGateAtAStepWithoutWorkFailsAtOnce`
-- `internal/runner/runner_test.go::TestARunFailsWhenTheAttemptsAreUsedUp`
-- `internal/runner/runner_test.go::TestAnAgentErrorCountsAsAnAttemptAndSkipsTheGate`
-- `internal/runner/runner_test.go::TestAFailedActionSendsItsFindingsBackToTheAgent`
+- `core/runner/runner.go`
+- `core/runner/runner_test.go::TestAFailedGateSendsItsFindingsBackToTheAgent`
+- `core/runner/runner_test.go::TestAFailedGateAfterALoopRunsTheLoopAgain`
+- `core/runner/runner_test.go::TestAFailedGateAtAStepWithoutWorkFailsAtOnce`
+- `core/runner/runner_test.go::TestARunFailsWhenTheAttemptsAreUsedUp`
+- `core/runner/runner_test.go::TestAnAgentErrorCountsAsAnAttemptAndSkipsTheGate`
+- `core/runner/runner_test.go::TestAFailedActionSendsItsFindingsBackToTheAgent`

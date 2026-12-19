@@ -22,7 +22,7 @@ The pipeline checks the branch of a run again on a clean machine and opens a mer
 
 ## Main flow
 1. The forge starts a pipeline for the branch of the run.
-2. The pipeline installs the package manager, the engine and the packages on a clean machine, and validates the factory.
+2. The pipeline installs the package manager and the engine from the sources that the inputs name, unless the machine has them, installs the packages on a clean machine, and validates the factory.
 3. The pipeline finds the base, the commit where the branch left the default branch, and the commit of the run, the newest commit since the base whose message names a run.
 4. The pipeline takes the request from the file that the commit of the run names.
 5. The pipeline has the factory run the validators of every gate in the order of the factory, for the change since the base and with that request, as in UC-0104.
@@ -48,6 +48,7 @@ The pipeline checks the branch of a run again on a clean machine and opens a mer
 ## Business rules
 - BR-0207
 - BR-0404
+- BR-0406
 
 ## Acceptance criteria
 
@@ -154,5 +155,5 @@ Scenario: A refused merge request fails the job
 
 ## Traceability
 - Commands: the job `factory-gates`, which runs `factory run --checks validators --base <base> --request-file <request>`, the job `factory-merge-request`, and the hidden job `.factory-change` that both start with
-- Code: `packages/gitlab-pipeline/ci/factory-gates.gitlab-ci.yml`, `packages/gitlab-pipeline/ci/factory-merge-request.gitlab-ci.yml`, `packages/gitlab-pipeline/ci/factory-tools.gitlab-ci.yml`, `internal/cli/cli.go` (`runCmd`)
+- Code: `packages/gitlab-pipeline/ci/factory-gates.gitlab-ci.yml`, `packages/gitlab-pipeline/ci/factory-merge-request.gitlab-ci.yml`, `packages/gitlab-pipeline/ci/factory-tools.gitlab-ci.yml`, `cli/internal/cli/cli.go` (`runCmd`)
 - Documents: [Run the factory on your machine and hand over](../../run-in-a-pipeline.md#5-run-the-factory-on-your-machine-and-hand-over), [What the handoff checks](../../run-in-a-pipeline.md#6-what-the-handoff-checks), [What the pipeline does not do](../../run-in-a-pipeline.md#7-what-the-pipeline-does-not-do)

@@ -25,8 +25,8 @@ None recorded.
 ## Evidence
 - `packages/go-factory/factory.yaml`
 - `packages/go-factory/apm.yml`
-- `internal/assembly/assembly.go`
-- `internal/assembly/assembly_test.go::TestAnInstalledPackageShipsTheFactory`
-- `internal/assembly/assembly_test.go::TestTheWorkspaceFactoryWinsOverAPackageAndSaysSo`
-- `internal/assembly/assembly_test.go::TestLoadFailsWithoutAFactoryAndWithMoreThanOne`
-- `internal/cli/produce_test.go::TestTheFactoryComesFromAnInstalledPackage`
+- `core/internal/assembly/assembly.go`
+- `core/internal/assembly/assembly_test.go::TestAnInstalledPackageShipsTheFactory`
+- `core/internal/assembly/assembly_test.go::TestTheWorkspaceFactoryWinsOverAPackageAndSaysSo`
+- `core/internal/assembly/assembly_test.go::TestLoadFailsWithoutAFactoryAndWithMoreThanOne`
+- `cli/internal/cli/produce_test.go::TestTheFactoryComesFromAnInstalledPackage`

@@ -11,7 +11,7 @@ The judges of a gate run only when no blocking validator of that gate failed or 
 Not recorded.
 
 ## Enforced by
-- `internal/gate/run.go` (`RunObserved`): a validator under `on_fail: block` that fails or errors marks the gate, and every judge after it is reported as `skipped`. A validator under `warn` does not. Tests: `internal/gate/run_test.go::TestRunABlockingValidatorFailureFailsTheGateAndSkipsJudges`, `internal/gate/run_test.go::TestRunAFailureUnderWarnIsReportedButDoesNotFailTheGateOrSkipJudges`.
+- `core/gate/run.go` (`RunObserved`): a validator under `on_fail: block` that fails or errors marks the gate, and every judge after it is reported as `skipped`. A validator under `warn` does not. Tests: `core/gate/run_test.go::TestRunABlockingValidatorFailureFailsTheGateAndSkipsJudges`, `core/gate/run_test.go::TestRunAFailureUnderWarnIsReportedButDoesNotFailTheGateOrSkipJudges`.
 
 ## Applies to
 - UC-0102

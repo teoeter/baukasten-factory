@@ -11,7 +11,7 @@ A gate asks for an approval only when no blocking check of that gate failed or g
 Not recorded.
 
 ## Enforced by
-- `internal/gate/run.go` (`RunObserved`): after a check under `on_fail: block` failed or errored, every approval is reported as `skipped`. A failure under `warn` does not stop it. Tests: `internal/gate/approval_test.go::TestAnApprovalIsNotAskedForAfterABlockingFailure`, `internal/gate/approval_test.go::TestAnApprovalIsStillAskedForAfterAFailureUnderWarn`.
+- `core/gate/run.go` (`RunObserved`): after a check under `on_fail: block` failed or errored, every approval is reported as `skipped`. A failure under `warn` does not stop it. Tests: `core/gate/approval_test.go::TestAnApprovalIsNotAskedForAfterABlockingFailure`, `core/gate/approval_test.go::TestAnApprovalIsStillAskedForAfterAFailureUnderWarn`.
 
 ## Applies to
 - UC-0102

@@ -1,3 +1,3 @@
 name: gitlab-pipeline
 version: 0.1.0
-description: Run a software factory in GitLab CI. One job runs the factory alone from an intent and pushes the branch of the run. Two more jobs run the gates again and open the merge request for every branch that a run made, also for a run on a developer's machine. It has no contract and extends no step. Copy the directory ci/ to ci/factory/ of the repository.
+description: Run a software factory in GitLab CI. One job runs the factory alone from an intent and pushes the branch of the run. Two more jobs run the gates again and open the merge request for every branch that a run made, also for a run on a developer's machine. It has no contract and extends no step. A repository includes ci/factory.gitlab-ci.yml from a mirror of the factory with include:project, and sets the inputs that name the sources of the jobs.

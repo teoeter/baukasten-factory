@@ -44,7 +44,7 @@ The requester wants to know where a run stands without starting or changing it: 
 ```gherkin
 @AC-0305-01 @main @BR-0207
 Scenario: The status of the newest run shows its request, its cost and its steps
-  # Verified by: internal/cli/produce_test.go::TestStatusShowsTheLatestRun
+  # Verified by: cli/internal/cli/produce_test.go::TestStatusShowsTheLatestRun
   Given a workspace with one completed run, whose first step took one agent session
   When the requester asks where the newest run stands, without a terminal
   Then the factory shows that the run is completed, with its request
@@ -56,7 +56,7 @@ Scenario: The status of the newest run shows its request, its cost and its steps
 ```gherkin
 @AC-0305-02 @alt-1a
 Scenario: The findings of the newest gate that has any are printed in full
-  # Verified by: internal/cli/progress_test.go::TestStatusPrintsTheFindingsOfTheNewestGateThatHasAny
+  # Verified by: cli/internal/cli/progress_test.go::TestStatusPrintsTheFindingsOfTheNewestGateThatHasAny
   Given a run that failed at a gate whose check found a missing section in a file
   When the requester asks for the findings of the run
   Then the factory prints the failed result of that gate with the file, the line, the rule and the message
@@ -67,7 +67,7 @@ Scenario: The findings of the newest gate that has any are printed in full
 ```gherkin
 @AC-0305-03 @alt-1b
 Scenario: A run without findings says so
-  # Verified by: internal/cli/progress_test.go::TestStatusSaysSoWhenNoGateHasFindings
+  # Verified by: cli/internal/cli/progress_test.go::TestStatusSaysSoWhenNoGateHasFindings
   Given a run whose gates all passed without findings
   When the requester asks for the findings of the run
   Then the factory says that the run has no findings
@@ -77,7 +77,7 @@ Scenario: A run without findings says so
 ```gherkin
 @AC-0305-04 @alt-1c
 Scenario: The newest result of a named gate is printed
-  # Verified by: internal/cli/progress_test.go::TestStatusPrintsTheNewestResultOfTheGateThatIsNamed
+  # Verified by: cli/internal/cli/progress_test.go::TestStatusPrintsTheNewestResultOfTheGateThatIsNamed
   Given a run in which the gate of the first step passed
   When the requester names that gate
   Then the factory prints the result of that gate as passed
@@ -87,7 +87,7 @@ Scenario: The newest result of a named gate is printed
 ```gherkin
 @AC-0305-05 @alt-1d
 Scenario: A named gate that did not run is a configuration error
-  # Verified by: internal/cli/progress_test.go::TestStatusPrintsTheNewestResultOfTheGateThatIsNamed
+  # Verified by: cli/internal/cli/progress_test.go::TestStatusPrintsTheNewestResultOfTheGateThatIsNamed
   Given a run that failed before it reached the gate of its last step
   When the requester names that gate
   Then the factory reports a configuration error that names the gate
@@ -97,7 +97,7 @@ Scenario: A named gate that did not run is a configuration error
 ```gherkin
 @AC-0305-06 @alt-1e
 Scenario: The findings in machine-readable form are the result of the gate
-  # Verified by: internal/cli/progress_test.go::TestStatusFindingsAsJSONIsTheGateResult
+  # Verified by: cli/internal/cli/progress_test.go::TestStatusFindingsAsJSONIsTheGateResult
   Given a run that failed at a gate
   When the requester asks for the findings in machine-readable form
   Then the factory prints the result of that gate in machine-readable form, with its step and its failed status
@@ -107,7 +107,7 @@ Scenario: The findings in machine-readable form are the result of the gate
 ```gherkin
 @AC-0305-07 @alt-1f
 Scenario: The workbench lists every run, the newest first
-  # Verified by: internal/tui/runs_test.go::TestRunsListsEveryRunNewestFirst
+  # Verified by: cli/internal/tui/runs_test.go::TestRunsListsEveryRunNewestFirst
   Given a workspace with a completed run and a newer run that waits for approval
   When the requester opens the runs in the workbench
   Then the waiting run comes first, with its status, its age, its cost and its request
@@ -118,7 +118,7 @@ Scenario: The workbench lists every run, the newest first
 ```gherkin
 @AC-0305-08 @alt-2a
 Scenario: A workspace without runs says how to start one
-  # Verified by: internal/cli/produce_test.go::TestStatusShowsTheLatestRun
+  # Verified by: cli/internal/cli/produce_test.go::TestStatusShowsTheLatestRun
   Given a workspace without runs
   When the requester asks where the newest run stands
   Then the factory reports a configuration error that says how to start a run
@@ -139,7 +139,7 @@ Scenario: At a terminal the status is the tree of the live view
 ```gherkin
 @AC-0305-10 @alt-4a
 Scenario: The status of a run lists its tasks
-  # Verified by: internal/cli/tasks_test.go::TestStatusListsTheTasksOfARun
+  # Verified by: cli/internal/cli/tasks_test.go::TestStatusListsTheTasksOfARun
   Given a failed run whose task T1 passed and whose task T2 failed
   When the requester asks where the run stands
   Then the factory names the step and the task file of the tasks
@@ -148,5 +148,5 @@ Scenario: The status of a run lists its tasks
 
 ## Traceability
 - Commands: `factory status [run-id]`, `factory status --findings`, `factory status --gate <loop/step>`, `factory status --json`, `--workspace <dir>`; the workbench screen `Runs`
-- Code: `internal/cli/produce.go` (`statusCmd`, `gateResult`), `internal/ops/ops.go` (`LoadRun`), `internal/journal`, `internal/report/run.go`, `internal/ui`, `internal/tui/runs.go`
+- Code: `cli/internal/cli/produce.go` (`statusCmd`, `gateResult`), `core/ops/ops.go` (`LoadRun`), `core/journal`, `core/report/run.go`, `cli/internal/ui`, `cli/internal/tui/runs.go`
 - Documents: [Stop, continue and look at a run](../../run-the-factory.md#stop-continue-and-look-at-a-run), [Watch a run](../../run-the-factory.md#watch-a-run), [The workbench](../../run-the-factory.md#the-workbench)

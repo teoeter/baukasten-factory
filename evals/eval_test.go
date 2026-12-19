@@ -16,10 +16,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/teoeter/baukasten-factory/internal/check"
-	"github.com/teoeter/baukasten-factory/internal/gate"
-	"github.com/teoeter/baukasten-factory/internal/journal"
-	"github.com/teoeter/baukasten-factory/internal/stats"
+	"github.com/teoeter/baukasten-factory/core/check"
+	"github.com/teoeter/baukasten-factory/core/gate"
+	"github.com/teoeter/baukasten-factory/core/journal"
+	"github.com/teoeter/baukasten-factory/core/stats"
 )
 
 // packages are what the workspaces of the evals install: the factory of this
@@ -51,7 +51,7 @@ func run(m *testing.M) int {
 		return fail(err)
 	}
 	factory = filepath.Join(results, "factory")
-	if out, err := command(root, "go", "build", "-o", factory, "./cmd/factory").CombinedOutput(); err != nil {
+	if out, err := command(filepath.Join(root, "cli"), "go", "build", "-o", factory, "./cmd/factory").CombinedOutput(); err != nil {
 		return fail(fmt.Errorf("building the engine: %v\n%s", err, out))
 	}
 	return m.Run()

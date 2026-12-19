@@ -1,5 +1,5 @@
-# The checks of this repository, on a clean machine: the tests of the engine
-# and of the packages, and the gates of the factory that need no model.
+# The checks of this repository, on a clean machine. One job per kind of
+# package, each with the make target that a developer runs (ADR-0029).
 name: CI
 
 on:
@@ -11,52 +11,58 @@ permissions:
   contents: read
 
 jobs:
-  test:
+  # The modules of the engine, the evals without a model, and the documents.
+  go:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-go@v5
         with:
-          go-version-file: go.mod
+          go-version-file: cli/go.mod
+          cache-dependency-path: '**/go.sum'
+      - run: make fmt
+      - run: make check-engine check-repo
 
-      - name: Format
-        run: |
-          unformatted="$(gofmt -l cmd internal schemas evals packages docs)"
-          test -z "$unformatted" || { echo "gofmt would change:"; echo "$unformatted"; exit 1; }
+  # The Go code of the packages: their validators and actions.
+  packages:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: cli/go.mod
+          cache-dependency-path: '**/go.sum'
+      - run: make check-packages
 
-      - name: Engine
-        run: |
-          go vet ./...
-          go vet -tags eval ./evals
-          go test ./...
-
-      - name: Packages
-        run: |
-          for module in packages/go-tdd packages/go-acceptance packages/tasks packages/go-security packages/spec-as-code packages/git-release; do
-            (cd "$module" && go vet ./... && go test ./...)
-          done
-
+  # The factory in its example workspaces: validate, and the gates that need
+  # no model. The judges read the change request, and there is none here, so
+  # they are skipped.
+  examples:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: cli/go.mod
+          cache-dependency-path: '**/go.sum'
       # The version that docs/run-the-factory.md names as tested.
       - uses: microsoft/apm-action@v1
         with:
           setup-only: 'true'
           apm-version: '0.27.0'
+      - run: make check-examples
 
-      # The judge of the specify gate reads the change request. Without one it is skipped, so this needs no model.
-      - name: Factory
-        run: |
-          go build -o bin/factory ./cmd/factory
-          apm install
-          bin/factory validate
-          bin/factory gate --loop outer --step specify
-
-      # The example has specs, a plan and code. Its build gate has validators
-      # only, so it runs without a model.
-      - name: Example workspace
-        working-directory: examples/shop
-        run: |
-          apm install
-          ../../bin/factory validate
-          ../../bin/factory gate --loop outer --step plan
-          ../../bin/factory gate --loop outer --step build
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run check

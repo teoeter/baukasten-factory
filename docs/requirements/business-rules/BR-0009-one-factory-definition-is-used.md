@@ -8,7 +8,7 @@ title: One factory definition is used
 The factory uses one factory definition: the file that is named, else the one of the workspace, else the one of the only installed package that ships one.
 
 ## Rationale
-A factory is a package with a factory definition, and a project changes the factory for itself only by a factory definition of its own (`docs/run-the-factory.md`, "Use a different factory"). Why two packages that ship a factory definition are an error, and not ordered, is not recorded.
+A factory is a package with a factory definition. To use a different factory, a project installs that package in place of the one it has. To change the factory for one project only, the project gets a factory definition of its own, which the factory then uses (`docs/run-the-factory.md`, "Use a different factory"). Why two packages that ship a factory definition are an error, and not ordered, is not recorded.
 
 ## Enforced by
 - `internal/assembly/assembly.go` (`locate`): a named file is used and must exist; else the factory definition of the workspace is used, with a note for each installed package whose factory definition is not used; else the one of the only installed package that ships one; none or more than one is a configuration error. Tests: `internal/assembly/assembly_test.go::TestANamedFactoryFileMustExist`, `internal/assembly/assembly_test.go::TestTheFactoryOfTheWorkspaceIsUsedWhenThereIsOne`, `internal/assembly/assembly_test.go::TestTheWorkspaceFactoryWinsOverAPackageAndSaysSo`, `internal/assembly/assembly_test.go::TestAnInstalledPackageShipsTheFactory`, `internal/assembly/assembly_test.go::TestLoadFailsWithoutAFactoryAndWithMoreThanOne`.

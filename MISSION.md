@@ -12,7 +12,7 @@ Baukasten Factory lets one team define the steps of an agentic software factory 
 
 ## What success looks like
 
-- A team adds its security rules by installing a package with checks at the review step, and neither the factory definition nor the engine changes. See UC-0004 and BR-0002.
+- A team adds its security rules by installing a package with checks at the review step, and neither the factory definition nor the engine changes. See UC-0004 and BR-0002. No test shows it yet: no test installs a second package and asks for the plan.
 - The factory definition alone names the loops and the steps, and the operator sees what each installed package adds to each step. See UC-0003 and BR-0001.
 - A change request goes through the steps: agents do the work, checks decide at each gate, and a failed gate sends its findings back to the work. See UC-0301 and BR-0201.
 - No agent can change what judges its work: a change to a protected path ends the run. See BR-0301 and BR-0302.
@@ -26,5 +26,5 @@ Baukasten Factory lets one team define the steps of an agentic software factory 
 - It does not feed the outcome of a merge request back into its stats: ADR-0015.
 - It has no container, sandbox or network rule. Isolation belongs to the environment of the operator: ADR-0023.
 - It runs no two writing agents at once and uses no worktrees: ADR-0022.
-- It does not ask a judge more than once for one verdict, or ask a model of another family.
-- It exports no OpenTelemetry, and gives no work to the step `outer/observe`.
+- It does not ask a judge more than once for one verdict, or ask a model of another family: ADR-0009.
+- It exports no OpenTelemetry: ADR-0013.

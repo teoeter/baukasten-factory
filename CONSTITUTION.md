@@ -56,7 +56,7 @@ Why: ADR-0011, deny rules plus a comparison of hashes. ADR-0019, the builder can
 
 Held by: BR-0301, BR-0302, BR-0303, BR-0601; `internal/runner/runner_test.go::TestAnAgentThatChangesAProtectedFileStopsTheRun`, `internal/runner/runner_test.go::TestAnAgentThatChangesAPathItsStepProtectsStopsTheRun`.
 
-Not yet held: The comparison of hashes records a symbolic link by its target and does not follow it, while a check follows links (BR-0107). A protected path that is or holds a link to a directory leaves the files behind the link open to change, and the checks still read them.
+Not yet held: The comparison of hashes records a symbolic link by its target and does not follow it, while a check follows links (BR-0107). A protected path that is or holds a symbolic link, to a file or a directory, leaves what is behind the link out of the snapshot, and the checks still read it. An agent cannot add such a link unseen, so the gap needs a link that is there before the session.
 
 ## Article 7: A check sits at the gate whose work can repair what it finds, and a finding says what to do
 
@@ -76,7 +76,7 @@ Why: ADR-0013, ADR-0021, ADR-0014.
 
 Held by: BR-0501, BR-0402; `schemas/tasks.schema.yaml`; `internal/runner/task_context_test.go::TestAnAgentThatChangesTheTaskFileStopsTheRun`, `internal/runner/runner_test.go::TestAnAgentThatApprovesItsOwnWorkStopsTheRun`.
 
-Not yet held: Nothing checks who records an approval. The engine keeps the name it is given, and only the comparison of hashes keeps an agent of a run from recording one (BR-0402).
+Not yet held: Nothing checks who records an approval. The engine keeps the name it is given. An agent of a run is refused its edit and write tools for the records of the factory, and the comparison of hashes ends the run when the agent records an approval in another way (BR-0402).
 
 ## Article 9: The person owns the intent and the merge
 
@@ -134,7 +134,7 @@ Comments, findings and documents use one word for one thing, the words of the RE
 
 Why: the house rules of the project.
 
-Held by: the templates under `docs/requirements/templates/` and `docs/architecture/templates/`, whose headings `docs/docs_test.go::TestEveryUseCaseAndDecisionHasTheSectionsOfItsTemplateInOrder` checks.
+Held by: the review of each change. The templates under `docs/requirements/templates/` and `docs/architecture/templates/` fix the headings of the documents, and `docs/docs_test.go::TestEveryDocumentHasTheSectionsOfItsTemplateInOrder` checks the headings only.
 
 Not yet held: No test checks the words or the length of a sentence. Only the review of each change holds it.
 

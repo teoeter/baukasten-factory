@@ -36,7 +36,7 @@ The factory operator wants to decide how the agents of a run work and how far th
 - 6a. The guidance of a step needs a tool that the runner settings deny: the factory leaves the tool out, reports it as refused, and the flow continues at step 7.
 - 7a. The run works through tasks: the cost limit of the run grows by what each task adds, for every task of the plan, and the flow continues at step 8.
 - 7b. The agent sessions of the run have spent its cost limit: the factory starts no further session, and the run fails because of its budget.
-- 7c. The agent session ends with an error, for example because it reached its time limit: the session counts as an attempt, its cost counts against the cost limit of the run, no gate runs, and the next attempt is told what went wrong; the flow continues at step 9.
+- 7c. The agent session ends with an error, for example because it reached its time limit: the session counts as an attempt, its cost counts against the cost limit of the run, no gate runs, and the next attempt is told what went wrong; the flow continues at step 9. When it was the last attempt of the step, no gate runs and the run fails at that step as if its gate had failed, and no later step starts.
 - 7d. The run is interrupted while an agent session works: the run stops instead of trying again, and it can be continued later (UC-0304).
 - 8a. An agent changes a protected path, one that its step protects or one of the fixed protected paths of the factory, by any means: the factory finds the change after the session, and the run fails without a further attempt.
 - 9a. The work of a step uses up its attempts and the gate still fails: the run fails at that step, and no later step starts.
@@ -202,3 +202,4 @@ Scenario: The run fails when the attempts of a step are used up
 - Commands: `factory produce --runner <file>`, `factory ui --runner <file>`, `runner.yaml` of the workspace or of the package that ships the factory definition
 - Code: `internal/runcfg`, `internal/ops/ops.go` (`RunnerFile`, `Config`, `Runner`), `internal/runner/runner.go` (`work`, `session`), `internal/runner/tasks.go` (`limit`), `schemas/runner.schema.yaml`, `packages/go-factory/runner.yaml`
 - Documents: [Settings: runner.yaml](../../run-the-factory.md#settings-runneryaml), [Exit codes and flags](../../run-the-factory.md#exit-codes-and-flags)
+- Findings: F-06 in [Findings](../findings.md), for a session that ends with an error at the last attempt.

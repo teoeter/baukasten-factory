@@ -115,4 +115,4 @@ Scenario: A step that requires a package needs a blocking check of that package
 ## Traceability
 - Commands: `apm init -y --target claude`, `apm install <path of a package> ...`, `factory validate`, `git commit`
 - Code: `internal/assembly`, `internal/apm`, `internal/factory`, `internal/contract`, `internal/cli/cli.go`
-- Documents: [Start a new factory](../../start-a-new-factory.md#3-install-the-packages), [Install the packages](../../run-the-factory.md#1-install-the-packages)
+- Documents: `docs/start-a-new-factory.md`, section "3. Install the packages"; [Install the packages](../../run-the-factory.md#1-install-the-packages)

@@ -49,6 +49,7 @@ func check(req protocol.Request) ([]protocol.Finding, error) {
 	for _, c := range req.Changed {
 		touched[c] = true
 	}
+	existing := slices.Clone(taskFiles)
 	if withBase {
 		inChange := func(f string) bool { return !touched[f] }
 		taskFiles = slices.DeleteFunc(taskFiles, inChange)
@@ -56,9 +57,17 @@ func check(req protocol.Request) ([]protocol.Finding, error) {
 	}
 
 	switch {
-	case len(taskFiles) == 0 && withBase && len(plans) > 0:
-		want := strings.TrimSuffix(plans[0], ".md") + suffix
-		return []protocol.Finding{{Artifact: plans[0], Rule: "no-task-file", Message: fmt.Sprintf("The change has a plan and no task file. Write %s beside it, as the instruction task-split says.", want)}}, nil
+	case len(taskFiles) == 0 && withBase:
+		// A plan the change touched needs a task file. An older plan whose
+		// task file exists keeps it as it is.
+		var findings []protocol.Finding
+		for _, p := range plans {
+			want := strings.TrimSuffix(p, ".md") + suffix
+			if !slices.Contains(existing, want) {
+				findings = append(findings, protocol.Finding{Artifact: p, Rule: "no-task-file", Message: fmt.Sprintf("The change has a plan and no task file. Write %s beside it, as the instruction task-split says.", want)})
+			}
+		}
+		return findings, nil
 	case len(taskFiles) == 0:
 		return nil, nil
 	case len(taskFiles) > 1 && withBase:

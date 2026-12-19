@@ -138,6 +138,25 @@ func TestAPlanWithoutATaskFileIsReported(t *testing.T) {
 	}
 }
 
+func TestAChangedPlanWhoseTaskFileExistsNeedsNoNewOne(t *testing.T) {
+	findings := run(t, changed(workspace(t, goodTasks, nil), useCase1, plan))
+
+	if len(findings) != 0 {
+		t.Errorf("findings = %+v, want none: the plan already has its task file", findings)
+	}
+}
+
+func TestOfSeveralChangedPlansOnlyTheOneWithoutATaskFileIsReported(t *testing.T) {
+	older := "plans/PLAN-001-older.md"
+	more := map[string]string{older: "# PLAN-001", "plans/PLAN-001-older.tasks.yaml": goodTasks}
+
+	findings := run(t, changed(workspace(t, "", more), useCase1, older, plan))
+
+	if !slices.Equal(fixture.Rules(findings), []string{"no-task-file"}) || findings[0].Artifact != plan || !strings.Contains(findings[0].Message, taskFile) {
+		t.Errorf("findings = %+v, want only %s reported", findings, plan)
+	}
+}
+
 func TestTwoTaskFilesInOneChangeAreReported(t *testing.T) {
 	other := "plans/PLAN-003-more.tasks.yaml"
 

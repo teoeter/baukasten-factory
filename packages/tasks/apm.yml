@@ -1,0 +1,3 @@
+name: tasks
+version: 0.1.0
+description: Split the plan of a change into tasks that the factory works through one after another. Extends a software factory's plan, implement, verify and refine steps with instructions and two validators through a Federated Gate Contract.

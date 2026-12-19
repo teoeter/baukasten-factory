@@ -122,6 +122,34 @@ func TestAWorkspaceInsideARepositoryIsComparedWithItsOwnFiles(t *testing.T) {
 	}
 }
 
+func TestATestThatTheChangeRemovedSinceItsBaseIsReported(t *testing.T) {
+	req := fixture.Request(t, map[string]string{"app/double_test.go": honest, "app/half_test.go": second})
+	commit(t, req.Workspace)
+	req.Base = gitOut(t, req.Workspace, "rev-parse", "HEAD")
+	// The change removed the test and committed that, so HEAD has no
+	// TestHalf any more. The base still has it.
+	gitOut(t, req.Workspace, "rm", "--quiet", "app/half_test.go")
+	gitOut(t, req.Workspace, "-c", "user.name=test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false", "commit", "--quiet", "-m", "drop a test")
+	req.Artifacts = []string{"app/double_test.go"}
+
+	findings, err := check(req)
+
+	if err != nil || !slices.Equal(fixture.Rules(findings), []string{"removed-test"}) || findings[0].Artifact != "app/half_test.go" {
+		t.Errorf("findings = %+v, err = %v; want TestHalf of app/half_test.go reported", findings, err)
+	}
+}
+
+func gitOut(t *testing.T, dir string, args ...string) string {
+	t.Helper()
+	cmd := exec.Command("git", args...)
+	cmd.Dir = dir
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("git %s: %v\n%s", strings.Join(args, " "), err, out)
+	}
+	return strings.TrimSpace(string(out))
+}
+
 // commit makes dir a git repository with one commit of all its files.
 func commit(t *testing.T, dir string) {
 	t.Helper()

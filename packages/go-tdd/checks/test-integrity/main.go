@@ -1,6 +1,6 @@
 // Command test-integrity checks that the tests in app/ were not made weaker:
 // no test is skipped, kept out of the build or left without a body, and no
-// test that the last commit had is gone. The instructions tell an agent never
+// test that the base of the change had is gone. The instructions tell an agent never
 // to delete, skip or weaken a test. This check is what holds it to that.
 package main
 
@@ -84,13 +84,17 @@ func check(req protocol.Request) ([]protocol.Finding, error) {
 		})
 	}
 
-	for file, names := range committed(req.Workspace) {
+	base := req.Base
+	if base == "" {
+		base = "HEAD"
+	}
+	for file, names := range committed(req.Workspace, base) {
 		for _, name := range names {
 			if !slices.Contains(now[path.Dir(file)], name) {
 				findings = append(findings, protocol.Finding{
 					Artifact: file,
 					Rule:     "removed-test",
-					Message:  fmt.Sprintf("%s was in this file at the last commit and is now in no test file of %s/. Restore it under its name. Only a person removes a test.", name, path.Dir(file)),
+					Message:  fmt.Sprintf("%s was in this file when the change started and is now in no test file of %s/. Restore it under its name. Only a person removes a test.", name, path.Dir(file)),
 				})
 			}
 		}
@@ -126,15 +130,16 @@ func buildConstraint(file *ast.File) token.Pos {
 	return token.NoPos
 }
 
-// committed returns the test functions of every test file that the last
-// commit has under app/, keyed by the file's path in the workspace. It is
-// empty when the workspace is not in a git repository or has no commit: then
-// there is nothing to compare with.
-func committed(workspace string) map[string][]string {
+// committed returns the test functions of every test file that the commit
+// base has under app/, keyed by the file's path in the workspace. base is
+// where the change started, or HEAD when the factory knows no base. It is
+// empty when the workspace is not in a git repository or has no such commit:
+// then there is nothing to compare with.
+func committed(workspace, base string) map[string][]string {
 	found := map[string][]string{}
 	// Without --full-name, git prints the paths relative to the workspace,
 	// also when the repository starts above it.
-	listed, err := git(workspace, "ls-tree", "-r", "-z", "--name-only", "HEAD", "--", module)
+	listed, err := git(workspace, "ls-tree", "-r", "-z", "--name-only", base, "--", module)
 	if err != nil {
 		return found
 	}
@@ -142,7 +147,7 @@ func committed(workspace string) map[string][]string {
 		if !strings.HasSuffix(file, "_test.go") {
 			continue
 		}
-		src, err := git(workspace, "show", "HEAD:./"+file)
+		src, err := git(workspace, "show", base+":./"+file)
 		if err != nil {
 			continue
 		}

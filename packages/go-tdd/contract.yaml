@@ -59,7 +59,7 @@ components:
   # holds the agent to it: an instruction alone is not enforced.
   test-integrity:
     type: validator
-    description: No test is skipped, kept out of the build or empty, and no test of the last commit is gone.
+    description: No test is skipped, kept out of the build or empty, and no test that was there when the change started is gone.
     artifacts: ["app/**/*_test.go"]
     run:
       exec: [go, run, ./checks/test-integrity]

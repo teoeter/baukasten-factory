@@ -52,7 +52,7 @@ Factory-Lock: 3f5c...
 Factory-Models: claude-sonnet-5-5
 ```
 
-The subject is the title of the request: its first line, without a leading `#` and without `Intent: `. A first line longer than 72 characters is cut in the subject and kept whole in the body. The body has the rest of the request, then the summary of the run from `## Checks` on (the same page as `factory summary`), then the trailers.
+The subject is the title of the request: its first line, without a leading `#` and without `Intent: `. A first line longer than 72 characters is cut in the subject and kept whole in the body. The body has the rest of the request, then the summary of the run from `## Checks` on, then the trailers. The summary is the page of `factory summary` as it was when the step `outer/release` started. It holds no result of the release gate or of a later step.
 
 The summary is in the commit because the commit is all that the pipeline reads. The merge request takes its title and its description from the commit, so the reviewer sees the scores of the judges there.
 
@@ -99,7 +99,7 @@ A run with `--allow-dirty` commits the changes that were in the workspace before
 
 The variables `FACTORY_VERSION` (the engine: a tag, a commit or a branch), `FACTORY_APM_VERSION`, `FACTORY_IMAGE` and `FACTORY_PACKAGES_PATH` are in `factory-tools.gitlab-ci.yml`. Set one in your own `.gitlab-ci.yml` or in the project settings to change it.
 
-If you installed the packages from a clone of the factory beside the repository, as in step 1, `apm.yml` records paths like `../baukasten-factory/packages/git-release`. A job has no such clone. So before `apm install`, every job clones `https://github.com/teoeter/baukasten-factory` at `FACTORY_VERSION` into `FACTORY_PACKAGES_PATH`, when nothing is there. The default is `../baukasten-factory`, relative to the directory of the project. If your clone has another name, set `FACTORY_PACKAGES_PATH` to the path that `apm.yml` uses. The packages then have the version of the engine.
+If you installed the packages from a clone of the factory beside the repository, as in step 1, `apm.yml` records paths like `../baukasten-factory/packages/git-release`. A job has no such clone. So before `apm install`, each job that installs the packages clones `https://github.com/teoeter/baukasten-factory` at `FACTORY_VERSION` into `FACTORY_PACKAGES_PATH`, when nothing is there. The default is `../baukasten-factory`, relative to the directory of the project. If your clone has another name, set `FACTORY_PACKAGES_PATH` to the path that `apm.yml` uses. The packages then have the version of the engine.
 
 ## 4. Run the factory in the pipeline
 
@@ -161,7 +161,7 @@ The job `factory-gates` runs `factory run --checks validators --base <base> --re
 
 - It runs the validators of every gate. It runs no judge and no approval, so it needs no model and no key.
 - `<base>` is the commit where the branch left the default branch.
-- The request comes from the commit of the run: the newest commit between the base and the head that has a `Factory-Run` trailer, else the head. A developer may push a fix on top of the branch. Its message is not the request, so the job looks past it.
+- The request comes from the commit of the run: the newest commit between the base and the head that has a `Factory-Run` trailer, else the head. A developer may push a fix on top of the branch. Its message is not the request, so the job looks past it. Of that commit, the job takes the file that the trailer `Factory-Request-File` names, when the file is in the workspace. Else it takes the whole message of the commit, with the summary and the trailers.
 - The request is there for a validator that asks for it with `context: [request]`. Without a request the gate skips such a check. No validator of the shipped packages asks for it today. A package of your own may.
 
 The judges ran in the run. Their scores are in the description of the merge request, as in `pass, 0.86 of 0.75`: the result, the score and the lowest score that passes.
@@ -181,7 +181,7 @@ If your repository runs merge request pipelines (`workflow:rules`), it gets no b
 | File | What it is for |
 |---|---|
 | `factory.gitlab-ci.yml` | Includes the four files below. Include this one to use everything |
-| `factory-tools.gitlab-ci.yml` | The variables and the setup that every job needs: APM, the engine, the packages, `factory validate`. It starts no job |
+| `factory-tools.gitlab-ci.yml` | The variables of the jobs, the setup that `factory-produce` and `factory-gates` need, and the lookup `.factory-change`. The setup installs APM, the engine and the packages, and runs `factory validate`. `factory-merge-request` uses only the image and the lookup, and installs nothing. The file starts no job |
 | `factory-produce.gitlab-ci.yml` | The job that runs the factory alone from `FACTORY_INTENT` and pushes the branch. Leave it out if developers run the factory on their machines |
 | `factory-gates.gitlab-ci.yml` | The job that runs the validators again on a clean machine |
 | `factory-merge-request.gitlab-ci.yml` | The job that opens the merge request |

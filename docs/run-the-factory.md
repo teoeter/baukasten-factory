@@ -56,12 +56,12 @@ bin/factory validate
 ```
 
 ```
-factory go-factory (package go-factory) and 4 contract(s) are valid
+factory go-factory (package go-factory) and 7 contract(s) are valid
 ```
 
 The first line shows where the factory comes from. The engine uses the `factory.yaml` of the workspace if there is one. If there is none, it uses the `factory.yaml` of the installed package that contains one.
 
-The engine rejects a contract that has a wrong structure, that names a component it does not define, or that declares a skill the package does not contain. An `extends` entry that points to a step your factory does not have gives a warning, not an error.
+The engine rejects a contract that has a wrong structure, that names a component it does not define, that requires its own package, or that sets `on_fail` or `on_empty` on an entry without a check. It also rejects a skill or an instruction that the package does not ship, the rubric of a judge that is missing or outside the package, a contract whose `package` is not the name in the `apm.yml` of the package, and an entry of `apm.lock.yaml` whose `repo_url` leaves `apm_modules/`. An `extends` entry that points to a step your factory does not have gives a warning, not an error.
 
 The engine also rejects an installation that is not complete:
 
@@ -83,9 +83,12 @@ outer/specify
   loads skill spec-as-code/spec-as-code
   1. spec-as-code/use-case-template  validator  block  go run ./checks/use-case-template
   2. spec-as-code/rule-references  validator  block  go run ./checks/rule-references
+  3. spec-as-code/intent-coverage  judge  block  rubric checks/intent-coverage/rubric.md  only changed files  reads the request
 outer/plan
   loads instruction go-tdd/go-tdd-plan
+  loads instruction tasks/task-split
   1. go-tdd/plan-coverage  validator  block  go run ./checks/plan-coverage
+  2. tasks/task-graph  validator  block  go run ./checks/task-graph
 outer/scenarios
   loads instruction go-acceptance/acceptance-write
   needs tools Bash(gofmt *)
@@ -93,40 +96,18 @@ outer/scenarios
   2. go-acceptance/scenario-coverage  validator  block  go run ./checks/scenario-coverage
   3. go-acceptance/scenario-fidelity  judge  block  rubric checks/scenario-fidelity/rubric.md
 inner/implement
+  loads instruction go-acceptance/acceptance-respect
+  loads instruction go-security/secure-go
   loads instruction go-tdd/go-tdd-implement
+  loads instruction tasks/task-focus
   needs tools Bash(go *), Bash(gofmt *)
-  no checks attached
-inner/verify
-  loads instruction go-tdd/go-tdd-verify
-  needs tools Bash(go *), Bash(gofmt *)
-  1. go-tdd/go-test  validator  block  go run ./checks/go-test
-  2. go-tdd/use-case-tests  validator  block  go run ./checks/use-case-tests
-  3. go-tdd/test-integrity  validator  block  go run ./checks/test-integrity
-  4. spec-as-code/use-case-template  validator  block  go run ./checks/use-case-template
-  5. spec-as-code/rule-references  validator  block  go run ./checks/rule-references
-inner/refine
-  no checks attached
-outer/build
-  1. go-tdd/go-test  validator  block  go run ./checks/go-test
-  2. go-tdd/use-case-tests  validator  block  go run ./checks/use-case-tests
-  3. go-tdd/test-integrity  validator  block  go run ./checks/test-integrity
-  4. go-tdd/mutation  validator  block  go run ./checks/mutation
-outer/review
-  loads instruction code-review/code-review
-  needs tools Bash(go *), Bash(gofmt *)
-  1. go-tdd/go-test  validator  block  go run ./checks/go-test
-  2. go-tdd/use-case-tests  validator  block  go run ./checks/use-case-tests
-  3. go-tdd/test-integrity  validator  block  go run ./checks/test-integrity
-  4. code-review/code-quality  judge  block  rubric checks/code-quality/rubric.md
-  5. spec-as-code/business-wording  judge  block  rubric checks/business-wording/rubric.md
-  6. spec-as-code/actor-consistency  judge  block  rubric checks/actor-consistency/rubric.md
-outer/release
-  1. sign-off/release-sign-off  approval  block  sign-off by a person
-outer/observe
+  runs action go-tdd/gofmt-fix  go run ./actions/gofmt-fix
   no checks attached
 ```
 
-A step that has an action shows one more line. This is a step of a factory with `git-release` installed:
+The output goes on for the other steps, to `outer/observe`.
+
+A step that has an action shows the line `runs action`, as `inner/implement` above. This is a step of a factory with `git-release` installed and without `sign-off`:
 
 ```
 outer/release
@@ -153,7 +134,7 @@ name: spec-as-code
 ...
 ```
 
-Add `--json` to get the brief as data. Each entry has the package, the name, the path and the content.
+Add `--json` to get the brief as data. Each skill and instruction has the package, the name, the path and the content. The data also lists the actions of the step, with the package, the name and the command. The text does not show the actions, and a step that has actions and no skill or instruction prints `no skills or instructions`.
 
 A brief also names the tools that the agent needs, if a skill or an instruction of the step declares them:
 
@@ -162,10 +143,10 @@ bin/factory step --loop inner --step implement
 ```
 
 ```
-step inner/implement: 1 instruction(s), 0 skill(s)
+step inner/implement: 4 instruction(s), 0 skill(s)
 tools the agent needs: Bash(go *), Bash(gofmt *)
 
-=== instruction go-tdd/go-tdd-implement (apm_modules/_local/go-tdd/.apm/instructions/go-tdd-implement.instructions.md)
+=== instruction go-acceptance/acceptance-respect (apm_modules/_local/go-acceptance/.apm/instructions/acceptance-respect.instructions.md)
 ...
 ```
 
@@ -181,6 +162,8 @@ bin/factory gate --loop outer --step specify
 gate outer/specify: PASS
   pass    spec-as-code/use-case-template (validator, block)
   pass    spec-as-code/rule-references (validator, block)
+  skipped spec-as-code/intent-coverage (judge, block)
+          this check reads the change request, and this gate has none: give one with --request-file
 ```
 
 If a use case does not have the "Postconditions" section and cites a business rule that does not exist, the same gate fails:
@@ -223,7 +206,7 @@ Inside a task (see [Work through the plan task by task](#work-through-the-plan-t
 bin/factory run
 ```
 
-The engine runs each gate in the order of the plan and stops after the first gate that fails. In a workspace that has specs and no plan, this is the gate `outer/plan`: its check finds no plan. The gate `outer/review` has three judges. Each judge is one call of `claude -p`, so the judges use your Claude account.
+The engine runs each gate in the order of the plan and stops after the first gate that fails. It also stops at the first gate that waits for an approval, with exit code 3. In a workspace that has specs and no plan, this is the gate `outer/plan`: its check finds no plan. The gate `outer/review` has five judges. Each judge is one call of `claude -p`, so the judges use your Claude account.
 
 A judge gives a score from 0 to 1. The check passes when the score is not less than the threshold in the contract. The score of a judge can change between two runs on the same files.
 
@@ -286,17 +269,19 @@ Three commands work with an intent:
 ../../bin/factory produce --request-file intents/<folder>/intent.md
 ```
 
+`factory intent new` and `factory intent draft` open the workspace first. Without a factory that loads, they exit with code 2 and write nothing. `factory intent lint` reads only the file.
+
 `factory intent lint` checks these rules. It does not call a model.
 
 | Rule | The intent must |
 |---|---|
 | `title` | Start with the heading `# Intent: <title>` |
-| `author` | Name the author below the title, as `Author: <name>. Status: draft.` |
+| `author` | Name the author in a line that starts with `Author:`, below the title and before the first section, as `Author: <name>. Status: draft.` The status is optional. A text without the title gets no `author` finding |
 | `section-missing` | Have each of the five sections as a second-level heading |
 | `section-empty` | Have text in each section. A comment is not text |
-| `placeholder` | Not use `TBD`, `TODO` or `?` as the text of a section. `None.` is an answer only for Constraints and Open questions |
+| `placeholder` | Not use a word that only holds the place as the text of a section: `TBD`, `TODO`, `to do`, `to be defined`, `to be decided`, `n/a`, `na`, `?`, `-`, `...` or `xxx`, in small or capital letters. `None.` and `Nothing.` are an answer only for Constraints and Open questions |
 
-The exit code is 0 if the intent meets the rules, and 1 if it has findings. With `--review`, Claude also gives the intent a score against a rubric: is the problem a problem and not a solution, can a person observe the outcome, are the constraints statements that can be true or false. A score below 0.8 gives exit code 1. The review is one call of Claude. It runs only for an intent that meets the rules.
+The exit code is 0 if the intent meets the rules, 1 if it has findings, and 2 if the file cannot be read. With `--review`, Claude also gives the intent a score against a rubric: is the problem a problem and not a solution, can a person observe the outcome, are the constraints statements that can be true or false. A score below 0.8 gives exit code 1. The review is one call of Claude. It runs only for an intent that meets the rules.
 
 `factory intent draft` reads a ticket from a file, or from stdin with `-`. Claude sorts the text into the five sections and leaves a section empty if the ticket says nothing for it. The command saves the intent, prints its file, and lists on stderr what the intent does not have. The exit code is 1 if the draft has such gaps.
 
@@ -558,11 +543,11 @@ To run the factory without a person, remove `sign-off` from `apm.yml` and run `a
 | `factory produce "<request>" --from outer/plan` | Starts at `outer/plan`. The steps before it do not run |
 | `factory produce "<request>" --allow-dirty` | Starts a run also when the workspace has changes that are not committed |
 | `factory produce --resume <run-id>` | Continues a run that is not completed. `latest` is the newest run |
-| `factory status [run-id]` | Shows each step of a run, the number of agent sessions, and the cost. In a terminal, it shows the tree of the live view |
+| `factory status [run-id]` | Shows each step of a run, the number of agent sessions, and the cost. Where `factory produce` would show the live view, it shows the tree of that view, if the factory definition loads. Else it prints lines |
 | `factory status --findings` | Prints all findings of the newest gate result that has findings. `--gate <loop/step>` prints the newest result of that gate |
 | `factory stats` | Sums up all runs of the workspace: see [Measure the factory](#measure-the-factory) |
 
-A run that continues does not do the steps again that passed. The first step that did not pass starts with its gate, because you can repair a file or give an approval between two runs. If the gate fails, the agent starts with a new count of attempts.
+A run that continues does not do the steps again that passed. The first step that did not pass starts with its gate if its work was done, because you can repair a file or give an approval between two runs. If its work did not finish, the step starts with its work again: after Ctrl-C during an agent session, after a run that failed for integrity or for the budget, and after a run that gave up on a failed action. If the gate fails, the agent starts with a new count of attempts.
 
 Each run has a record in `.factory/runs/<run-id>/`:
 
@@ -611,16 +596,18 @@ defaults:
   timeout_minutes: 20
 
 steps:
+  outer/scenarios:
+    protect: [specs/, plans/]
   inner/implement:
     budget_usd: 3
-    protect: [specs/, plans/]
+    protect: [specs/, plans/, app/acceptance/]
   inner/verify:
     budget_usd: 3
-    protect: [specs/, plans/]
+    protect: [specs/, plans/, app/acceptance/]
   inner/refine:
-    protect: [specs/, plans/]
+    protect: [specs/, plans/, app/acceptance/]
   outer/review:
-    protect: [plans/]
+    protect: [plans/, app/acceptance/]
 ```
 
 The agent of a step cannot install programs with `go install`, and it cannot change the Go settings of your user with `go env -w`. These settings are outside the workspace, and the checks of the gates run with them. The second form of each rule is for a flag before the command, as in `go -C app install`.
@@ -786,7 +773,7 @@ The cost is the cost of the agent sessions. The calls of the judges are not in i
 
 ### Run the evals
 
-The evals in [`evals/`](../evals) run the agents and the judges of the factory in this repository. They use your Claude account and need `apm`, `claude` and `git`.
+The evals in [`evals/`](../evals) run the agents and the judges of the factory in this repository. They use your Claude account and need `apm`, `claude`, `git` and `go` on the PATH.
 
 ```sh
 go test -tags eval ./evals -run TestJudges -v
@@ -795,18 +782,18 @@ go test -tags eval ./evals -run TestRequests -v -timeout 60m
 
 | Eval | Does |
 |---|---|
-| `TestJudges` | Gives two code samples to the gate of `outer/review`. One sample is good. The other sample lets a customer cancel an order that was dispatched, and its tests check nothing. All validators pass for the two samples. The eval fails if the judge `code-quality` passes the bad sample or fails the good one |
-| `TestRequests` | Sends each change request in `evals/testdata/requests/` through the factory, without `sign-off`. The eval fails if a run does not complete. It writes the numbers of `factory stats` for these runs to `evals/results/<time>/summary.txt` |
+| `TestJudges` | Gives ten samples to the gates of `outer/specify`, `outer/scenarios` and `outer/review`, two for each of five judges: `code-quality`, `scope`, `security-review`, `intent-coverage` and `scenario-fidelity`. One sample of each pair is good, and the other is bad, for example code that lets a customer cancel an order that was dispatched and tests that check nothing. Some samples give the gate a request file. All validators pass for each sample. The eval fails if a judge passes a bad sample or fails a good one |
+| `TestRequests` | Sends each change request in `evals/testdata/requests/` through the factory, without `sign-off`. The eval fails if a run does not complete. It writes the numbers of `factory stats` for these runs to `evals/results/<time>/summary.txt` and `summary.json` |
 
 The workspace of each eval stays in `evals/results/<time>/`. To look at a run, use `factory status --workspace <directory>`. Git ignores `evals/results/`.
 
-To add a request, put a Markdown file into `evals/testdata/requests/`. To add a sample for a judge, put its `app/` directory into `evals/testdata/judges/<name>/` and add it to the list in `evals/eval_test.go`.
+To add a request, put a Markdown file into `evals/testdata/requests/`. To add a sample for a judge, put its tree, for example `app/` and `plans/`, into `evals/testdata/judges/<name>/` and add it to the list in `evals/eval_test.go`. A sample can also name a request in `evals/testdata/judges/requests/` instead of a tree.
 
 ## Exit codes and flags
 
 | Exit code | Meaning |
 |---|---|
-| `0` | The gate passed. Warnings are possible |
+| `0` | The gate passed, or the run completed or stopped as asked, after `--until` or Ctrl-C. Warnings are possible |
 | `1` | A gate failed, or a run failed |
 | `2` | The configuration is wrong, for example a contract that is not valid |
 | `3` | A gate waits for the approval of a person |
@@ -818,7 +805,7 @@ To add a request, put a Markdown file into `evals/testdata/requests/`. To add a 
 | `--json` | Machine-readable output | Off |
 | `--judge-timeout` | Time limit for one judge call | `3m` |
 | `--runner` | The settings of `factory produce`, relative to the workspace. The file is optional | `runner.yaml` of the workspace. If there is none, the one of the package that contains the factory |
-| `--checks` | Of `factory gate` and `factory run`: `all`, or `validators` to leave out the judges and approvals. A job without a model uses `validators` | `all` |
+| `--checks` | Of `factory gate` and `factory run`: `all`, or `validators` to leave out the judges and approvals. A blocking approval is then skipped, so its gate passes and does not wait. A job without a model uses `validators` | `all` |
 | `--progress` | How `factory produce` shows a run: `auto`, `live` or `plain` | `auto`: the live view in a terminal, lines everywhere else |
 
 The command `factory summary [run]` prints one Markdown page about a run: the request, what changed, the checks, the findings that are still open, the report of the last agent and the cost. `run` is an id or `latest`. The `git-release` package puts this page into the commit message, and a merge request shows it as its description.

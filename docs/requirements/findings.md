@@ -37,36 +37,11 @@ Behaviour that contradicts what the code itself, its help text or its documents 
 
 ## Documents that are out of date
 
-### `docs/run-the-factory.md`
+### `README.md`
 
 | Where | The document says | The code does |
 |---|---|---|
-| "3. Validate the factory and the contracts" | `factory validate` prints "4 contract(s)". | `validateCmd` counts the installed packages that ship a contract. The repository root and `examples/shop` print 7. |
-| "3. Validate the factory and the contracts" | The engine rejects a contract with a wrong structure, one that names a component it does not define, or one that declares a skill the package does not contain. | It also rejects an instruction that the package does not ship, a judge rubric that is missing or outside the package, a contract whose `package` differs from the name in the `apm.yml`, a lock entry whose `repo_url` leaves `apm_modules/`, a contract that requires its own package, and a failure policy on an entry without a validator or judge. |
-| "4. See what the packages add to each step" | The sample of `factory plan` shows `outer/plan` with one instruction and one check, and no actions. | `factory plan` in the repository root also shows the checks of `tasks`, a judge at `outer/specify`, the action `go-tdd/gofmt-fix` at four steps, and the checks of `go-security` at four steps. The sample predates the package `tasks` and the actions. |
-| "5. Get the brief of a step" | The brief is the instructions and the skills. | The brief also holds the actions of the step. The text output does not show them, only `--json` does. A step with actions only prints "no skills or instructions". |
-| "7. Run all gates" | The engine stops after the first gate that fails. | `runCmd` also stops at the first gate that waits for an approval, with exit code 3. |
-| "Exit codes and flags", `--checks` | `validators` leaves out the judges and the approvals. | A blocking approval is skipped, so a gate that has one passes instead of waiting. The guide does not say that such a gate can then not be pending. |
-| "Exit codes and flags" | Exit code 0 means the gate passed, and warnings are possible. The table names no exit code for a run that stopped. | `factory produce` returns 0 for a completed run and for a stopped one, after `--until` or after Ctrl-C. The help says "0 completed or stopped as asked". |
-| "Stop, continue and look at a run" | The first step that did not pass starts with its gate. | The step starts with its gate only when its work was done. A step whose work did not finish starts with its work again: a session cut off by Ctrl-C, a run that failed for integrity or budget, and a run that gave up on a failed action. |
-| "Stop, continue and look at a run", `factory status` | In a terminal, it shows the tree of the live view. | It shows the tree only when the output is a terminal that can show the live view and the factory definition loads. Otherwise it prints lines. |
-| "Settings: runner.yaml" | `go-factory` protects `specs/` and `plans/` in the inner loop and `plans/` at `outer/review`, and sets nothing for `outer/scenarios`. | `packages/go-factory/runner.yaml` also protects `app/acceptance/` in the inner loop and at `outer/review`, and protects `specs/` and `plans/` at `outer/scenarios`. |
-| "Write the intent", rule `placeholder` | An intent must not use `TBD`, `TODO` or `?` as the text of a section. | `Lint` also refuses `to do`, `to be defined`, `to be decided`, `n/a`, `na`, `-`, `...`, `xxx`, and `None` or `nothing` in three sections. |
-| "Write the intent", rule `author` | Name the author as `Author: <name>. Status: draft.` | `Lint` checks only a line that starts with `Author:`. The status is optional. A text without the title heading gets no author finding. |
-| "Write the intent", `factory intent lint` | Exit code 0 if the intent meets the rules, 1 if it has findings. | Exit code 2 when the file cannot be read. |
-| "Write the intent", `factory intent new` and `factory intent draft` | No precondition is named. | Both open the workspace first. Without a factory that can run they exit 2 and write nothing. `factory intent lint` reads only the file. |
-| "Run the evals" | The evals need `apm`, `claude` and `git`. | They also need `go` on the PATH, and fail before any test without it. |
-| "Run the evals", `TestJudges` | It gives two code samples to the gate of `outer/review` and fails if `code-quality` gets either wrong. | It has ten samples for five judges at `outer/review`, `outer/specify` and `outer/scenarios`. Some give the gate a request file. |
-| "Run the evals", `TestRequests` | It writes `summary.txt`. | It writes `summary.txt` and `summary.json`. |
-| "Run the evals", last paragraph | To add a sample, put its `app/` directory into `evals/testdata/judges/<name>/`. | The whole tree of the sample is copied, for example `plans/`, and a row can name a request instead of a tree. |
-
-### `docs/run-in-a-pipeline.md`
-
-| Where | The document says | The code does |
-|---|---|---|
-| "2. What the commit carries" | The body holds the summary of the run from `## Checks` on, the same page as `factory summary`. | The body holds the summary as it was when the release step started. See F-10. |
-| "6. What the handoff checks" | The request comes from the newest commit of the run, that is, its message. | `factory-gates.gitlab-ci.yml` first takes the file that the trailer `Factory-Request-File` of that commit names, when it is in the workspace. Only without it does it take the whole message, which also holds the summary and the trailers. |
-| "8" | `factory-tools` holds the variables and the setup that every job needs. | `factory-merge-request` does not extend `.factory-tools`. It uses only the variable `FACTORY_IMAGE` and the script `.factory-change`, and installs neither APM, nor the engine, nor the packages. |
+| The pictures `docs/diagrams/software-factory-implementation.svg`, under "The idea" and at the top of `docs/run-the-factory.md`, and `docs/diagrams/software-factory-architecture.svg`, under "Architecture" | The factory is built from five packages: `go-factory`, `spec-as-code`, `go-tdd`, `code-review` and `sign-off`. The outer loop has no step `scenarios`. The first picture says "2 loops · 9 steps". | `examples/shop/apm.yml` installs eight packages, also `go-acceptance`, `tasks` and `go-security`. `packages/go-factory/factory.yaml` has the step `outer/scenarios`, so 10 steps. |
 
 ### `docs/start-a-new-factory.md`
 
@@ -82,7 +57,7 @@ Behaviour that contradicts what the code itself, its help text or its documents 
 | Doc comment of `gate.Resolve` in `internal/gate/resolve.go`; package comment of `internal/check` | `Resolve` collects the validators and judges. The package runs a validator or a judge. | `Resolve` also collects approvals and sorts them last. The package also holds `ApprovalRunner`. |
 | `schemas/contract.schema.yaml`, `run.exec` | The host writes a JSON request to stdin and reads a JSON verdict from stdout. | For an action, `Exec` reads a reply with `ok` and `findings`, not a verdict with `pass`. The description of the type `action` does not name the reply. |
 | `.claude/skills/factory-package-authoring/SKILL.md`, "A validator" | Test a validator with `fixture.Request` from the `internal/fixture` of the package. | `packages/spec-as-code` and `packages/git-release` have no `internal/fixture`. |
-| `packages/gitlab-pipeline/ci/factory-tools.gitlab-ci.yml`, header | The file holds the tools that every job of the factory needs. | See the row on `docs/run-in-a-pipeline.md`, "8", above. |
+| `packages/gitlab-pipeline/ci/factory-tools.gitlab-ci.yml`, header | The file holds the tools that every job of the factory needs. | `factory-merge-request` does not extend `.factory-tools`. It uses only the variable `FACTORY_IMAGE` and the script `.factory-change`, and installs neither APM, nor the engine, nor the packages. |
 | `.github/workflows/ci.yml`, with "Exit codes and flags" of `docs/run-the-factory.md` | A job without a model uses `--checks validators`. | The workflow runs `factory gate --loop outer --step specify` without it. It relies on the judge `intent-coverage` being skipped because no request is given, as its comment says. |
 
 ## Design documents that the code has moved on from

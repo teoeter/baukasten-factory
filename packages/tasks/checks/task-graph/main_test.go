@@ -157,6 +157,22 @@ func TestOfSeveralChangedPlansOnlyTheOneWithoutATaskFileIsReported(t *testing.T)
 	}
 }
 
+func TestAChangedOlderPlanWithoutATaskFileIsToldToBeUndoneWhenTheChangeHasATaskFile(t *testing.T) {
+	older := "plans/PLAN-001-older.md"
+	more := map[string]string{older: "# PLAN-001"}
+
+	findings := run(t, changed(workspace(t, goodTasks, more), useCase1, older, plan, taskFile))
+
+	if !slices.Equal(fixture.Rules(findings), []string{"no-task-file"}) || findings[0].Artifact != older {
+		t.Fatalf("findings = %+v, want only %s reported", findings, older)
+	}
+	// Writing a second task file would only lead to one-task-file, so the
+	// way out is to undo the change to the older plan.
+	if !strings.Contains(findings[0].Message, "undo the change to "+older) {
+		t.Errorf("message = %q, want it to say to undo the change to %s", findings[0].Message, older)
+	}
+}
+
 func TestTwoTaskFilesInOneChangeAreReported(t *testing.T) {
 	other := "plans/PLAN-003-more.tasks.yaml"
 

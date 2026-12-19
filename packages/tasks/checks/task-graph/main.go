@@ -61,9 +61,15 @@ func check(req protocol.Request) ([]protocol.Finding, error) {
 		// it is.
 		for _, p := range plans {
 			want := strings.TrimSuffix(p, ".md") + suffix
-			if !slices.Contains(existing, want) {
-				findings = append(findings, protocol.Finding{Artifact: p, Rule: "no-task-file", Message: fmt.Sprintf("The plan %s has no task file. Write %s beside it, as the instruction task-split says.", p, want)})
+			if slices.Contains(existing, want) {
+				continue
 			}
+			msg := fmt.Sprintf("The plan %s has no task file. Write %s beside it, as the instruction task-split says.", p, want)
+			if len(taskFiles) > 0 {
+				// A second task file would only be reported as one-task-file.
+				msg = fmt.Sprintf("The plan %s has no task file, and this change touched the task file %s. A change has one plan and one task file. If %s is the plan of this change, write %s and leave the other task file as it was. If it is an earlier plan, undo the change to %s and put what it adds in the plan of this change.", p, strings.Join(taskFiles, ", "), p, want, p)
+			}
+			findings = append(findings, protocol.Finding{Artifact: p, Rule: "no-task-file", Message: msg})
 		}
 	}
 

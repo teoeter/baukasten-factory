@@ -16,7 +16,7 @@ The package `gitlab-pipeline` holds the GitLab CI files and nothing else. It has
 ## Consequences
 - A repository includes all jobs or some of them. A team whose developers run the factory on their machines leaves out `factory-produce`.
 - A team on another forge writes a package like `gitlab-pipeline` with three commands of the engine, `factory produce --intent`, `factory run --checks validators` and `factory summary`, and changes nothing else.
-- The pipeline needs two CI variables of the project: a key for the models and a token that may push and open merge requests.
+- The pipeline needs one CI variable of the project: a key for the models. A token that may push and open merge requests is optional. Without it the jobs use the credentials of their environment.
 - The engine must run without a terminal and report with exit codes (BR-0207).
 - BR-0404 follows from this decision.
 

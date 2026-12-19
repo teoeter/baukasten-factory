@@ -48,7 +48,9 @@ func Mutants(file string, src []byte) ([]Mutant, error) {
 	}
 	var cands []candidate
 	for _, d := range f.Decls {
-		if fn, ok := d.(*ast.FuncDecl); ok && fn.Body != nil {
+		// func main of a command only wires the parts together. A test
+		// cannot call it, so its mutants would only survive.
+		if fn, ok := d.(*ast.FuncDecl); ok && fn.Body != nil && !isMain(f, fn) {
 			cands = append(cands, collect(fn.Body)...)
 		}
 	}
@@ -70,6 +72,11 @@ func Mutants(file string, src []byte) ([]Mutant, error) {
 		out = append(out, Mutant{File: file, Line: fset.Position(c.pos).Line, Operator: c.operator, Source: buf.Bytes()})
 	}
 	return out, nil
+}
+
+// isMain says whether fn is the func main of package main.
+func isMain(f *ast.File, fn *ast.FuncDecl) bool {
+	return f.Name.Name == "main" && fn.Recv == nil && fn.Name.Name == "main"
 }
 
 func collect(body *ast.BlockStmt) []candidate {

@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"slices"
 	"testing"
+	"time"
 
 	"go-tdd/internal/fixture"
 	"go-tdd/internal/protocol"
@@ -185,5 +186,66 @@ func TestAModuleWithoutGoModIsLeftToGoTest(t *testing.T) {
 	})
 	if got := run(t, req); len(got) != 0 {
 		t.Fatalf("findings = %+v, want none", got)
+	}
+}
+
+func TestTestsThatFailInACopyAreReported(t *testing.T) {
+	req := fixture.Request(t, map[string]string{
+		"specs/x.md":  "x",
+		"app/go.mod":  goMod,
+		"app/calc.go": greaterSrc,
+		"app/calc_test.go": `package app
+
+import (
+	"os"
+	"testing"
+)
+
+func TestGreater(t *testing.T) {
+	if _, err := os.ReadFile("../specs/x.md"); err != nil {
+		t.Fatal(err)
+	}
+	if !Greater(2, 1) || Greater(1, 2) || Greater(1, 1) {
+		t.Error("wrong")
+	}
+}
+`,
+	})
+	got := run(t, req)
+	if rules := fixture.Rules(got); !slices.Equal(rules, []string{"tests-fail-in-copy"}) {
+		t.Fatalf("rules = %v, want [tests-fail-in-copy]", rules)
+	}
+	if got[0].Artifact != "app" || got[0].Line != 0 {
+		t.Errorf("finding = %+v, want app without a line", got[0])
+	}
+}
+
+// greaterModule copies a module with Greater and strong tests to a new
+// directory, as check does before the warm-up.
+func greaterModule(t *testing.T) string {
+	t.Helper()
+	req := fixture.Request(t, map[string]string{
+		"app/go.mod":       goMod,
+		"app/calc.go":      greaterSrc,
+		"app/calc_test.go": greaterStrong,
+	})
+	return filepath.Join(req.Workspace, "app")
+}
+
+func TestAWarmUpThatRunsOutOfTimeIsAnError(t *testing.T) {
+	if _, _, err := warm(greaterModule(t), time.Nanosecond); err == nil {
+		t.Fatal("want an error")
+	}
+}
+
+func TestMutantsThatAllRanOutOfTimeAreAnError(t *testing.T) {
+	dir := greaterModule(t)
+	ms, err := Mutants("app/calc.go", []byte(greaterSrc))
+	if err != nil {
+		t.Fatal(err)
+	}
+	originals := map[string][]byte{"app/calc.go": []byte(greaterSrc)}
+	if got, err := judge(dir, ms, originals, time.Now(), time.Nanosecond); err == nil {
+		t.Fatalf("findings = %+v, want an error", got)
 	}
 }

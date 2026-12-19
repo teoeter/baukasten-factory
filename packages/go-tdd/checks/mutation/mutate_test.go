@@ -194,3 +194,49 @@ func TestAFileThatDoesNotParseIsAnError(t *testing.T) {
 		t.Fatal("want an error")
 	}
 }
+
+func TestTheBodyOfFuncMainIsNotMutatedButOtherFunctionsOfPackageMainAre(t *testing.T) {
+	src := []byte(`package main
+
+func main() {
+	if err := run(); err != nil {
+		panic(err)
+	}
+}
+
+func run() error {
+	if 1 < 2 {
+		return nil
+	}
+	return nil
+}
+
+type T struct{}
+
+func (T) main() {
+	println(1 < 2)
+}
+`)
+	ms, err := Mutants("app/cmd/x/main.go", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var lines []int
+	for _, m := range ms {
+		lines = append(lines, m.Line)
+	}
+	for _, l := range lines {
+		if l >= 3 && l <= 7 {
+			t.Errorf("a mutant at line %d is in func main: %v", l, lines)
+		}
+	}
+	if !slices.Contains(lines, 10) || !slices.Contains(lines, 19) {
+		t.Errorf("lines = %v, want mutants in run (10) and in the method main (19)", lines)
+	}
+}
+
+func TestFuncMainOfAnotherPackageIsMutated(t *testing.T) {
+	if got := operators(t, "func main() { println(1 < 2) }"); len(got) == 0 {
+		t.Fatal("want mutants of main outside package main")
+	}
+}

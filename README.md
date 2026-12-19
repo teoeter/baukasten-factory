@@ -2,7 +2,9 @@
 
 **Build your software factory from packages. One team defines the steps. Other teams add the components.**
 
-Baukasten Factory is a modular agentic software factory that is defined completely as code. It is the test of a pattern, [Federated Gate Contracts](https://github.com/teoeter/baukasten): each package declares where it takes part in the factory, so the team that runs the factory does not need to know the internal structure of each package. *Baukasten* is the German word for a construction kit.
+Baukasten Factory lets one team define the steps of an agentic software factory as code, and lets every other team add its knowledge to those steps as an installed package, without a change to the factory or the engine. See the [mission](MISSION.md).
+
+It is the test of a pattern, [Federated Gate Contracts](https://github.com/teoeter/baukasten): each package declares where it takes part in the factory, so the team that runs the factory does not need to know the internal structure of each package. *Baukasten* is the German word for a construction kit.
 
 > **Status:** an experiment. Early draft, format version `fgc/v1alpha1`. The format and the engine can change. If you think that the pattern goes in the wrong direction, [open an issue](https://github.com/teoeter/baukasten-factory/issues).
 
@@ -74,7 +76,7 @@ This repository contains the engine (the `factory` command) and an example facto
 
 ![The workbench asks how to say what the factory should build: write or paste an intent, from a ticket, a wizard, an interview with Claude, or just a sentence. The review screen says for each section of an intent whether it meets the rules, and shows the text of the intent](docs/diagrams/workbench-intent.svg)
 
-The example factory is built from eight packages:
+The example workspace installs the first eight packages of the table below. It does not install `git-release` and `gitlab-pipeline`: they hand a change over as a merge request. The repository root also installs `factory-authoring`, which has no contract and extends no step. It gives the skill `factory-package-authoring` to the people who maintain the factory.
 
 | Package | Extends | With |
 |---|---|---|
@@ -119,6 +121,8 @@ bin/factory gate --loop outer --step specify # runs the gate of one step
 gate outer/specify: PASS
   pass    spec-as-code/use-case-template (validator, block)
   pass    spec-as-code/rule-references (validator, block)
+  skipped spec-as-code/intent-coverage (judge, block)
+          this check reads the change request, and this gate has none: give one with --request-file
 ```
 
 The gate checks the sample specifications in [`specs/`](specs).
@@ -190,7 +194,7 @@ Press `?` to see the keys of a screen, and `c` to see the command that a pipelin
 
 ### In a pipeline: the commands
 
-Each command works without a terminal, prints JSON with `--json`, and reports its result as an exit code: 0 passed or completed, 1 failed, 2 configuration error, 3 waiting for approval. In a pipe or a CI job, `factory` never opens the workbench.
+Each command works without a terminal, prints JSON with `--json`, and reports its result as an exit code: 0 passed, completed or stopped as asked, 1 failed, 2 configuration error, 3 waiting for approval. In a pipe or a CI job, `factory` never opens the workbench.
 
 ```sh
 bin/factory produce --request-file request.md --json > run.json
@@ -240,6 +244,20 @@ The plan shows the new package at each step that it extends. For the fields of a
 ## Architecture
 
 ![The architecture of the factory: five packages define and extend the steps, the engine assembles the factory and runs it, and each step has an agent and a gate](docs/diagrams/software-factory-architecture.svg)
+
+The [architecture](docs/architecture/README.md) has the views of the factory and the decisions that explain them.
+
+## Documentation
+
+These documents say why the factory exists, what it does, how it is built and how to use it.
+
+| Document | What it answers |
+|---|---|
+| [`MISSION.md`](MISSION.md) | Why the project exists, for whom, and what it does not do |
+| [`CONSTITUTION.md`](CONSTITUTION.md) | The principles that every change must keep |
+| [Requirements](docs/requirements/README.md) | What the factory does: use cases with acceptance criteria, business rules, actors, and what the reverse engineering found |
+| [Architecture](docs/architecture/README.md) | How it is built: views at the four levels of the C4 model, and the decisions |
+| Guides: [`docs/run-the-factory.md`](docs/run-the-factory.md), [`docs/run-in-a-pipeline.md`](docs/run-in-a-pipeline.md), `docs/start-a-new-factory.md` | How to use it |
 
 ## License
 

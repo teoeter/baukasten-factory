@@ -1,0 +1,64 @@
+# Federated Gate Contract for the tasks package.
+# Specification: schemas/contract.schema.yaml (fgc/v1alpha1)
+apiVersion: fgc/v1alpha1
+kind: Contract
+package: tasks
+
+# The task file names the use cases of spec-as-code and sits beside the plan
+# that go-tdd writes.
+requires: [spec-as-code, go-tdd]
+
+components:
+  task-split:
+    type: instruction
+    description: How to split the plan into a task file that the factory works through one task after the other.
+
+  task-focus:
+    type: instruction
+    description: How to work on the one task of the plan that the step is told about.
+
+  task-graph:
+    type: validator
+    description: The task file of the change is valid, covers every use case the change touched, names only use cases that exist, and has no task with more than 5 files that are not tests.
+    artifacts: ["specs/use-cases/*.md", "plans/*.md", "plans/*.tasks.yaml"]
+    run:
+      exec: [go, run, ./checks/task-graph]
+
+  task-scope:
+    type: validator
+    description: Inside a task, every file the step changed is named by the task or is a test.
+    artifacts: ["app/**"]
+    run:
+      exec: [go, run, ./checks/task-scope]
+
+extends:
+  # The plan step writes the task file beside the plan. Its gate checks the
+  # file before the engine runs it.
+  - loop: outer
+    step: plan
+    with: [task-split, task-graph]
+
+  # The steps of the inner loop run once for each task. Their agents keep
+  # to it.
+  - loop: inner
+    step: implement
+    with: [task-focus]
+  - loop: inner
+    step: verify
+    with: [task-focus]
+  - loop: inner
+    step: refine
+    with: [task-focus]
+
+  # A file outside the task is worth a look, not a stop: the gate warns.
+  # Without a file under app/ there is nothing to look at.
+  - loop: inner
+    step: verify
+    with: [task-scope]
+    on_fail: warn
+    on_empty: skip
+  - loop: inner
+    step: refine
+    with: [task-scope]
+    on_fail: warn
+    on_empty: skip

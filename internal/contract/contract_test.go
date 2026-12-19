@@ -383,3 +383,36 @@ func TestParseRejectsAFailurePolicyOnAnEntryWithActionsOnly(t *testing.T) {
 		t.Errorf("Parse error = %v, want one naming on_fail", err)
 	}
 }
+
+func TestLoadTheTasksContract(t *testing.T) {
+	c, err := Load("../../packages/tasks/contract.yaml")
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+
+	if c.Package != "tasks" || len(c.Components) != 4 || len(c.Extends) != 6 {
+		t.Fatalf("package=%s components=%d extends=%d, want tasks 4 6", c.Package, len(c.Components), len(c.Extends))
+	}
+	plan := c.Extends[0]
+	if plan.Loop != "outer" || plan.Step != "plan" || strings.Join(plan.With, ",") != "task-split,task-graph" {
+		t.Errorf("first entry = %+v, want outer/plan with task-split and task-graph", plan)
+	}
+	var focus, scope []string
+	for _, ext := range c.Extends[1:] {
+		switch strings.Join(ext.With, ",") {
+		case "task-focus":
+			focus = append(focus, ext.Loop+"/"+ext.Step)
+		case "task-scope":
+			scope = append(scope, ext.Loop+"/"+ext.Step)
+			if ext.OnFail != OnFailWarn || ext.OnEmpty != OnEmptySkip {
+				t.Errorf("task-scope at %s/%s: on_fail %q, on_empty %q; want warn and skip", ext.Loop, ext.Step, ext.OnFail, ext.OnEmpty)
+			}
+		}
+	}
+	if strings.Join(focus, ",") != "inner/implement,inner/verify,inner/refine" || strings.Join(scope, ",") != "inner/verify,inner/refine" {
+		t.Errorf("task-focus at %v, task-scope at %v", focus, scope)
+	}
+	if got := c.Components["task-graph"].Run.Exec; strings.Join(got, " ") != "go run ./checks/task-graph" {
+		t.Errorf("exec = %v", got)
+	}
+}

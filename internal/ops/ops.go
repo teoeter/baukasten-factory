@@ -146,9 +146,11 @@ func (s *Session) Summary(run *journal.Run) (report.SummaryInput, error) {
 }
 
 // Summarise is the text of the summary of run, for the runner to keep on
-// disk. A change that cannot be read leaves the stat out.
+// disk. A change that cannot be read leaves the stat out, and the summary
+// says why.
 func (s *Session) Summarise(run *journal.Run) string {
-	in, _ := s.Summary(run)
+	in, err := s.Summary(run)
+	in.StatErr = err
 	var b strings.Builder
 	report.Summary(&b, in)
 	return b.String()

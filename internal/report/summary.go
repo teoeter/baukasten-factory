@@ -15,6 +15,9 @@ import (
 type SummaryInput struct {
 	Run  *journal.Run
 	Stat string // what changed, as git prints it; empty when not known
+	// StatErr says why the change could not be read. Nil when it was read
+	// or when the run did not start from a commit.
+	StatErr error
 }
 
 // Summary prints one Markdown page about a run. It becomes the description
@@ -38,6 +41,8 @@ func Summary(w io.Writer, in SummaryInput) {
 			fmt.Fprintf(w, "    %s\n", line)
 		}
 		fmt.Fprintln(w)
+	} else if in.StatErr != nil {
+		fmt.Fprintf(w, "Not known: the change could not be read (%s).\n\n", in.StatErr)
 	} else {
 		fmt.Fprintf(w, "Not known: the run did not start from a commit.\n\n")
 	}

@@ -290,3 +290,19 @@ func TestChangeComparesWithTheCommitOfTheWorkspaceByDefault(t *testing.T) {
 		t.Errorf("touched %v, want specs/a.md only", got)
 	}
 }
+
+func TestTheSummaryOfARunWhoseChangeCannotBeReadSaysSo(t *testing.T) {
+	ws := factorytest.Workspace(t, factorytest.Passing)
+	factorytest.Commit(t, ws)
+	run, err := open(t, ws).Start("Customers can cancel an order.", false, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	run.Origin.Commit = "0000000000000000000000000000000000000000"
+
+	got := open(t, ws).Summarise(run)
+
+	if strings.Contains(got, "did not start from a commit") || !strings.Contains(got, "Not known: the change could not be read") {
+		t.Errorf("summary =\n%s\nwant it to say that the change could not be read", got)
+	}
+}

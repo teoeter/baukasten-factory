@@ -2,6 +2,7 @@ package report
 
 import (
 	"bytes"
+	"errors"
 	"strings"
 	"testing"
 
@@ -114,5 +115,12 @@ func TestTheNewestGateResultOfAStepCounts(t *testing.T) {
 	run.Attempts[1].Gate.Checks[0].Findings = []check.Finding{{Message: "old finding"}}
 	if got := summarise(SummaryInput{Run: run}); strings.Contains(got, "old finding") {
 		t.Errorf("a finding of an old gate result is open:\n%s", got)
+	}
+}
+
+func TestTheSummaryOfARunWhoseChangeCannotBeReadSaysWhy(t *testing.T) {
+	got := summarise(SummaryInput{Run: summaryRun(), StatErr: errors.New("git diff failed")})
+	if !strings.Contains(got, "## What changed\n\nNot known: the change could not be read (git diff failed).\n") {
+		t.Errorf("summary lacks the reason:\n%s", got)
 	}
 }

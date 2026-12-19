@@ -737,7 +737,7 @@ most frequent findings
 | `sessions for each run` | More than 1.0: the gate sent the work back to the agent |
 | `gate failed` | How many times the gate of the step failed, of the times it ran |
 | `failed` of a check | How many times the check did not pass, of the times it gave a result. A check that often fails shows a weak instruction, or a check that is too strict |
-| `escalated to a person` | Runs that failed because a gate still failed after the last attempt. A person had to take them over |
+| `escalated to a person` | Runs that failed because a gate still failed after the last attempt, or because an action failed that no agent could repair. A person had to take them over |
 | `first pass` | In how many runs the first gate of the step did not fail: the work was right at once |
 | `most frequent findings` | The rules and criteria that failed most often, as check and rule or criterion |
 | `tool call(s) were refused` | What agents tried outside the tools of their step |

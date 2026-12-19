@@ -139,15 +139,16 @@ func withFindings(c gate.CheckResult, findings ...check.Finding) gate.CheckResul
 	return c
 }
 
-func TestARunThatGaveUpAtAGateIsEscalated(t *testing.T) {
+func TestARunThatGaveUpAtAGateOrOnAnActionIsEscalated(t *testing.T) {
 	s := Summarise([]*journal.Run{
 		{ID: "1", Status: journal.Failed, Reason: journal.ReasonGate},
 		{ID: "2", Status: journal.Failed, Reason: journal.ReasonBudget},
 		{ID: "3", Status: journal.Completed},
+		{ID: "4", Status: journal.Failed, Reason: journal.ReasonAction},
 	})
 
-	if s.Escalated != 1 {
-		t.Errorf("escalated = %d, want 1: only the run that gave up at a gate", s.Escalated)
+	if s.Escalated != 2 {
+		t.Errorf("escalated = %d, want 2: the run that gave up at a gate and the one whose action failed", s.Escalated)
 	}
 }
 

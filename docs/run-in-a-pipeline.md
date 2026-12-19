@@ -40,7 +40,7 @@ Author: ana. Status: draft.
 | Step | Check | Kind | Result |
 |---|---|---|---|
 | outer/build | go-tdd/go-test | validator | pass |
-| outer/review | code-review/code-quality | judge | pass (0.86) |
+| outer/review | code-review/code-quality | judge | pass, 0.86 of 0.75 |
 
 ## How the run went
 ...
@@ -151,6 +151,8 @@ You can run the factory in the workbench or with `factory produce`, with `git-re
 git push -u origin factory/<run id>
 ```
 
+The run leaves your workspace on the branch `factory/<run id>`. After the push, switch back to the branch you were on, for example `git switch main`. Otherwise your next commit goes onto the branch of the run.
+
 The branch pipeline runs the gates (job `factory-gates`) and opens the merge request (job `factory-merge-request`). The two jobs run for every branch `factory/*`, whether a job or a developer made it.
 
 ## 6. What the handoff checks
@@ -162,7 +164,7 @@ The job `factory-gates` runs `factory run --checks validators --base <base> --re
 - The request comes from the commit of the run: the newest commit between the base and the head that has a `Factory-Run` trailer, else the head. A developer may push a fix on top of the branch. Its message is not the request, so the job looks past it.
 - The request is there for a validator that asks for it with `context: [request]`. Without a request the gate skips such a check. No validator of the shipped packages asks for it today. A package of your own may.
 
-The judges ran in the run. Their scores are in the description of the merge request.
+The judges ran in the run. Their scores are in the description of the merge request, as in `pass, 0.86 of 0.75`: the result, the score and the lowest score that passes.
 
 The job `factory-merge-request` runs after `factory-gates` passed. It opens a merge request from the branch to the default branch, with the subject of the commit of the run as title and its body as description. If a merge request for the branch is open, it does nothing.
 

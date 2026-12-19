@@ -18,7 +18,7 @@ This directory says what Baukasten Factory does, reverse engineered from its doc
 - Main flows and alternative flows name no command, file or Go package. These go into `Traceability`.
 - Every flow has its own Gherkin scenario, in its own `gherkin` block under a `###` heading that names the flow: one tagged `@main` for the main flow, and one tagged `@alt-2a` for every alternative flow `2a`. A block holds one scenario.
 - Every criterion has one line `# Verified by:`. It names a test file and a test function that exist, as `<file>::<TestName>`, or says `nothing yet`.
-- `go test ./docs` checks these rules.
+- `go test ./docs` checks the sections and their order against the templates, the ids and the file names, and the values of `status`, `kind` and `source`. It checks that every flow has a criterion, that each `gherkin` block holds one scenario under a `###` heading, and that every test named as `<file>::<TestName>`, every cited id and every link exist. Only a review checks that the flows name no command, file or Go package.
 
 ## Actors
 

@@ -25,6 +25,6 @@ None recorded.
 ## Evidence
 - `docs/architecture/templates/adr.md`
 - `docs/architecture/README.md`
-- `docs/docs_test.go::TestEveryUseCaseAndDecisionHasTheSectionsOfItsTemplateInOrder`
-- `docs/docs_test.go::TestEveryCitedIdHasADocument`
+- `docs/docs_test.go::TestEveryDocumentHasTheSectionsOfItsTemplateInOrder`
+- `docs/docs_test.go::TestEveryCitedIdHasADocumentAndEveryLinkHasAFile`
 - `.gitignore`

@@ -1,0 +1,175 @@
+---
+id: UC-0006
+title: Set the limits of a run
+primary_actor: factory-operator
+status: implemented
+---
+# UC-0006 Set the limits of a run
+
+## Goal
+The factory operator wants to decide how the agents of a run work and how far they can go: the model, the tools, the attempts, the time and cost limits, and the paths that an agent must not change. Each run stays under an upper limit of cost, and no package can give an agent a tool that the factory operator denies.
+
+## Actors
+- [factory-operator](../actors/factory-operator.md) (primary)
+- [requester](../actors/requester.md)
+- [coding-agent](../actors/coding-agent.md)
+
+## Preconditions
+- The factory definition and the installed contracts are valid.
+
+## Main flow
+1. The factory operator writes the runner settings of the project: the cost limit of a run, what each task adds to it, the denied tools, the settings for every step, and the settings of single steps.
+2. The requester starts a run.
+3. The factory reads the runner settings of the project.
+4. The factory checks the runner settings against their format, checks that every step they name is a step of the factory, and checks that every protected path is inside the project.
+5. Before each agent session, the factory takes the settings of its step: the settings for every step, with each field that the step sets laid over them.
+6. The factory gives the agent the tools of its step and the tools that the guidance of the step needs, without the denied tools.
+7. The factory gives the agent session the model, the time limit and the cost limit of its step, and at most what is left of the cost limit of the run.
+8. The factory tells the agent the paths that its step protects, and gives it no tool to change them.
+9. The factory repeats the work of a step at most as many times as the attempts of that step allow.
+
+## Alternative flows
+- 3a. The project has no runner settings and the factory definition comes from a package: the factory reads the runner settings of that package, and the flow continues at step 4.
+- 3b. Neither the project nor the package of the factory definition has runner settings: the factory uses the built-in settings, which give an agent read and edit tools, 3 attempts, 30 minutes for each session and no cost limit, and the flow continues at step 5.
+- 3c. The requester names a file of runner settings for the run: the factory reads that file, and when the file does not exist it uses the built-in settings; the flow continues at step 4.
+- 4a. The runner settings break their format, name a step that the factory does not have, or protect a path outside the project: the factory reports a configuration error and starts no run, and the use case ends.
+- 6a. The guidance of a step needs a tool that the runner settings deny: the factory leaves the tool out, reports it as refused, and the flow continues at step 7.
+- 7a. The run works through tasks: the cost limit of the run grows by what each task adds, for every task of the plan, and the flow continues at step 8.
+- 7b. The agent sessions of the run have spent its cost limit: the factory starts no further session, and the run fails because of its budget.
+- 8a. An agent changes a path that its step protects: the run fails without a further attempt.
+- 9a. The work of a step uses up its attempts and the gate still fails: the run fails at that step, and no later step starts.
+
+## Postconditions
+- Every agent session of the run had the settings of its step, without a denied tool.
+- The agent sessions of the run spent no more than the cost limit of the run.
+
+## Business rules
+- BR-0202
+- BR-0204
+- BR-0205
+- BR-0302
+- BR-0303
+
+## Acceptance criteria
+
+### Main flow
+```gherkin
+@AC-0006-01 @main @BR-0202
+Scenario: A step takes the settings for every step and overrides single fields
+  # Verified by: internal/runcfg/runcfg_test.go::TestAStepOverridesSingleFieldsAndInheritsTheRest
+  Given runner settings whose settings for every step name a model, 2 attempts and a cost limit for a session
+  And settings of one step that name its own tools and 4 attempts
+  When the factory takes the settings of that step
+  Then the step gets 4 attempts and its own tools
+  And the step keeps the model and the cost limit of a session from the settings for every step
+```
+
+### 3a. The runner settings of the factory package
+```gherkin
+@AC-0006-02 @alt-3a
+Scenario: The runner settings come from the package of the factory unless the project has its own
+  # Verified by: internal/cli/produce_test.go::TestTheRunnerSettingsComeFromTheFactoryPackageUnlessTheWorkspaceHasItsOwn
+  Given a factory definition that comes from an installed package
+  And runner settings of that package that name a step the factory does not have
+  When the requester starts a run
+  Then the command reports a configuration error that names the step
+  And when the project has valid runner settings of its own, the run starts and completes
+```
+
+### 3b. No runner settings
+```gherkin
+@AC-0006-03 @alt-3b @BR-0202
+Scenario: Without runner settings the built-in settings apply
+  # Verified by: internal/runcfg/runcfg_test.go::TestAMissingFileGivesTheBuiltInDefaults
+  Given no runner settings
+  When the factory takes the settings of a step
+  Then the step gets the default model of the agent, 3 attempts and 30 minutes for a session
+  And the agent gets read and edit tools only
+  And the run has no cost limit
+```
+
+### 3c. A named file of runner settings
+```gherkin
+@AC-0006-04 @alt-3c
+Scenario: The factory reads the runner settings from the file that is named
+  # Verified by: nothing yet
+  Given a file of runner settings that is not the default one
+  When the requester starts a run and names that file
+  Then the factory reads the runner settings from that file
+```
+
+### 4a. The runner settings are not valid
+```gherkin
+@AC-0006-05 @alt-4a
+Scenario: Runner settings for a step the factory lacks are a configuration error
+  # Verified by: internal/cli/produce_test.go::TestProduceRejectsRunnerSettingsForAnUnknownStep
+  Given runner settings that name a step the factory does not have
+  When the requester starts a run
+  Then the command reports a configuration error
+  And the message names the step
+```
+
+### 6a. A denied tool
+```gherkin
+@AC-0006-06 @alt-6a @BR-0205
+Scenario: A tool that the runner settings deny is not granted when a package asks for it
+  # Verified by: internal/runner/runner_test.go::TestAnAgentGetsTheToolsThatTheGuidanceOfItsStepNeeds
+  Given an instruction of a package that needs a shell tool and a tool that the runner settings deny
+  When the factory starts the agent of the step that loads the instruction
+  Then the agent gets the shell tool beside the tools of its step
+  And the agent does not get the denied tool
+  And the factory reports that the runner settings deny the tool for that step
+```
+
+### 7a. Tasks raise the cost limit
+```gherkin
+@AC-0006-07 @alt-7a @BR-0204
+Scenario: Each task adds to the cost limit of the run
+  # Verified by: internal/runner/tasks_test.go::TestEachTaskAddsToTheBudgetOfTheRun
+  Given runner settings with a cost limit of 1 US dollar for a run and 0.5 US dollars for each task
+  And a plan with two tasks
+  When the run works through the tasks
+  Then the cost limit of the run is 2 US dollars
+  And the run completes
+```
+
+### 7b. The cost limit is spent
+```gherkin
+@AC-0006-08 @alt-7b @BR-0204
+Scenario: The run stops when it has spent its cost limit
+  # Verified by: internal/runner/runner_test.go::TestTheRunBudgetLimitsEverySessionAndThenStopsTheRun
+  Given runner settings with a cost limit of 1 US dollar for a run
+  And an agent whose sessions cost 0.6 US dollars each and whose work does not pass the gate
+  When the run starts
+  Then the first session may spend the whole limit and the second only what is left
+  And no third session starts
+  And the run fails because of its budget
+```
+
+### 8a. A protected path is changed
+```gherkin
+@AC-0006-09 @alt-8a @BR-0302 @BR-0303
+Scenario: An agent that changes a path its step protects stops the run
+  # Verified by: internal/runner/runner_test.go::TestAnAgentThatChangesAPathItsStepProtectsStopsTheRun
+  Given runner settings that protect the specifications at a step that writes code
+  When the agent of that step changes a specification
+  Then the run fails because of integrity
+  And the message names the changed file
+```
+
+### 9a. The attempts are used up
+```gherkin
+@AC-0006-10 @alt-9a @BR-0202
+Scenario: The run fails when the attempts of a step are used up
+  # Verified by: internal/runner/runner_test.go::TestARunFailsWhenTheAttemptsAreUsedUp
+  Given the built-in limit of 3 attempts
+  And an agent whose work never passes the gate of its step
+  When the run starts
+  Then the agent works 3 times at that step
+  And the run fails at the gate of that step, and no later step starts
+```
+
+## Traceability
+- Commands: `factory produce --runner <file>`, `factory ui --runner <file>`, `runner.yaml` of the workspace or of the package that ships the factory definition
+- Code: `internal/runcfg`, `internal/ops/ops.go` (`RunnerFile`, `Config`, `Runner`), `internal/runner/runner.go` (`work`, `session`), `internal/runner/tasks.go` (`limit`), `schemas/runner.schema.yaml`, `packages/go-factory/runner.yaml`
+- Documents: [Settings: runner.yaml](../../run-the-factory.md#settings-runneryaml), [Exit codes and flags](../../run-the-factory.md#exit-codes-and-flags)

@@ -129,7 +129,14 @@ func workTree(workspace string) (string, error) {
 			return "", fmt.Errorf("reading the files of the workspace: %w", err)
 		}
 	}
-	if _, err := gitEnv(workspace, env, "add", "--all", "--", ".", ":(exclude).factory"); err != nil {
+	// git add stops with an error when a pathspec names a path that git
+	// ignores, an exclude too. So .factory is excluded only when git does
+	// not ignore it already.
+	add := []string{"add", "--all", "--", "."}
+	if _, err := gitOutput(workspace, "check-ignore", "--quiet", ".factory"); err != nil {
+		add = append(add, ":(exclude).factory")
+	}
+	if _, err := gitEnv(workspace, env, add...); err != nil {
 		return "", fmt.Errorf("reading the files of the workspace: %w", err)
 	}
 	out, err := gitEnv(workspace, env, "write-tree")

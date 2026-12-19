@@ -57,6 +57,21 @@ func TestASnapshotKeepsTheWorkingTreeAndLeavesIndexHeadAndBranchesAlone(t *testi
 	}
 }
 
+func TestASnapshotWorksWhenGitIgnoresTheRunRecords(t *testing.T) {
+	ws, base := committed(t)
+	factorytest.Write(t, ws, ".gitignore", ".factory/\n")
+	factorytest.Write(t, ws, ".factory/runs/r1/run.json", "{}\n")
+
+	commit, err := Snapshot(ws, base, "refs/factory/r1/T1/base")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if got := gitIn(t, ws, "ls-tree", "-r", "--name-only", commit); got != ".gitignore\nspecs/a.md\nspecs/b.md" {
+		t.Errorf("the snapshot holds:\n%s\nwant .gitignore, the two specs and nothing of .factory/", got)
+	}
+}
+
 func TestAFileAnEarlierTaskCreatedIsNoChangeOfTheNextTask(t *testing.T) {
 	ws, base := committed(t)
 	factorytest.Write(t, ws, "specs/c.md", "# C\n") // the first task creates it

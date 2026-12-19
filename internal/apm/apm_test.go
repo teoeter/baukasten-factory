@@ -185,7 +185,7 @@ func TestTheProjectInstallationIsAFactoryBuiltFromPackages(t *testing.T) {
 		t.Fatalf("Installed: %v", err)
 	}
 
-	if got := strings.Join(installed.Names, ","); got != "code-review,go-acceptance,go-factory,go-security,go-tdd,sign-off,spec-as-code" {
+	if got := strings.Join(installed.Names, ","); got != "code-review,factory-authoring,go-acceptance,go-factory,go-security,go-tdd,sign-off,spec-as-code" {
 		t.Errorf("installed = %s", got)
 	}
 	if len(installed.Factories) != 1 || installed.Factories[0].Package != "go-factory" {

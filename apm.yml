@@ -22,4 +22,7 @@ dependencies:
   # Asks a person before release. Remove this line to run the factory
   # without one.
   - ./packages/sign-off
+  # For the people who maintain the factory: how to turn a finding into a
+  # check. It has no contract and extends no step.
+  - ./packages/factory-authoring
   mcp: []

@@ -1,5 +1,5 @@
 lockfile_version: '1'
-generated_at: '2026-12-18T23:43:51.539029+00:00'
+generated_at: '2026-12-19T00:08:21.811992+00:00'
 apm_version: 0.27.0
 dependencies:
 - repo_url: _local/code-review
@@ -12,6 +12,17 @@ dependencies:
     .claude/rules/code-review.md: sha256:8ecb6abfd476b819541d56851d4745d77fa7f33ece8d4e18686f4ca62f8668bd
   source: local
   local_path: ./packages/code-review
+- repo_url: _local/factory-authoring
+  name: factory-authoring
+  version: 0.1.0
+  package_type: apm_package
+  deployed_files:
+  - .claude/skills/factory-package-authoring
+  - .claude/skills/factory-package-authoring/SKILL.md
+  deployed_file_hashes:
+    .claude/skills/factory-package-authoring/SKILL.md: sha256:62ae8581d4867e9a3bc9b05e00f46db60fa158026f256ff73190d19ed3d75a48
+  source: local
+  local_path: ./packages/factory-authoring
 - repo_url: _local/go-acceptance
   name: go-acceptance
   version: 0.1.0
@@ -152,6 +163,24 @@ deployments:
   - ./packages/go-security
   active_owner: ./packages/go-security
   content_hash: sha256:a456c1adb748274b3a12131170422cb2b41f041aea3f1b491e19f5b3bfd92196
+- kind: project-relative
+  target: claude
+  value: .claude/skills/factory-package-authoring
+  runtime: null
+  scope: project
+  owners:
+  - ./packages/factory-authoring
+  active_owner: ./packages/factory-authoring
+  content_hash: null
+- kind: project-relative
+  target: claude
+  value: .claude/skills/factory-package-authoring/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - ./packages/factory-authoring
+  active_owner: ./packages/factory-authoring
+  content_hash: sha256:62ae8581d4867e9a3bc9b05e00f46db60fa158026f256ff73190d19ed3d75a48
 - kind: project-relative
   target: claude
   value: .claude/skills/spec-as-code

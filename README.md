@@ -232,7 +232,7 @@ To add a package to the factory:
 2. Run `apm install`.
 3. Run `bin/factory validate`, then `bin/factory plan`.
 
-The plan shows the new package at each step that it extends. For the fields of a contract and the rules of a gate, see the [format reference](https://github.com/teoeter/baukasten/blob/main/docs/federated-gate-contracts.md).
+The plan shows the new package at each step that it extends. For the fields of a contract and the rules of a gate, see the [format reference](https://github.com/teoeter/baukasten/blob/main/docs/federated-gate-contracts.md). The skill `factory-package-authoring`, from the package `factory-authoring`, takes you through it in a Claude Code session.
 
 > **Security:** validators and agents run commands on your machine. Install only packages that you trust. Use a container or a virtual machine for requests that you do not trust.
 

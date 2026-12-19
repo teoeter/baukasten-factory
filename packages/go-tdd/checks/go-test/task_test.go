@@ -118,3 +118,48 @@ func TestInsideATaskAPendingScenarioThatFailsStillDoesNotRun(t *testing.T) {
 		t.Errorf("findings = %+v, err = %v; want none", findings, err)
 	}
 }
+
+func TestInsideATaskEveryTestOfAPendingScenarioFileIsSkippedWhateverItsName(t *testing.T) {
+	oddlyNamed := "package acceptance_test\n\nimport \"testing\"\n\n// UC-002: later, under a name without the use case.\nfunc TestLaterWork(t *testing.T) {\n\tt.Fatal(\"not built yet\")\n}\n"
+	req := fixture.Request(t, map[string]string{
+		"app/go.mod":                         goMod,
+		"app/double.go":                      source,
+		"app/double_test.go":                 strings.Replace(test, "WANT", "4", 1),
+		"app/acceptance/uc002_later_test.go": oddlyNamed,
+	})
+	req.Task = &protocol.Task{ID: "T1", Pending: []string{"UC-002"}}
+
+	findings, err := check(req)
+
+	if err != nil || len(findings) != 0 {
+		t.Errorf("findings = %+v, err = %v; want none: TestLaterWork is in the file of a pending use case", findings, err)
+	}
+}
+
+func TestInsideATaskVetRunsOnceWhenTheWholeModulePassesIt(t *testing.T) {
+	req := fixture.Request(t, map[string]string{
+		"app/go.mod":                         goMod,
+		"app/double.go":                      source,
+		"app/double_test.go":                 strings.Replace(test, "WANT", "4", 1),
+		"app/acceptance/uc002_later_test.go": sharingScenario,
+	})
+	req.Task = &protocol.Task{ID: "T1", Pending: []string{"UC-002"}}
+	vets := 0
+	real := run
+	run = func(dir, name string, args ...string) (string, error) {
+		if name == "go" && len(args) > 0 && args[0] == "vet" {
+			vets++
+		}
+		return real(dir, name, args...)
+	}
+	t.Cleanup(func() { run = real })
+
+	findings, err := check(req)
+
+	if err != nil || len(findings) != 0 {
+		t.Fatalf("findings = %+v, err = %v; want none", findings, err)
+	}
+	if vets != 1 {
+		t.Errorf("go vet ran %d times, want once", vets)
+	}
+}

@@ -2,14 +2,19 @@
 // standard library only, and passes go vet and its own tests. It runs the
 // commands itself, so a passing gate does not rest on what an agent reported.
 // Inside a task, the acceptance scenarios of the use cases that later tasks
-// cover do not run. When the whole module passes vet, the tests skip them.
-// Else vet and the tests run in a copy of the module without their files,
-// because a scenario of a later task may call code that does not exist yet.
+// cover do not run. When the whole module passes vet, the tests skip every
+// test that their files declare. Else vet and the tests run in a copy of the
+// module without their files, because a scenario of a later task may call
+// code that does not exist yet.
 package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -72,6 +77,7 @@ func check(req protocol.Request) ([]protocol.Finding, error) {
 
 	runDir, where := dir, "app/"
 	testArgs := []string{"test", "./..."}
+	vetted := false
 	if nums := pendingNumbers(req.Task); len(nums) > 0 {
 		ids := make([]string, len(nums))
 		for i, n := range nums {
@@ -80,8 +86,16 @@ func check(req protocol.Request) ([]protocol.Finding, error) {
 		where = "app/, skipping the scenarios of the pending use cases " + strings.Join(ids, ", ")
 		testArgs = []string{"test", "-skip", "^TestUC(" + strings.Join(nums, "|") + ")_", "./..."}
 		// A scenario that is due may call a helper in the file of a pending
-		// one. So the files stay when the whole module passes vet.
-		if _, err := run(dir, "go", "vet", "./..."); err != nil {
+		// one. So the files stay when the whole module passes vet, and every
+		// test that the pending files declare is skipped by its name.
+		if _, err := run(dir, "go", "vet", "./..."); err == nil {
+			vetted = true
+			names, err := pendingTests(dir, nums)
+			if err != nil {
+				return nil, err
+			}
+			testArgs = []string{"test", "-skip", skipPattern(nums, names), "./..."}
+		} else {
 			copyDir, err := os.MkdirTemp("", "go-test-")
 			if err != nil {
 				return nil, err
@@ -102,6 +116,9 @@ func check(req protocol.Request) ([]protocol.Finding, error) {
 		{"go-vet", []string{"vet", "./..."}},
 		{"go-test", testArgs},
 	} {
+		if step.rule == "go-vet" && vetted {
+			continue
+		}
 		if out, err := run(runDir, "go", step.args...); err != nil {
 			return []protocol.Finding{{
 				Artifact: module,
@@ -151,6 +168,53 @@ func leftOut(rel string, nums []string) bool {
 	return slices.ContainsFunc(nums, func(n string) bool { return strings.HasPrefix(name, "uc"+n+"_") })
 }
 
+// pendingTests returns the names of the functions that go test runs in the
+// scenario files of the pending use cases: Test, Fuzz and Example
+// functions, whatever their names say. The files compile, so they parse.
+func pendingTests(dir string, nums []string) ([]string, error) {
+	entries, err := os.ReadDir(filepath.Join(dir, "acceptance"))
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var names []string
+	for _, e := range entries {
+		if e.IsDir() || !leftOut("acceptance/"+e.Name(), nums) {
+			continue
+		}
+		file, err := parser.ParseFile(token.NewFileSet(), filepath.Join(dir, "acceptance", e.Name()), nil, parser.SkipObjectResolution)
+		if err != nil {
+			return nil, err
+		}
+		for _, decl := range file.Decls {
+			fn, ok := decl.(*ast.FuncDecl)
+			if !ok || fn.Recv != nil {
+				continue
+			}
+			for _, prefix := range []string{"Test", "Fuzz", "Example"} {
+				if strings.HasPrefix(fn.Name.Name, prefix) {
+					names = append(names, fn.Name.Name)
+					break
+				}
+			}
+		}
+	}
+	slices.Sort(names)
+	return slices.Compact(names), nil
+}
+
+// skipPattern matches the tests of the pending use cases: those whose
+// names start with TestUC<nnn>_ and those named in names.
+func skipPattern(nums, names []string) string {
+	alternatives := []string{"TestUC(" + strings.Join(nums, "|") + ")_.*"}
+	for _, name := range names {
+		alternatives = append(alternatives, regexp.QuoteMeta(name))
+	}
+	return "^(" + strings.Join(alternatives, "|") + ")$"
+}
+
 // copyModule copies the module at src to dst, without the scenario files
 // of the pending use cases.
 func copyModule(src, dst string, nums []string) error {
@@ -181,10 +245,13 @@ func copyModule(src, dst string, nums []string) error {
 }
 
 // run executes a command of the Go toolchain in the product module. The
-// module is built on its own, cut off from any Go workspace file above it,
-// and nothing is downloaded: the code under test cannot pull in a module or
-// a different toolchain.
-func run(dir, name string, args ...string) (string, error) {
+// tests replace it to see which commands ran.
+var run = execute
+
+// execute runs a command in dir. The module is built on its own, cut off
+// from any Go workspace file above it, and nothing is downloaded: the code
+// under test cannot pull in a module or a different toolchain.
+func execute(dir, name string, args ...string) (string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), limit)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, name, args...)

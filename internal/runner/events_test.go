@@ -21,6 +21,10 @@ func (r *recorder) Handle(e progress.Event) {
 		r.add("run started: %s, %d steps in the tree, resumed %v", e.Factory, len(e.Tree), e.Resumed)
 	case progress.LoopStarted:
 		r.add("loop %s at %s: pass %d of %d", e.Loop, e.Addr, e.Pass, e.MaxPasses)
+	case progress.TaskStarted:
+		r.add("task started %s: %s %d of %d", e.Addr, e.ID, e.Index, e.Total)
+	case progress.TaskFinished:
+		r.add("task finished %s: %s %s", e.Addr, e.ID, e.Status)
 	case progress.NoGuidance:
 		r.add("no guidance %s", e.Addr)
 	case progress.ToolsDenied:

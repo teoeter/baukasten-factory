@@ -96,7 +96,7 @@ func (r *Runner) Run(ctx context.Context, run *journal.Run, opts Options) error 
 		Run:       progress.Snapshot(run),
 		Factory:   r.Factory.Name,
 		Tree:      progress.Tree(r.Factory),
-		BudgetUSD: r.Config.BudgetUSD,
+		BudgetUSD: e.limit(),
 		Resumed:   resumed,
 	})
 
@@ -120,6 +120,8 @@ type execution struct {
 	ctx   context.Context
 	run   *journal.Run
 	until *factory.Address
+	// task is the task whose pass of the loop runs now. Nil outside one.
+	task *taskRun
 }
 
 // loop runs the steps of a loop in order. rework is the report of the gate
@@ -170,12 +172,23 @@ func (e *execution) step(addr factory.Address, def factory.Step, rework string) 
 			}
 
 			if def.Loop != "" {
+				tasks, ok, err := e.tasksOf(addr, def, st)
+				if err != nil || !ok {
+					return false, err
+				}
 				st.Attempts++
 				e.emit(progress.LoopStarted{Addr: addr, Loop: def.Loop, Pass: st.Attempts, MaxPasses: settings.MaxAttempts})
-				if st.Attempts > 1 {
-					e.restart(def.Loop)
+				if len(tasks) > 0 && !e.run.Ledger.Done() {
+					// The first pass works through the tasks, one pass of
+					// the loop each. A pass after a failed gate of this
+					// step repairs the whole change, without a task.
+					ok, err = e.runTasks(addr, def, st, tasks, cmp.Or(findings, rework))
+				} else {
+					if st.Attempts > 1 {
+						e.restart(def.Loop)
+					}
+					ok, err = e.loop(def.Loop, cmp.Or(findings, rework))
 				}
-				ok, err := e.loop(def.Loop, cmp.Or(findings, rework))
 				if err != nil || !ok {
 					return false, err
 				}
@@ -215,11 +228,7 @@ func (e *execution) step(addr factory.Address, def factory.Step, rework string) 
 
 		// The files change during a run, so the change is loaded anew for
 		// every gate.
-		base := ""
-		if e.run.Origin != nil {
-			base = e.run.Origin.Commit
-		}
-		change, err := gate.LoadChange(e.Workspace, e.run.Request, base)
+		change, err := gate.LoadChange(e.Workspace, e.run.Request, e.base())
 		if err != nil {
 			return false, err
 		}
@@ -286,10 +295,11 @@ func (e *execution) step(addr factory.Address, def factory.Step, rework string) 
 }
 
 // attempt starts the record of the next thing that happens at addr. Records
-// are numbered in the order they happen, across all steps.
+// are numbered in the order they happen, across all steps. Inside a task
+// the record names it.
 func (e *execution) attempt(addr factory.Address) journal.Attempt {
 	seq := len(e.run.Attempts) + 1
-	return journal.Attempt{Seq: seq, Loop: addr.Loop, Step: addr.Step, Dir: fmt.Sprintf("%03d-%s-%s", seq, addr.Loop, addr.Step)}
+	return journal.Attempt{Seq: seq, Loop: addr.Loop, Step: addr.Step, Task: e.taskID(), Dir: fmt.Sprintf("%03d-%s-%s", seq, addr.Loop, addr.Step)}
 }
 
 // What an attempt at a plain step's work led to.
@@ -345,7 +355,7 @@ func (e *execution) work(addr factory.Address, def factory.Step, st *journal.Ste
 // session starts one agent session for a plain step.
 func (e *execution) session(addr factory.Address, def factory.Step, st *journal.Step, settings runcfg.Settings, plan gate.Plan, attempt *journal.Attempt, brief *step.Brief, protected []string, rework, findings string) (workOutcome, error) {
 	budget := settings.BudgetUSD
-	if limit := e.Config.BudgetUSD; limit > 0 {
+	if limit := e.limit(); limit > 0 {
 		left := limit - e.run.CostUSD
 		if left <= 0 {
 			return halted, e.fail(st, journal.ReasonBudget, fmt.Sprintf("the run's budget of $%.2f is used up ($%.2f spent) before step %s", limit, e.run.CostUSD, addr))
@@ -466,10 +476,7 @@ func (e *execution) session(addr factory.Address, def factory.Step, st *journal.
 // that fails ends them. hasAgent says whether an agent worked at the step and
 // can repair what the action found.
 func (e *execution) act(addr factory.Address, actions []step.Action, st *journal.Step, protected []string, attempt *journal.Attempt, hasAgent bool) (workOutcome, error) {
-	base := ""
-	if e.run.Origin != nil {
-		base = e.run.Origin.Commit
-	}
+	base := e.base()
 	for _, a := range actions {
 		rec, changed, err := e.runAction(addr, a, base, protected)
 		if err != nil {

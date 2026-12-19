@@ -11,13 +11,24 @@ import (
 	"app"
 )
 
-// post sends a form to the list as the user does.
-func post(l *app.List, path string, form url.Values) *httptest.ResponseRecorder {
+// uc001Post sends a form to the list as the user does.
+func uc001Post(l *app.List, path string, form url.Values) *httptest.ResponseRecorder {
 	r := httptest.NewRequest(http.MethodPost, path, strings.NewReader(form.Encode()))
 	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	w := httptest.NewRecorder()
 	app.NewHandler(l).ServeHTTP(w, r)
 	return w
+}
+
+// uc001Page gets the page of the list as the user sees it.
+func uc001Page(t *testing.T, l *app.List) string {
+	t.Helper()
+	w := httptest.NewRecorder()
+	app.NewHandler(l).ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/", nil))
+	if w.Code != http.StatusOK {
+		t.Fatalf("GET / status = %d, want 200", w.Code)
+	}
+	return w.Body.String()
 }
 
 // The user gives a description, and the task is added as an open task.
@@ -38,11 +49,11 @@ func TestUC001_Main(t *testing.T) {
 	}
 	{
 		l := app.NewList()
-		w := post(l, "/tasks", url.Values{"description": {"Buy milk"}})
+		w := uc001Post(l, "/tasks", url.Values{"description": {"Buy milk"}})
 		if w.Code != http.StatusSeeOther || w.Header().Get("Location") != "/" {
 			t.Fatalf("POST /tasks = %d to %q, want a redirect to /", w.Code, w.Header().Get("Location"))
 		}
-		if body := getPage(t, l); !strings.Contains(body, "Buy milk") || !strings.Contains(body, "open") {
+		if body := uc001Page(t, l); !strings.Contains(body, "Buy milk") || !strings.Contains(body, "open") {
 			t.Errorf("the page must show the new task as open, got:\n%s", body)
 		}
 	}
@@ -67,7 +78,7 @@ func TestUC001_Alt2a(t *testing.T) {
 	{
 		for _, description := range []string{"", "   "} {
 			l := app.NewList()
-			w := post(l, "/tasks", url.Values{"description": {description}})
+			w := uc001Post(l, "/tasks", url.Values{"description": {description}})
 			if w.Code != http.StatusBadRequest {
 				t.Errorf("POST /tasks with %q = %d, want 400", description, w.Code)
 			}

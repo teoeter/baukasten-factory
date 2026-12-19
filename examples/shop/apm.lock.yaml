@@ -1,5 +1,5 @@
 lockfile_version: '1'
-generated_at: '2026-12-19T07:55:40.506972+00:00'
+generated_at: '2026-12-19T08:06:30.977007+00:00'
 apm_version: 0.27.0
 dependencies:
 - repo_url: _local/code-review
@@ -21,7 +21,7 @@ dependencies:
   - .claude/rules/acceptance-write.md
   deployed_file_hashes:
     .claude/rules/acceptance-respect.md: sha256:7f0ecc2b43299d873defa39fd8943ba96716e584afc629c858de03cc4aff9b2b
-    .claude/rules/acceptance-write.md: sha256:48349afb3a7af4594148deca7eb1c0c5dc8aad70eefa6f6c6845bfda9df54fce
+    .claude/rules/acceptance-write.md: sha256:a62fe5fe1cc7dd030fbc75304e9caac68b80d8549415e561028cc3c62d4f61aa
   source: local
   local_path: ../../packages/go-acceptance
 - repo_url: _local/go-factory
@@ -109,7 +109,7 @@ deployments:
   owners:
   - ../../packages/go-acceptance
   active_owner: ../../packages/go-acceptance
-  content_hash: sha256:48349afb3a7af4594148deca7eb1c0c5dc8aad70eefa6f6c6845bfda9df54fce
+  content_hash: sha256:a62fe5fe1cc7dd030fbc75304e9caac68b80d8549415e561028cc3c62d4f61aa
 - kind: project-relative
   target: claude
   value: .claude/rules/code-review.md

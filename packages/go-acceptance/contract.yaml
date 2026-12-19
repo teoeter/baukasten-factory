@@ -21,7 +21,7 @@ components:
 
   scenario-form:
     type: validator
-    description: Every scenario is a formatted black-box test that imports the product only, and the step changed no other code.
+    description: Every scenario is a formatted black-box test that imports the product only and declares its own helpers, and the step changed no other code.
     artifacts: ["app/**/*.go"]
     run:
       exec: [go, run, ./checks/scenario-form]

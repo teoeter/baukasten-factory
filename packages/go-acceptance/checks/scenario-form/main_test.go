@@ -121,3 +121,41 @@ func TestWithoutABaseNoChangeIsJudged(t *testing.T) {
 
 	wantRules(t, findings, err)
 }
+
+// ownHelper is a scenario of UC-001 that declares and calls its own helper.
+const ownHelper = "package acceptance_test\n\nimport (\n\t\"testing\"\n\n\t\"app\"\n)\n\nfunc uc001Two() int { return 2 }\n\nfunc TestUC001_Main(t *testing.T) {\n\tif app.Double(uc001Two()) != 4 {\n\t\tt.Fatal(\"wrong\")\n\t}\n}\n"
+
+func TestAScenarioFileThatCallsItsOwnHelperPasses(t *testing.T) {
+	findings, err := check(fixture.Request(t, map[string]string{
+		"app/acceptance/uc001_test.go": ownHelper,
+		"app/acceptance/uc002_test.go": strings.ReplaceAll(ownHelper, "001", "002"),
+	}))
+
+	wantRules(t, findings, err)
+}
+
+func TestAScenarioFileThatCallsAHelperOfAnotherFileIsReported(t *testing.T) {
+	borrower := "package acceptance_test\n\nimport (\n\t\"testing\"\n\n\t\"app\"\n)\n\nfunc TestUC002_Main(t *testing.T) {\n\tif app.Double(uc001Two()) != 4 {\n\t\tt.Fatal(\"wrong\")\n\t}\n}\n"
+
+	findings, err := check(fixture.Request(t, map[string]string{
+		"app/acceptance/uc001_test.go": ownHelper,
+		"app/acceptance/uc002_test.go": borrower,
+	}))
+
+	wantRules(t, findings, err, "shared-helper")
+	f := findings[0]
+	if f.Artifact != "app/acceptance/uc002_test.go" || f.Line != 10 || !strings.Contains(f.Message, "uc001Two") || !strings.Contains(f.Message, "app/acceptance/uc001_test.go") {
+		t.Errorf("finding = %+v, want the call in uc002_test.go, naming uc001Two and the file that declares it", f)
+	}
+}
+
+func TestALocalNameThatHidesAHelperOfAnotherFileIsNotReported(t *testing.T) {
+	shadow := "package acceptance_test\n\nimport (\n\t\"testing\"\n\n\t\"app\"\n)\n\nfunc TestUC002_Main(t *testing.T) {\n\tuc001Two := func() int { return 2 }\n\tif app.Double(uc001Two()) != 4 {\n\t\tt.Fatal(\"wrong\")\n\t}\n}\n"
+
+	findings, err := check(fixture.Request(t, map[string]string{
+		"app/acceptance/uc001_test.go": ownHelper,
+		"app/acceptance/uc002_test.go": shadow,
+	}))
+
+	wantRules(t, findings, err)
+}

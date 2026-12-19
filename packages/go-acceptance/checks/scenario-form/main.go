@@ -1,6 +1,8 @@
 // Command scenario-form checks the form of acceptance scenarios. A scenario
 // is a Go test in app/acceptance/, in a package outside the product, that
-// calls the product and the standard library only. Inside a run, the check
+// calls the product and the standard library only. Each scenario file
+// declares the helpers it calls, so that it compiles alone with the product
+// while the files of later tasks do not compile yet. Inside a run, the check
 // also tells the step that writes scenarios to leave the rest of app/ alone.
 // Outside a run it checks a finished change, which may change the code.
 package main
@@ -38,6 +40,10 @@ func check(req protocol.Request) ([]protocol.Finding, error) {
 	for _, c := range req.Changed {
 		changed[c] = true
 	}
+	declared, err := helpers(req)
+	if err != nil {
+		return nil, err
+	}
 	var findings []protocol.Finding
 	for _, artifact := range req.Artifacts {
 		if !strings.HasPrefix(artifact, "app/") || !strings.HasSuffix(artifact, ".go") {
@@ -56,9 +62,36 @@ func check(req protocol.Request) ([]protocol.Finding, error) {
 		if err != nil {
 			return nil, err
 		}
-		findings = append(findings, scenarioFile(artifact, src, module)...)
+		findings = append(findings, scenarioFile(artifact, src, module, declared)...)
 	}
 	return findings, nil
+}
+
+// helpers maps the name of each top-level function of app/acceptance/ to
+// the file that declares it. A file that does not parse declares nothing.
+func helpers(req protocol.Request) (map[string]string, error) {
+	declared := map[string]string{}
+	for _, artifact := range req.Artifacts {
+		if !strings.HasPrefix(artifact, acceptanceDir) || !strings.HasSuffix(artifact, ".go") {
+			continue
+		}
+		src, err := os.ReadFile(filepath.Join(req.Workspace, filepath.FromSlash(artifact)))
+		if err != nil {
+			return nil, err
+		}
+		file, err := parser.ParseFile(token.NewFileSet(), artifact, src, parser.SkipObjectResolution)
+		if err != nil {
+			continue
+		}
+		for _, decl := range file.Decls {
+			if fn, ok := decl.(*ast.FuncDecl); ok && fn.Recv == nil {
+				if _, seen := declared[fn.Name.Name]; !seen {
+					declared[fn.Name.Name] = artifact
+				}
+			}
+		}
+	}
+	return declared, nil
 }
 
 // modulePath reads the module path of the product. It is app when there is
@@ -82,7 +115,7 @@ func modulePath(workspace string) (string, error) {
 	return "app", nil
 }
 
-func scenarioFile(artifact string, src []byte, module string) []protocol.Finding {
+func scenarioFile(artifact string, src []byte, module string, declared map[string]string) []protocol.Finding {
 	var findings []protocol.Finding
 	add := func(line int, rule, message string) {
 		findings = append(findings, protocol.Finding{Artifact: artifact, Line: line, Rule: rule, Message: message})
@@ -133,6 +166,14 @@ func scenarioFile(artifact string, src []byte, module string) []protocol.Finding
 		}
 		if name, ok := skipCall(call); ok {
 			add(fset.Position(call.Pos()).Line, "skipped-scenario", name+" keeps a scenario from running. Remove it.")
+		}
+		// A name that this file does not declare is left unresolved by the
+		// parser. When another scenario file declares it, this file does not
+		// compile without that one.
+		if id, ok := call.Fun.(*ast.Ident); ok && id.Obj == nil {
+			if other, ok := declared[id.Name]; ok && other != artifact {
+				add(fset.Position(call.Pos()).Line, "shared-helper", id.Name+" is declared in "+other+". Each scenario file compiles alone, so declare the helper in this file, under a name that starts with its use case, such as uc001Page.")
+			}
 		}
 		return true
 	})

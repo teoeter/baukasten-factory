@@ -9,7 +9,8 @@ import (
 	"app"
 )
 
-func getPage(t *testing.T, l *app.List) string {
+// uc003Page gets the page of the list as the user sees it.
+func uc003Page(t *testing.T, l *app.List) string {
 	t.Helper()
 	w := httptest.NewRecorder()
 	app.NewHandler(l).ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/", nil))
@@ -36,7 +37,7 @@ func TestUC003_Main(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	body := getPage(t, l)
+	body := uc003Page(t, l)
 	a := strings.Index(body, "Buy milk")
 	b := strings.Index(body, "Call mum")
 	c := strings.Index(body, "Pay rent")
@@ -60,7 +61,7 @@ func TestUC003_Main(t *testing.T) {
 // The list has no tasks: the user is told that it is empty.
 func TestUC003_Alt2a(t *testing.T) {
 	l := app.NewList()
-	body := getPage(t, l)
+	body := uc003Page(t, l)
 	if !strings.Contains(strings.ToLower(body), "empty") {
 		t.Errorf("the page must say the list is empty, got:\n%s", body)
 	}

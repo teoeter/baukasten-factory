@@ -33,6 +33,7 @@ The scenarios cannot compile yet, because the code does not exist. That is expec
 
 - Call only what the plan's Design section exports. Do not reach into fields or functions that it does not name.
 - Import the product and the standard library only.
+- Each scenario file declares the helpers it uses and calls no function declared in another file of `app/acceptance/`. The code may be built one use case after the other, and the scenarios of a use case must compile while those of a later one do not. Start the name of a helper with the file's use case, such as `uc001Page`, so that two files never declare the same name.
 - Check outcomes that a use case or a business rule states. Do not check the wording of a message, the order of fields or anything else the specs leave open.
 - Do not write code outside `app/acceptance/`. Do not create `app/go.mod`.
 - Never skip a scenario and never leave one empty.

@@ -29,6 +29,8 @@ status: <implemented | partial | planned>
 - BR-nnnn
 
 ## Acceptance criteria
+
+### Main flow
 ```gherkin
 @AC-nnnn-01 @main
 Scenario: <the main flow in one line>
@@ -36,7 +38,10 @@ Scenario: <the main flow in one line>
   Given <the preconditions>
   When <what the actor does>
   Then <the outcome the flow and the postconditions name>
+```
 
+### 2a. <the alternative flow in a few words>
+```gherkin
 @AC-nnnn-02 @alt-2a @BR-nnnn
 Scenario: <the alternative flow in one line>
   # Verified by: nothing yet

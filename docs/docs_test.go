@@ -167,6 +167,9 @@ func TestEveryAcceptanceCriterionBelongsToItsUseCaseAndNamesATestThatExists(t *t
 				t.Errorf("%s: no acceptance criterion carries the tag %s", path, flow)
 			}
 		}
+		if blocks := strings.Count(text, "```gherkin"); blocks != len(criteria) {
+			t.Errorf("%s: %d criteria in %d gherkin blocks; each flow gets a block of its own", path, len(criteria), blocks)
+		}
 		proofs := verifiedBy.FindAllStringSubmatch(text, -1)
 		if len(proofs) != len(criteria) {
 			t.Errorf("%s: %d criteria and %d lines \"# Verified by:\"; each criterion needs one", path, len(criteria), len(proofs))

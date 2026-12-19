@@ -16,6 +16,6 @@ This directory says what Baukasten Factory does, reverse engineered from its doc
 - Start from a template in [templates/](templates/). Keep the headings and their order.
 - Take the next free id of the block. Never reuse or renumber an id.
 - Main flows and alternative flows name no command, file or Go package. These go into `Traceability`.
-- The main flow has one acceptance criterion tagged `@main`. Every alternative flow `2a` has one tagged `@alt-2a`.
+- Every flow has its own Gherkin scenario, in its own `gherkin` block under a `###` heading that names the flow: one tagged `@main` for the main flow, and one tagged `@alt-2a` for every alternative flow `2a`. A block holds one scenario.
 - Every criterion has one line `# Verified by:`. It names a test file and a test function that exist, as `<file>::<TestName>`, or says `nothing yet`.
 - `go test ./docs` checks these rules.

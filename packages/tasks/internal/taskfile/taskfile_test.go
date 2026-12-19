@@ -135,15 +135,16 @@ func TestAValidFileBreaksNoRule(t *testing.T) {
 
 func TestCheckFindsTheRulesThatTheEngineChecks(t *testing.T) {
 	cases := map[string]struct{ src, rule string }{
-		"another apiVersion": {strings.Replace(valid, "fgc/v1alpha1", "fgc/v2", 1), "api-version"},
-		"another kind":       {strings.Replace(valid, "kind: Tasks", "kind: Plan", 1), "kind"},
-		"no tasks":           {"apiVersion: fgc/v1alpha1\nkind: Tasks\ntasks: []\n", "no-tasks"},
-		"a bad id":           {strings.Replace(valid, "id: T2", "id: T_2", 1), "task-id"},
-		"an id used twice":   {strings.Replace(valid, "id: T2", "id: T1", 1), "duplicate-id"},
-		"no title":           {strings.Replace(valid, "    title: Add a task\n", "", 1), "no-title"},
-		"an empty value":     {strings.Replace(valid, "needs: []", "needs: [\"\"]", 1), "empty-value"},
-		"an unknown need":    {strings.Replace(valid, "needs: [T1]", "needs: [T9]", 1), "unknown-need"},
-		"a cycle":            {strings.Replace(valid, "needs: []", "needs: [T2]", 1), "cycle"},
+		"another apiVersion":           {strings.Replace(valid, "fgc/v1alpha1", "fgc/v2", 1), "api-version"},
+		"another kind":                 {strings.Replace(valid, "kind: Tasks", "kind: Plan", 1), "kind"},
+		"no tasks":                     {"apiVersion: fgc/v1alpha1\nkind: Tasks\ntasks: []\n", "no-tasks"},
+		"a bad id":                     {strings.Replace(valid, "id: T2", "id: T_2", 1), "task-id"},
+		"an id used twice":             {strings.Replace(valid, "id: T2", "id: T1", 1), "duplicate-id"},
+		"ids that differ only in case": {strings.Replace(strings.Replace(valid, "id: T2", "id: t1", 1), "needs: [T1]", "needs: []", 1), "duplicate-id"},
+		"no title":                     {strings.Replace(valid, "    title: Add a task\n", "", 1), "no-title"},
+		"an empty value":               {strings.Replace(valid, "needs: []", "needs: [\"\"]", 1), "empty-value"},
+		"an unknown need":              {strings.Replace(valid, "needs: [T1]", "needs: [T9]", 1), "unknown-need"},
+		"a cycle":                      {strings.Replace(valid, "needs: []", "needs: [T2]", 1), "cycle"},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {

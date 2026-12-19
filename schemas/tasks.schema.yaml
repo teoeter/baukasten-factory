@@ -5,7 +5,8 @@
 # `tasks` in factory.yaml and runs its loop once for each task.
 #
 # Checked by the host because a schema cannot express them:
-#   1. Task ids are unique.
+#   1. Task ids are unique, also when case is ignored, because an id names
+#      a git ref and a directory.
 #   2. Every id under needs names a task of the file.
 #   3. The needs of the tasks form no cycle.
 #

@@ -48,12 +48,13 @@ func TestTasksRunInTheOrderOfTheirNeedsAndThenOfTheFile(t *testing.T) {
 
 func TestATaskFileThatBreaksARuleIsRejected(t *testing.T) {
 	cases := map[string]struct{ src, want string }{
-		"no tasks":            {"apiVersion: fgc/v1alpha1\nkind: Tasks\ntasks: []\n", ""},
-		"an id with a digit":  {strings.Replace(file, "id: T3", "id: 3T", 1), ""},
-		"no title":            {strings.Replace(file, "    title: See all tasks\n", "", 1), ""},
-		"an unknown key":      {strings.Replace(file, "    title: See all tasks\n", "    title: See all tasks\n    owner: ana\n", 1), ""},
-		"an id used twice":    {strings.Replace(file, "id: T3", "id: T2", 1), "more than once"},
-		"a need that is none": {strings.Replace(file, "needs: [T1]\n  - id: T2", "needs: [T9]\n  - id: T2", 1), "T9"},
+		"no tasks":                     {"apiVersion: fgc/v1alpha1\nkind: Tasks\ntasks: []\n", ""},
+		"an id with a digit":           {strings.Replace(file, "id: T3", "id: 3T", 1), ""},
+		"no title":                     {strings.Replace(file, "    title: See all tasks\n", "", 1), ""},
+		"an unknown key":               {strings.Replace(file, "    title: See all tasks\n", "    title: See all tasks\n    owner: ana\n", 1), ""},
+		"an id used twice":             {strings.Replace(file, "id: T3", "id: T2", 1), "more than once"},
+		"ids that differ only in case": {strings.Replace(file, "id: T3", "id: t2", 1), "the task id T2 is used more than once"},
+		"a need that is none":          {strings.Replace(file, "needs: [T1]\n  - id: T2", "needs: [T9]\n  - id: T2", 1), "T9"},
 		"a cycle": {strings.Replace(strings.Replace(file, "needs: [T1]\n  - id: T2", "needs: [T2]\n  - id: T2", 1),
 			"needs: [T1]\n  - id: T1", "needs: [T3]\n  - id: T1", 1), "cycle"},
 	}

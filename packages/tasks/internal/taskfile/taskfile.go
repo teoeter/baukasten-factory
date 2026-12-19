@@ -401,8 +401,9 @@ var idPattern = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9-]*$`)
 
 // Check applies the rules that the engine checks when it loads the file:
 // the apiVersion and the kind, at least one task, ids that start with a
-// letter and are unique, a title for every task, no empty value in a list,
-// needs that name tasks of the file, and needs without a cycle.
+// letter and are unique, also when case is ignored, a title for every task,
+// no empty value in a list, needs that name tasks of the file, and needs
+// without a cycle.
 func Check(f File) []Problem {
 	var ps []Problem
 	if f.APIVersion != "fgc/v1alpha1" {
@@ -417,7 +418,11 @@ func Check(f File) []Problem {
 
 	broken := false
 	ids := map[string]bool{}
+	// Ids that differ only in case are the same id: a task's id names a git
+	// ref and a directory, and some file systems do not tell them apart.
+	folded := map[string]string{}
 	for _, t := range f.Tasks {
+		other, clash := folded[strings.ToLower(t.ID)]
 		switch {
 		case !idPattern.MatchString(t.ID):
 			ps = append(ps, Problem{t.Line, "task-id", fmt.Sprintf("The task id %q must start with a letter and hold letters, digits and hyphens only, such as T1.", t.ID)})
@@ -425,8 +430,14 @@ func Check(f File) []Problem {
 		case ids[t.ID]:
 			ps = append(ps, Problem{t.Line, "duplicate-id", fmt.Sprintf("The task id %s is used more than once. Give every task its own id.", t.ID)})
 			broken = true
+		case clash:
+			ps = append(ps, Problem{t.Line, "duplicate-id", fmt.Sprintf("The task id %s is used more than once, as %s. Ids that differ only in case are the same id. Give every task its own id.", t.ID, other)})
+			broken = true
 		}
 		ids[t.ID] = true
+		if !clash {
+			folded[strings.ToLower(t.ID)] = t.ID
+		}
 		if strings.TrimSpace(t.Title) == "" {
 			ps = append(ps, Problem{t.Line, "no-title", fmt.Sprintf("Task %s has no title. Say in a few words what it adds.", t.ID)})
 		}

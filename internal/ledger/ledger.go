@@ -49,16 +49,23 @@ func Parse(src []byte) ([]Task, error) {
 }
 
 // Order checks that the ids are unique, that every need names a task, and
-// that the needs form no cycle. It returns the tasks in the order the
+// that the needs form no cycle. Ids that differ only in case are the same
+// id, because a task's id names a git ref and a directory, and some file
+// systems do not tell them apart. It returns the tasks in the order the
 // engine runs them: a task comes after the tasks it needs, and among the
 // tasks that are ready, the one that comes first in the list goes first.
 func Order(tasks []Task) ([]Task, error) {
 	index := map[string]int{}
+	folded := map[string]string{}
 	for i, t := range tasks {
 		if _, ok := index[t.ID]; ok {
 			return nil, fmt.Errorf("the task id %s is used more than once", t.ID)
 		}
+		if other, ok := folded[strings.ToLower(t.ID)]; ok {
+			return nil, fmt.Errorf("the task id %s is used more than once, as %s: ids that differ only in case are the same id", t.ID, other)
+		}
 		index[t.ID] = i
+		folded[strings.ToLower(t.ID)] = t.ID
 	}
 	for _, t := range tasks {
 		for _, need := range t.Needs {

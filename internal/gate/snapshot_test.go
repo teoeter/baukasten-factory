@@ -1,7 +1,9 @@
 package gate
 
 import (
+	"os"
 	"os/exec"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -117,5 +119,111 @@ func TestAScopeWithoutABaseTouchesNothing(t *testing.T) {
 	got := scope.Touched([]string{"specs/a.md"})
 	if got == nil || len(got) != 0 {
 		t.Errorf("Touched = %#v, want an empty list", got)
+	}
+}
+
+func TestAForceAddedIgnoredFileStaysInTheSnapshotAndItsChangeIsSeen(t *testing.T) {
+	ws, _ := committed(t)
+	factorytest.Write(t, ws, ".gitignore", "*.log\n")
+	factorytest.Write(t, ws, "forced.log", "one\n")
+	gitIn(t, ws, "add", ".gitignore")
+	gitIn(t, ws, "add", "--force", "forced.log")
+	gitIn(t, ws, "commit", "-m", "track an ignored file")
+	tracked := head(t, ws)
+	first, err := Snapshot(ws, tracked, "refs/factory/r1/T1/base")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := gitIn(t, ws, "ls-tree", "-r", "--name-only", first); !strings.Contains(got, "forced.log") {
+		t.Fatalf("the snapshot holds:\n%s\nwant forced.log in it", got)
+	}
+	if got, err := ChangedBetween(ws, tracked, first); err != nil || len(got) != 0 {
+		t.Errorf("ChangedBetween the commit and its snapshot = %v, %v; want nothing", got, err)
+	}
+
+	factorytest.Write(t, ws, "forced.log", "two\n")
+
+	scope, err := LoadScope(ws, first)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := scope.Touched([]string{"forced.log", "specs/a.md"}); !reflect.DeepEqual(got, []string{"forced.log"}) {
+		t.Errorf("the task touched %v, want forced.log", got)
+	}
+	second, err := Snapshot(ws, first, "refs/factory/r1/T1/head")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, err := ChangedBetween(ws, first, second); err != nil || !reflect.DeepEqual(got, []string{"forced.log"}) {
+		t.Errorf("ChangedBetween = %v, %v; want forced.log", got, err)
+	}
+}
+
+func TestASnapshotFromASubdirectoryHoldsTheWholeRepository(t *testing.T) {
+	root := t.TempDir()
+	gitIn(t, root, "init", "-q")
+	factorytest.Write(t, root, "top.md", "# Top\n")
+	factorytest.Write(t, root, "ws/specs/a.md", "# A\n")
+	gitIn(t, root, "add", "top.md", "ws/specs/a.md")
+	gitIn(t, root, "commit", "-q", "-m", "start")
+	base := head(t, root)
+	ws := filepath.Join(root, "ws")
+	factorytest.Write(t, ws, "specs/a.md", "# A2\n")
+	factorytest.Write(t, ws, ".factory/runs/r1/run.json", "{}\n")
+
+	snap, err := Snapshot(ws, base, "refs/factory/r1/T1/base")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if got := gitIn(t, root, "ls-tree", "-r", "--name-only", snap); got != "top.md\nws/specs/a.md" {
+		t.Errorf("the snapshot holds:\n%s\nwant top.md and ws/specs/a.md, nothing of .factory/", got)
+	}
+	if got := gitIn(t, root, "show", snap+":ws/specs/a.md"); got != "# A2" {
+		t.Errorf("ws/specs/a.md in the snapshot = %q, want the working tree file", got)
+	}
+	got, err := ChangedBetween(ws, base, snap)
+	if err != nil || !reflect.DeepEqual(got, []string{"specs/a.md"}) {
+		t.Errorf("ChangedBetween = %v, %v; want specs/a.md relative to the workspace", got, err)
+	}
+}
+
+func TestASnapshotRefusesARefOutsideRefsFactory(t *testing.T) {
+	ws, base := committed(t)
+	branches := gitIn(t, ws, "for-each-ref", "refs/heads")
+
+	for _, ref := range []string{"HEAD", "refs/heads/main", "refs/factoryx/a", ""} {
+		if _, err := Snapshot(ws, base, ref); err == nil {
+			t.Errorf("Snapshot accepted the ref %q, want an error", ref)
+		}
+	}
+
+	if head(t, ws) != base || gitIn(t, ws, "for-each-ref", "refs/heads") != branches {
+		t.Error("a refused snapshot moved HEAD or a branch")
+	}
+}
+
+func TestASnapshotWorksWhenGitHasNoIdentity(t *testing.T) {
+	ws, base := committed(t)
+	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
+	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
+	t.Setenv("HOME", t.TempDir())
+
+	if _, err := Snapshot(ws, base, "refs/factory/r1/T1/base"); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestASnapshotWorksInARepositoryWithoutACommit(t *testing.T) {
+	ws := t.TempDir()
+	gitIn(t, ws, "init", "-q")
+	factorytest.Write(t, ws, "a.md", "# A\n")
+
+	snap, err := Snapshot(ws, "", "refs/factory/r1/T1/base")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := gitIn(t, ws, "ls-tree", "-r", "--name-only", snap); got != "a.md" {
+		t.Errorf("the snapshot holds %q, want a.md", got)
 	}
 }

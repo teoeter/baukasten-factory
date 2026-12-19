@@ -20,8 +20,12 @@ var identity = []string{
 // track included, as a commit whose parent is parent, and points ref at it.
 // It leaves the index, HEAD and every branch as they are. Files that git
 // ignores and the run records under .factory/ are left out. An empty
-// parent gives a commit without one.
+// parent gives a commit without one. A ref outside refs/factory/ is an
+// error, so a snapshot never moves a branch.
 func Snapshot(workspace, parent, ref string) (string, error) {
+	if !strings.HasPrefix(ref, "refs/factory/") {
+		return "", fmt.Errorf("a snapshot is kept under refs/factory/, not as %q", ref)
+	}
 	tree, err := workTree(workspace)
 	if err != nil {
 		return "", err
@@ -110,7 +114,9 @@ func sorted(set map[string]bool) []string {
 }
 
 // workTree writes the files of the working tree as a git tree through an
-// index of its own, so the index of the repository stays as it is.
+// index of its own, so the index of the repository stays as it is. The
+// index starts from HEAD, so files that git tracks but ignores stay in the
+// tree, and so do the files outside a workspace that is a subdirectory.
 func workTree(workspace string) (string, error) {
 	dir, err := os.MkdirTemp("", "factory-index-")
 	if err != nil {
@@ -118,6 +124,11 @@ func workTree(workspace string) (string, error) {
 	}
 	defer os.RemoveAll(dir)
 	env := []string{"GIT_INDEX_FILE=" + filepath.Join(dir, "index")}
+	if _, err := gitOutput(workspace, "rev-parse", "--verify", "--quiet", "HEAD^{commit}"); err == nil {
+		if _, err := gitEnv(workspace, env, "read-tree", "HEAD"); err != nil {
+			return "", fmt.Errorf("reading the files of the workspace: %w", err)
+		}
+	}
 	if _, err := gitEnv(workspace, env, "add", "--all", "--", ".", ":(exclude).factory"); err != nil {
 		return "", fmt.Errorf("reading the files of the workspace: %w", err)
 	}

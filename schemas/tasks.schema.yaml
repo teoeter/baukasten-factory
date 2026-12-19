@@ -1,0 +1,67 @@
+# Federated Gate Contracts (FGC): task file
+#
+# Describes a task file: the tasks of a plan, which one step of the factory
+# works through one after another. The step names its task files with
+# `tasks` in factory.yaml and runs its loop once for each task.
+#
+# Checked by the host because a schema cannot express them:
+#   1. Task ids are unique.
+#   2. Every id under needs names a task of the file.
+#   3. The needs of the tasks form no cycle.
+#
+# The host runs the tasks in the order of needs. Among the tasks that are
+# ready, the one that comes first in the file goes first.
+
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: urn:fgc:schema:tasks:v1alpha1
+title: Federated Gate Contracts task file
+type: object
+additionalProperties: false
+required: [apiVersion, kind, tasks]
+
+properties:
+  apiVersion:
+    const: fgc/v1alpha1
+  kind:
+    const: Tasks
+  tasks:
+    description: The tasks of the plan.
+    type: array
+    minItems: 1
+    items:
+      $ref: "#/$defs/task"
+
+$defs:
+  id:
+    type: string
+    pattern: "^[A-Za-z][A-Za-z0-9-]*$"
+
+  task:
+    type: object
+    additionalProperties: false
+    required: [id, title]
+    properties:
+      id:
+        $ref: "#/$defs/id"
+      title:
+        type: string
+        minLength: 1
+      covers:
+        description: >-
+          References to the specs that the task implements, such as use case
+          ids. The format does not interpret them.
+        type: array
+        items:
+          type: string
+          minLength: 1
+      files:
+        description: The files the task creates or edits, relative to the workspace.
+        type: array
+        items:
+          type: string
+          minLength: 1
+      needs:
+        description: Ids of the tasks that must pass before this one starts.
+        type: array
+        items:
+          $ref: "#/$defs/id"

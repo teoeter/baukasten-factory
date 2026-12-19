@@ -18,3 +18,9 @@ var Factory []byte
 //
 //go:embed runner.schema.yaml
 var Runner []byte
+
+// Tasks is the specification of a task file: the tasks of a plan that one
+// step of a factory works through, one after another.
+//
+//go:embed tasks.schema.yaml
+var Tasks []byte

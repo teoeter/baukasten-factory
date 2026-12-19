@@ -48,6 +48,7 @@ The package author wants a part of the work of a step that is the same every tim
 - BR-0005
 - BR-0202
 - BR-0206
+- BR-0209
 - BR-0301
 - BR-0302
 - BR-0303
@@ -126,7 +127,7 @@ Scenario: An action is not given the files that its step protects
 
 ### 8a. The action could not do its work
 ```gherkin
-@AC-0603-07 @alt-8a @BR-0202
+@AC-0603-07 @alt-8a @BR-0202 @BR-0209
 Scenario: A failed action sends its findings back to the agent of its step
   # Verified by: internal/runner/runner_test.go::TestAFailedActionSendsItsFindingsBackToTheAgent
   Given the action "demo/fix" of the step "outer/specify" fails once with "cannot tidy the spec"
@@ -138,7 +139,7 @@ Scenario: A failed action sends its findings back to the agent of its step
 
 ### 8b. The action fails at a step without an agent
 ```gherkin
-@AC-0603-08 @alt-8b
+@AC-0603-08 @alt-8b @BR-0209
 Scenario: A failed action at a step without an agent fails the run
   # Verified by: internal/runner/runner_test.go::TestAFailedActionAtAStepWithoutAnAgentFailsTheRun
   Given the step "inner/verify" has an action and no coding agent
@@ -150,7 +151,7 @@ Scenario: A failed action at a step without an agent fails the run
 
 ### 8c. The attempts are used up
 ```gherkin
-@AC-0603-09 @alt-8c @BR-0202
+@AC-0603-09 @alt-8c @BR-0202 @BR-0209
 Scenario: An action that fails in every attempt fails the run
   # Verified by: internal/runner/runner_test.go::TestAFailedActionUsesUpAnAttempt
   Given the step "outer/specify" has 2 attempts

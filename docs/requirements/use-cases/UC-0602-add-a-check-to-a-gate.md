@@ -41,7 +41,7 @@ The package author wants the gate of a step to check what the work of the step p
 - 7d. The check asks for the request, and the gate has none: the factory reports the check as skipped. The flow continues at step 9.
 - 8a. The validator exits with an error, runs past its time limit, or replies without a verdict: the factory reports the check with the status error, as a failed check. The flow continues at step 9.
 - 8b. The score of the judge is below its threshold: the check fails and keeps the findings of the judge. The flow continues at step 9.
-- 8c. The check does not pass and its entry says warn: the factory reports it as a warning, and the gate does not fail because of it. The flow continues at step 9.
+- 8c. The check does not pass and its entry says warn: the factory reports it as a warning, or with the status error when it gave no verdict, and the gate does not fail because of it. The flow continues at step 9.
 
 ## Postconditions
 - The gate of the step runs the check in every run and every time the gate is run alone.
@@ -59,6 +59,7 @@ The package author wants the gate of a step to check what the work of the step p
 - BR-0108
 - BR-0109
 - BR-0110
+- BR-0111
 
 ## Acceptance criteria
 
@@ -111,7 +112,7 @@ Scenario: A check with the fields of another type is refused
 
 ### 5b. The rubric is not in the package
 ```gherkin
-@AC-0602-05 @alt-5b
+@AC-0602-05 @alt-5b @BR-0111
 Scenario: A judge whose rubric is missing or outside its package is refused
   # Verified by: internal/apm/apm_test.go::TestDiscoverErrors
   Given the contract of an installed package declares a judge whose rubric is outside the package

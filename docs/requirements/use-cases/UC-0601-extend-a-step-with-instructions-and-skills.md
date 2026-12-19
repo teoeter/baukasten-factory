@@ -44,6 +44,7 @@ The package author wants the agent of a step to know what the package knows, suc
 - BR-0001
 - BR-0002
 - BR-0003
+- BR-0007
 - BR-0205
 
 ## Acceptance criteria
@@ -97,7 +98,7 @@ Scenario: A contract whose entry names an undefined component is refused
 
 ### 5b. The file of the guidance is missing
 ```gherkin
-@AC-0601-05 @alt-5b
+@AC-0601-05 @alt-5b @BR-0007
 Scenario: A declared skill that the package does not ship is a configuration error
   # Verified by: internal/cli/cli_test.go::TestValidateFailsWhenADeclaredSkillIsNotShipped
   Given the contract of an installed package declares the skill "ghost"

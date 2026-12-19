@@ -17,6 +17,7 @@ The factory operator wants to send a fixed set of sample requests through the wh
 - [version-control](../actors/version-control.md)
 
 ## Preconditions
+- The evaluation is a test program of the repository that the factory operator starts, and that runs the factory.
 - The machine has the package manager, the command line of the coding agent, the version control and the Go toolchain.
 - The coding agent and the judge model can be reached with the account of the factory operator.
 - The repository holds at least one sample request.

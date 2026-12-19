@@ -16,6 +16,7 @@ The factory operator wants to know that each judge of the factory tells good wor
 - [version-control](../actors/version-control.md)
 
 ## Preconditions
+- The evaluation is a test program of the repository that the factory operator starts, and that runs the factory.
 - The machine has the package manager, the command line of the judge model, the version control and the Go toolchain.
 - The judge model can be reached with the account of the factory operator.
 - Each sample names a judge, the step whose gate runs it, the files of the sample, an optional request, and whether the judge must pass it.
@@ -34,7 +35,7 @@ The factory operator wants to know that each judge of the factory tells good wor
 ## Alternative flows
 - 2a. A program that the evaluation needs is missing from the machine: the evaluation fails before any sample runs. The use case ends.
 - 6a. The gate gives no result, or its result has no check of the judge of the sample: the evaluation fails the sample. The use case ends for this sample.
-- 7a. A validator of the gate did not pass the sample, so the factory skipped the judge: the evaluation fails the sample and asks for the sample to be repaired. The use case ends for this sample.
+- 7a. A validator of the gate did not pass the sample: the evaluation fails the sample and asks for the sample to be repaired. The use case ends for this sample.
 - 7b. The judge gave no score: the factory reports the judge with the status error, and the evaluation fails the sample. The use case ends for this sample.
 - 9a. The judge failed the good sample or passed the bad one: the evaluation fails the sample, says why the sample must pass or fail, and lists the findings of the judge. The use case ends for this sample.
 
@@ -43,7 +44,6 @@ The factory operator wants to know that each judge of the factory tells good wor
 - The workspace of each sample stays with the results of this session, so that a person can look at it.
 
 ## Business rules
-- BR-0103
 - BR-0104
 - BR-0108
 
@@ -87,13 +87,12 @@ Scenario: A sample fails when the gate has no check of its judge
 
 ### 7a. A validator did not pass the sample
 ```gherkin
-@AC-0502-04 @alt-7a @BR-0103
-Scenario: A sample that a validator fails is reported as a sample to repair
+@AC-0502-04 @alt-7a
+Scenario: A sample that a validator did not pass is reported as a sample to repair
   # Verified by: nothing yet
-  Given a blocking validator of the gate of "outer/review" fails the sample
+  Given a validator of the gate of "outer/review" did not pass the sample
   When the factory operator starts the evaluation of the judges
-  Then the factory skips the judge
-  And the evaluation fails the sample and asks for the sample to be repaired
+  Then the evaluation fails the sample and asks for the sample to be repaired
 ```
 
 ### 7b. The judge gave no score

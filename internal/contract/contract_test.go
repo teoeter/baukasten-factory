@@ -161,8 +161,17 @@ func TestLoadTheGoAcceptanceContract(t *testing.T) {
 		t.Fatalf("Load: %v", err)
 	}
 
-	if c.Package != "go-acceptance" || len(c.Components) != 5 || len(c.Extends) != 3 {
-		t.Fatalf("package=%s components=%d extends=%d, want go-acceptance 5 3", c.Package, len(c.Components), len(c.Extends))
+	if c.Package != "go-acceptance" || len(c.Components) != 5 || len(c.Extends) != 5 {
+		t.Fatalf("package=%s components=%d extends=%d, want go-acceptance 5 5", c.Package, len(c.Components), len(c.Extends))
+	}
+	var respect []string
+	for _, ext := range c.Extends[1:] {
+		if strings.Join(ext.With, ",") == "acceptance-respect" {
+			respect = append(respect, ext.Loop+"/"+ext.Step)
+		}
+	}
+	if got := strings.Join(respect, ","); got != "inner/implement,inner/verify,inner/refine,outer/review" {
+		t.Errorf("acceptance-respect goes to %s, want every step after outer/scenarios whose agent works on the code", got)
 	}
 	scenarios := c.Extends[0]
 	if scenarios.Loop != "outer" || scenarios.Step != "scenarios" || strings.Join(scenarios.With, ",") != "acceptance-write,scenario-form,scenario-coverage,scenario-fidelity" {

@@ -81,7 +81,7 @@ The example factory is built from seven packages:
 | [`go-factory`](packages/go-factory) | No step. It defines the steps | The factory definition |
 | [`spec-as-code`](packages/spec-as-code) | `outer/specify`, `inner/verify`, `outer/review` | A skill to write specifications, and checks for their structure and wording |
 | [`go-tdd`](packages/go-tdd) | `outer/plan`, `inner/implement`, `inner/verify`, `outer/build`, `outer/review` | Instructions to plan, implement and verify. Validators that run the tests, and that the tests fail when the changed code is made wrong |
-| [`go-acceptance`](packages/go-acceptance) | `outer/scenarios`, `inner/implement`, `inner/verify` | Instructions to write and to keep acceptance scenarios, and checks of their form, coverage and fidelity |
+| [`go-acceptance`](packages/go-acceptance) | `outer/scenarios`, `inner/implement`, `inner/verify`, `inner/refine`, `outer/review` | Instructions to write and to keep acceptance scenarios, and checks of their form, coverage and fidelity |
 | [`go-security`](packages/go-security) | `inner/implement`, `inner/verify`, `outer/build`, `outer/review` | An instruction for safe code, validators for secrets and risky calls, and a judge of the changed code |
 | [`code-review`](packages/code-review) | `outer/review` | An instruction to review the change, and a judge that gives a score to the code |
 | [`sign-off`](packages/sign-off) | `outer/release` | The approval of a person |

@@ -49,11 +49,18 @@ extends:
     with: [acceptance-write, scenario-form, scenario-coverage, scenario-fidelity]
     on_empty: skip
 
-  # The agents that write and repair the code are told what the scenarios
-  # are. The runner settings of the factory keep them from changing them.
+  # The agents that write, repair, refine and review the code are told what
+  # the scenarios are. The runner settings of the factory keep them from
+  # changing them.
   - loop: inner
     step: implement
     with: [acceptance-respect]
   - loop: inner
     step: verify
+    with: [acceptance-respect]
+  - loop: inner
+    step: refine
+    with: [acceptance-respect]
+  - loop: outer
+    step: review
     with: [acceptance-respect]

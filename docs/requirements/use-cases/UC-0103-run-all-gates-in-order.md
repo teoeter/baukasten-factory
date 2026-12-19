@@ -102,11 +102,12 @@ Scenario: All gates are refused when a package that a contract requires is missi
 ### 3a. The base commit is unknown
 ```gherkin
 @AC-0103-05 @alt-3a
-Scenario: A base commit that version control does not know is an error
+Scenario: A base commit that version control does not know is a configuration error
   # Verified by: internal/gate/change_test.go::TestAnUnknownBaseIsAnError
   Given a workspace with a commit
-  When the factory loads the change against the base commit "0000000"
-  Then loading the change fails
+  When the requester runs all gates with the base commit "0000000"
+  Then the command reports a configuration error
+  And no gate runs
 ```
 
 ### 5a. A gate fails

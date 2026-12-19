@@ -45,7 +45,7 @@ The requester wants to know whether the result of one step passes the gate of th
 - 6c. No file is left for a check, also after the factory kept only the changed files: the check fails without running, and the check counts as failed, as in 6a for a validator and in 8a for a judge.
 - 6d. No file is left for a check, and its entry says to skip the check in that case: the factory reports the check as skipped, and the flow continues with the next check.
 - 6e. A check reads the change request, and the gate has none: the factory reports the check as skipped, and the flow continues with the next check.
-- 6f. A check under warn fails: the factory reports it as a warning, the verdict of the gate stays as it is, and the flow continues with the next check.
+- 6f. A check under warn fails: the factory reports it as a warning, or keeps the status error when it gave no verdict, the verdict of the gate stays as it is, and the flow continues with the next check.
 - 8a. The score of a blocking judge is below its threshold: the factory reports each approval as skipped and reports that the gate failed, with the score and the findings of the judge. The use case ends.
 - 9a. No person approved the current content of the files of a blocking approval check: the factory reports that the gate waits for approval. The approver decides as in UC-0401, and the requester runs the gate again. The use case ends.
 - 9b. A person rejected the current content of the files of a blocking approval check: the factory reports that the gate failed, with the reason of the rejection as a finding. The use case ends.
@@ -143,11 +143,12 @@ Scenario: A gate with no checks passes
 ### 5a. The base commit is unknown
 ```gherkin
 @AC-0102-07 @alt-5a
-Scenario: A base commit that version control does not know is an error
+Scenario: A base commit that version control does not know is a configuration error
   # Verified by: internal/gate/change_test.go::TestAnUnknownBaseIsAnError
   Given a workspace with a commit
-  When the factory loads the change against the base commit "0000000"
-  Then loading the change fails
+  When the requester runs the gate of a step with the base commit "0000000"
+  Then the command reports a configuration error
+  And no check runs
 ```
 
 ### 5b. No version control
@@ -239,7 +240,7 @@ Scenario: A failed check under warn does not fail the gate
 ### 8a. A judge scores below its threshold
 ```gherkin
 @AC-0102-15 @alt-8a @BR-0108
-Scenario: A blocking judge passes at its threshold and fails below it
+Scenario: A blocking judge passes with a score above its threshold and fails below it
   # Verified by: internal/cli/cli_test.go::TestGateRunsJudgesThroughTheConfiguredBackend
   Given the gate of "outer/review" has one blocking judge
   When the judge model gives the score 0.9 and the requester runs the gate

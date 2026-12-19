@@ -32,7 +32,7 @@ The pipeline wants to run the deterministic checks of every gate again on a clea
 ## Alternative flows
 - 2a. The pipeline asks for the gate of one step only: the factory runs the validators of that gate as in UC-0102, leaves out its judges and its approvals, and reports the verdict of that gate. The use case ends.
 - 2b. The pipeline gives no change request: the factory reports each validator that reads the request as skipped, and the flow continues at step 3.
-- 2c. The pipeline gives no base commit: version control names the files that differ from the current commit at step 4, so a check of the changed files finds none in a clean checkout and fails, unless its entry says to skip it. The flow continues at step 3.
+- 2c. The pipeline gives no base commit: the factory takes the current commit of the workspace as the base, so at step 4 only the changes that are not committed count as changed, and in a clean checkout a check of the changed files finds no file and fails, unless its entry says to skip it. The flow continues at step 3.
 - 2d. The pipeline names a set of checks other than all checks or the validators: the factory reports a configuration error and runs no gate. The use case ends.
 - 3a. The factory definition or a contract is not valid, or a package is missing: the factory reports a configuration error and runs no gate. The use case ends.
 - 4a. The change request cannot be read, or version control does not know the base commit: the factory reports a configuration error and runs no gate. The use case ends.
@@ -88,14 +88,14 @@ Scenario: A validator that reads the change request is skipped when the pipeline
 
 ### 2c. No base commit
 ```gherkin
-@AC-0104-04 @alt-2c @BR-0105
-Scenario: A check of the changed files fails when nothing changed since the base commit
-  # Verified by: internal/gate/run_test.go::TestRunFailsACheckOfChangedFilesWhenNothingChanged
-  Given the files of the workspace are committed and nothing changed since that commit
-  And a blocking validator reads only the changed files
-  When the gate runs with that commit as its base
-  Then the validator does not run
-  And it fails
+@AC-0104-04 @alt-2c
+Scenario: Without a base commit the current commit of the workspace is the base
+  # Verified by: internal/ops/ops_test.go::TestChangeComparesWithTheCommitOfTheWorkspaceByDefault
+  Given two files of the workspace are committed
+  And one of them was edited after that commit and the edit is not committed
+  When the factory loads the change without a base commit
+  Then the change has a base commit
+  And only the edited file counts as changed
 ```
 
 ### 2d. An unknown set of checks
@@ -121,11 +121,12 @@ Scenario: All gates are refused when a package that a contract requires is missi
 ### 4a. The base commit is unknown
 ```gherkin
 @AC-0104-07 @alt-4a
-Scenario: A base commit that version control does not know is an error
+Scenario: A base commit that version control does not know is a configuration error
   # Verified by: internal/gate/change_test.go::TestAnUnknownBaseIsAnError
   Given a workspace with a commit
-  When the factory loads the change against the base commit "0000000"
-  Then loading the change fails
+  When the pipeline runs all gates with the base commit "0000000"
+  Then the command reports a configuration error
+  And no gate runs
 ```
 
 ### 6a. A blocking validator fails

@@ -1,5 +1,5 @@
 lockfile_version: '1'
-generated_at: '2026-12-19T08:24:44.425701+00:00'
+generated_at: '2026-12-19T08:28:21.500839+00:00'
 apm_version: 0.27.0
 dependencies:
 - repo_url: _local/code-review
@@ -31,7 +31,7 @@ dependencies:
   - .claude/rules/acceptance-respect.md
   - .claude/rules/acceptance-write.md
   deployed_file_hashes:
-    .claude/rules/acceptance-respect.md: sha256:7f0ecc2b43299d873defa39fd8943ba96716e584afc629c858de03cc4aff9b2b
+    .claude/rules/acceptance-respect.md: sha256:c0ed1d72ed6fa52a330244ead197d736b0add45db73871f6cb2e245b9f0ed8ae
     .claude/rules/acceptance-write.md: sha256:500e7c65eb1e6a53b01fa778ae58ae2295d505993819bcd6506764cc15faa3bc
   source: local
   local_path: ./packages/go-acceptance
@@ -61,10 +61,10 @@ dependencies:
   - .claude/rules/go-tdd-refine.md
   - .claude/rules/go-tdd-verify.md
   deployed_file_hashes:
-    .claude/rules/go-tdd-implement.md: sha256:df727ed4ea550f3b20704c9b444b63d755b27bc0b85e1300a86ac8cd4b79a3ea
+    .claude/rules/go-tdd-implement.md: sha256:454d6acaf7df14ec1d537b3482afeee4472555c0af2907d4c360f2a75f7a4cb9
     .claude/rules/go-tdd-plan.md: sha256:4619fd570d3580d6d347c5081917f4d54591bb8e8a2c5be53dfdb5bc533841c0
-    .claude/rules/go-tdd-refine.md: sha256:6fc655cc1f1edc11aa0249399541f0ebfd8bf6e86cc28c3ed827f2c5b1c3b1a0
-    .claude/rules/go-tdd-verify.md: sha256:0c41f148ee543c255f97bb8fe8f4c44e4bb478bae20c343cc10199b65f195e75
+    .claude/rules/go-tdd-refine.md: sha256:1cea039082679025d781889239114da204ba5d6b06913a8bd373c32629ae9e92
+    .claude/rules/go-tdd-verify.md: sha256:cdbb308f287169279644a90832778143898ac5122dda9ad050ca93360df2c244
   source: local
   local_path: ./packages/go-tdd
 - repo_url: _local/sign-off
@@ -98,7 +98,7 @@ dependencies:
   - .claude/rules/task-focus.md
   - .claude/rules/task-split.md
   deployed_file_hashes:
-    .claude/rules/task-focus.md: sha256:91811f23622cc320ae104fd7ba00237609ba8fa82f42895d860fdf7f69605026
+    .claude/rules/task-focus.md: sha256:d1b45cdb5017d85c004ec42515447c9c59d1e3a8d736e0e8353e589df123e43f
     .claude/rules/task-split.md: sha256:0d931695dfa33786ea826d6e2c80f61d958933f0fcbf30051570f99cbdfd6575
   source: local
   local_path: ./packages/tasks
@@ -111,7 +111,7 @@ deployments:
   owners:
   - ./packages/go-acceptance
   active_owner: ./packages/go-acceptance
-  content_hash: sha256:7f0ecc2b43299d873defa39fd8943ba96716e584afc629c858de03cc4aff9b2b
+  content_hash: sha256:c0ed1d72ed6fa52a330244ead197d736b0add45db73871f6cb2e245b9f0ed8ae
 - kind: project-relative
   target: claude
   value: .claude/rules/acceptance-write.md
@@ -138,7 +138,7 @@ deployments:
   owners:
   - ./packages/go-tdd
   active_owner: ./packages/go-tdd
-  content_hash: sha256:df727ed4ea550f3b20704c9b444b63d755b27bc0b85e1300a86ac8cd4b79a3ea
+  content_hash: sha256:454d6acaf7df14ec1d537b3482afeee4472555c0af2907d4c360f2a75f7a4cb9
 - kind: project-relative
   target: claude
   value: .claude/rules/go-tdd-plan.md
@@ -156,7 +156,7 @@ deployments:
   owners:
   - ./packages/go-tdd
   active_owner: ./packages/go-tdd
-  content_hash: sha256:6fc655cc1f1edc11aa0249399541f0ebfd8bf6e86cc28c3ed827f2c5b1c3b1a0
+  content_hash: sha256:1cea039082679025d781889239114da204ba5d6b06913a8bd373c32629ae9e92
 - kind: project-relative
   target: claude
   value: .claude/rules/go-tdd-verify.md
@@ -165,7 +165,7 @@ deployments:
   owners:
   - ./packages/go-tdd
   active_owner: ./packages/go-tdd
-  content_hash: sha256:0c41f148ee543c255f97bb8fe8f4c44e4bb478bae20c343cc10199b65f195e75
+  content_hash: sha256:cdbb308f287169279644a90832778143898ac5122dda9ad050ca93360df2c244
 - kind: project-relative
   target: claude
   value: .claude/rules/secure-go.md
@@ -183,7 +183,7 @@ deployments:
   owners:
   - ./packages/tasks
   active_owner: ./packages/tasks
-  content_hash: sha256:91811f23622cc320ae104fd7ba00237609ba8fa82f42895d860fdf7f69605026
+  content_hash: sha256:d1b45cdb5017d85c004ec42515447c9c59d1e3a8d736e0e8353e589df123e43f
 - kind: project-relative
   target: claude
   value: .claude/rules/task-split.md

@@ -5,7 +5,7 @@ paths:
 
 # Implement the plan, tests first
 
-You turn the newest plan under `plans/` into working Go code in `app/`.
+You turn the newest plan under `plans/` into working Go code in `app/`. When your prompt has a section `# Your task`, the instruction task-focus decides what you build and which commands must be clean.
 
 ## How to work
 

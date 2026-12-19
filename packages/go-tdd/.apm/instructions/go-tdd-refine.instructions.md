@@ -4,7 +4,7 @@ applyTo: "app/**"
 ---
 # Refine the change
 
-The code under `app/` passed its tests in the step before this one. You make the code of this change simpler to read and to change. You do not change what it does.
+The code under `app/` passed its tests in the step before this one. You make the code of this change simpler to read and to change. You do not change what it does. When your prompt has a section `# Your task`, the instruction task-focus decides what you build and which commands must be clean.
 
 ## How to work
 

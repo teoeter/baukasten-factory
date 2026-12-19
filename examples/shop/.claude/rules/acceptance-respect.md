@@ -5,7 +5,7 @@ paths:
 
 # Keep to the acceptance scenarios
 
-The tests under `app/acceptance/` were written from the use cases before you started. They call the types and functions that the plan names. They run with every `go test ./...`, and the gate runs them too.
+The tests under `app/acceptance/` were written from the use cases before you started. They call the types and functions that the plan names. They run with every `go test ./...`, and the gate runs them too. When your prompt has a section `# Your task`, the instruction task-focus decides what you build and which commands must be clean.
 
 - Make them pass by writing the code that the use case describes. Use the exported names that the plan and the scenarios use.
 - You cannot change them. The factory stops the run when a file under `app/acceptance/` is different after your session.

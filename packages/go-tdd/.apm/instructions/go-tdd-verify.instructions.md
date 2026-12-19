@@ -4,7 +4,7 @@ applyTo: "app/**"
 ---
 # Verify the implementation
 
-You check the code in `app/` against the specs and repair what is wrong. The gate after this step runs the same commands, so what you report does not count; what the commands print does.
+You check the code in `app/` against the specs and repair what is wrong. The gate after this step runs the same commands, so what you report does not count; what the commands print does. When your prompt has a section `# Your task`, the instruction task-focus decides what you build and which commands must be clean.
 
 ## How to work
 

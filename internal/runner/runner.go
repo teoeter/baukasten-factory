@@ -233,6 +233,9 @@ func (e *execution) step(addr factory.Address, def factory.Step, rework string) 
 			return false, err
 		}
 		plan.Change = change
+		if plan.Task, err = e.gateTask(); err != nil {
+			return false, err
+		}
 
 		e.emit(progress.GateStarted{Addr: addr, Checks: plan.Checks})
 		result := gate.RunObserved(e.ctx, e.Workspace, plan, e.Runners, checkEvents{e, addr})
@@ -338,6 +341,11 @@ func (e *execution) work(addr factory.Address, def factory.Step, st *journal.Ste
 			protected = append(protected, path)
 		}
 	}
+	// Inside a task, no agent and no action may change the task file: the
+	// engine runs it.
+	if e.task != nil && !slices.Contains(protected, e.run.Ledger.File) {
+		protected = append(protected, e.run.Ledger.File)
+	}
 
 	if hasGuidance {
 		outcome, err := e.session(addr, def, st, settings, plan, attempt, brief, protected, rework, findings)
@@ -372,6 +380,11 @@ func (e *execution) session(addr factory.Address, def factory.Step, st *journal.
 		e.emit(progress.ToolsDenied{Addr: addr, Tools: refused})
 	}
 
+	taskBrief, err := e.promptTask()
+	if err != nil {
+		return halted, err
+	}
+
 	st.Attempts++
 	in := prompt.Input{
 		Addr:        addr,
@@ -386,6 +399,7 @@ func (e *execution) session(addr factory.Address, def factory.Step, st *journal.
 		Reports:     e.reports(addr),
 		Findings:    findings,
 		Rework:      rework,
+		Task:        taskBrief,
 	}
 	task := agent.Task{
 		Workspace: e.Workspace,
@@ -545,6 +559,16 @@ func (e *execution) runAction(addr factory.Address, a step.Action, base string, 
 			}
 			req.Change.Changed = change.Touched(files)
 		}
+	}
+
+	if e.task != nil {
+		task := e.task.context()
+		scope, err := gate.LoadScope(e.Workspace, task.Base)
+		if err != nil {
+			return rec, nil, err
+		}
+		task.Changed = scope.Touched(req.Artifacts)
+		req.Task = &task
 	}
 
 	runner := e.Actions

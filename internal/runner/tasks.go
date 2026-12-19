@@ -3,12 +3,15 @@ package runner
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 
+	"github.com/teoeter/baukasten-factory/internal/check"
 	"github.com/teoeter/baukasten-factory/internal/factory"
 	"github.com/teoeter/baukasten-factory/internal/gate"
 	"github.com/teoeter/baukasten-factory/internal/journal"
@@ -33,6 +36,60 @@ type taskRun struct {
 	// index counts from 1; total is the number of tasks.
 	index, total int
 	due, pending []string
+}
+
+// context is what checks and actions are told about the task. Changed is
+// left to each of them: it depends on their artifacts.
+func (t *taskRun) context() check.TaskContext {
+	return check.TaskContext{
+		ID:      t.task.ID,
+		Title:   t.task.Title,
+		Covers:  t.task.Covers,
+		Files:   t.task.Files,
+		Needs:   t.task.Needs,
+		Index:   t.index,
+		Total:   t.total,
+		Base:    t.entry.Base,
+		Due:     t.due,
+		Pending: t.pending,
+	}
+}
+
+// gateTask is the task that a gate inside a task checks, with what changed
+// since the task started. Nil outside a task.
+func (e *execution) gateTask() (*gate.Task, error) {
+	if e.task == nil {
+		return nil, nil
+	}
+	scope, err := gate.LoadScope(e.Workspace, e.task.entry.Base)
+	if err != nil {
+		return nil, err
+	}
+	return &gate.Task{Info: e.task.context(), Scope: scope}, nil
+}
+
+// promptTask is what a session inside a task is told about it, with the
+// handoffs of the tasks it needs. Nil outside a task.
+func (e *execution) promptTask() (*prompt.TaskBrief, error) {
+	if e.task == nil {
+		return nil, nil
+	}
+	t := e.task
+	brief := &prompt.TaskBrief{
+		ID: t.task.ID, Title: t.task.Title, Index: t.index, Total: t.total,
+		Covers: t.task.Covers, Files: t.task.Files, Due: t.due, Pending: t.pending,
+	}
+	for _, id := range t.task.Needs {
+		text, err := e.run.ReadFile(handoffFile(id))
+		if errors.Is(err, fs.ErrNotExist) {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		brief.Handoffs = append(brief.Handoffs, prompt.Handoff{Task: id, Text: string(text)})
+	}
+	return brief, nil
 }
 
 // tasksOf returns the tasks of the step at addr, in the order the engine

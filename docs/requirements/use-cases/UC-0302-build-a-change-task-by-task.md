@@ -16,46 +16,48 @@ The requester wants a change that does not fit in one agent session built one ta
 
 ## Preconditions
 - A step of the factory definition runs a loop and names the task files that its loop works through.
-- An installed package tells the agent of the plan step to write a task file beside the plan, and checks the file at the gate of that step.
+- The plan step of the run wrote a task file beside the plan: an installed package asks the agent of that step for it, and checks the file at the gate of that step.
 - The run started from a commit of the workspace.
 
 ## Main flow
-1. The requester starts a run, as UC-0301 describes.
-2. The coding agent of the plan step writes a task file beside the plan, and the gate of the plan step checks it.
-3. The run reaches the step that runs the loop, and the factory looks for a task file of that step that the change touched and finds one.
-4. The factory checks the task file, copies it into the record of the run with its hash, and records each task as to do.
-5. When the run has a cost limit, the factory adds to it the amount that the settings of the run give each task.
-6. The factory orders the tasks by their needs, and else by their order in the file.
-7. For the next task, the factory keeps a snapshot of the workspace as the base of the task, records the task as running and reports that it started.
-8. The factory runs the steps of the loop from the first one, with a new count of attempts at each step, as UC-0301 describes.
-9. The factory tells each session of the loop its task, the use cases that are due and pending, and the handoffs of the tasks it needs, and it tells the checks and the actions of the loop the task too.
-10. The gates of the loop pass, and the factory keeps a snapshot of the workspace as the head of the task.
-11. The factory writes the handoff of the task with the files it changed and the reports of its steps, records the task as passed and reports it.
-12. Steps 7 to 11 repeat for every task that has not passed.
-13. After the last task passed, the factory runs the gate of the step on the whole change.
-14. The gate passes, and the run goes on with the next step, as UC-0301 describes.
+1. The requester starts a run, as UC-0301 describes, and the run passes the plan step.
+2. The run reaches the step that runs the loop, and the factory looks for a task file of that step that the change touched and finds one.
+3. The factory checks the task file, copies it into the record of the run with its hash, and records each task as to do.
+4. When the run has a cost limit, the factory adds to it the amount that the settings of the run give each task.
+5. The factory orders the tasks by their needs, and else by their order in the file.
+6. For the next task, the factory keeps a snapshot of the workspace as the base of the task, records the task as running and reports that it started.
+7. The factory runs the steps of the loop from the first one, with a new count of attempts at each step, as UC-0301 describes.
+8. The factory tells each session of the loop its task, the use cases that are due and pending, and the handoffs of the tasks it needs, and it tells the checks and the actions of the loop the task too.
+9. The gates of the loop pass, and the factory keeps a snapshot of the workspace as the head of the task.
+10. The factory writes the handoff of the task with the files it changed and the reports of its steps, records the task as passed and reports it.
+11. Steps 6 to 10 repeat for every task that has not passed.
+12. After the last task passed, the factory runs the gate of the step on the whole change.
+13. The gate passes, and the run goes on with the next step, as UC-0301 describes.
 
 ## Alternative flows
-- 3a. The change touched no task file of the step: the factory runs the loop once without tasks. The flow continues at step 13.
-- 3b. The change touched more than one task file of the step: the factory records the run as failed for its tasks and names the files. The use case ends.
-- 3c. The run did not start from a commit: the factory takes the last task file in the order of the names, and keeps no snapshots of the tasks. The flow continues at step 4.
-- 3d. The loop already ran in this run without a task file: the factory goes on without one, also when a task file appeared since. The flow continues at step 13.
-- 4a. The task file is not valid, for example because its tasks need each other in a cycle: the factory records the step and the run as failed for its tasks, names the file and the rule, and starts no session in the loop. The use case ends.
-- 7a. The factory cannot keep the snapshot of the base of a task: it records the run as failed for its tasks and keeps the task as to do, so that a continued run starts that task from the beginning. The use case ends.
-- 8a. A session inside a task changes the task file: the factory records the run as failed for integrity, without a retry. The use case ends.
-- 8b. A step of the loop fails inside a task: the factory records the task as failed and the run as failed with a message that names the task. A continued run, as UC-0304 describes, does not run the passed tasks again and goes on at the failed task where it stopped.
-- 8c. The run stops or waits for a person inside a task: the factory keeps the task as running, and a continued run goes on with that task where it stopped.
-- 13a. The gate of the step fails after the tasks and the step has passes left: the factory runs the loop once more without a task and gives the findings of the gate to its agents. The flow continues at step 13.
+- 2a. The change touched no task file of the step: the factory runs the loop once without tasks. The flow continues at step 12.
+- 2b. The change touched more than one task file of the step: the factory records the run as failed for its tasks and names the files. The use case ends.
+- 2c. The run did not start from a commit: the factory takes the last task file in the order of the names, and keeps no snapshots of the tasks. The flow continues at step 3.
+- 2d. The loop already ran in this run without a task file: the factory goes on without one, also when a task file appeared since. The flow continues at step 12.
+- 3a. The task file is not valid, for example because its tasks need each other in a cycle: the factory records the step and the run as failed for its tasks, names the file and the rule, and starts no session in the loop. The use case ends.
+- 6a. The factory cannot keep the snapshot of the base of a task: it records the run as failed for its tasks and keeps the task as to do, so that a continued run starts that task from the beginning. The use case ends.
+- 7a. A session inside a task changes the task file: the factory records the run as failed for integrity, without a retry. The use case ends.
+- 7b. A step of the loop fails inside a task, for example a gate that fails at a step without an agent: the factory records the task as failed and the run as failed with a message that names the task. A continued run, as UC-0304 describes, does not run the passed tasks again and goes on at the failed task where it stopped.
+- 7c. The run stops inside a task after a step of the loop that the requester named: the factory keeps the task as running, and a continued run goes on with that task where it stopped.
+- 7d. The requester interrupts the run in the middle of the loop inside a task: the factory keeps the task as running, and a continued run goes on with that task where it stopped.
+- 7e. A gate of the loop waits for the approval of a person inside a task: the factory keeps the task as running, and a continued run goes on with that task where it waited.
+- 12a. The gate of the step fails after the tasks and the step has passes left: the factory runs the loop once more without a task and gives the findings of the gate to its agents. The flow continues at step 12.
 
 ## Postconditions
 - The record of the run holds a copy of the task file, its hash and every task with the status passed.
 - Every attempt inside a task names the task in the record of the run.
 - Every task that passed has a handoff in the record of the run.
-- Every task has a snapshot of its base and of its head under hidden references, and the current commit, the index and the branches of the workspace did not change.
+- When the run started from a commit, version control keeps a snapshot of the base and of the head of every task as a commit that no branch holds, and the current commit, the index and the branches of the workspace did not change.
 
 ## Business rules
 - BR-0201
 - BR-0202
+- BR-0203
 - BR-0204
 - BR-0206
 - BR-0302
@@ -79,9 +81,9 @@ Scenario: The shipped factory builds a change one task after the other
   And the gate of the step passes
 ```
 
-### 3a. No task file
+### 2a. No task file
 ```gherkin
-@AC-0302-02 @alt-3a
+@AC-0302-02 @alt-2a
 Scenario: Without a task file the loop runs once
   # Verified by: internal/runner/tasks_test.go::TestWithoutATaskFileTheLoopRunsOnceAsBefore
   Given a step that names task files and a workspace without one
@@ -91,9 +93,9 @@ Scenario: Without a task file the loop runs once
   And the run completes
 ```
 
-### 3b. More than one task file
+### 2b. More than one task file
 ```gherkin
-@AC-0302-03 @alt-3b
+@AC-0302-03 @alt-2b
 Scenario: Two task files that the change touched fail the run
   # Verified by: internal/runner/tasks_test.go::TestMoreThanOneTaskFileThatTheChangeTouchedFailsTheRun
   Given a run that started from a commit and a change that touched two task files
@@ -102,9 +104,9 @@ Scenario: Two task files that the change touched fail the run
   And the message names both files
 ```
 
-### 3c. No commit
+### 2c. No commit
 ```gherkin
-@AC-0302-04 @alt-3c
+@AC-0302-04 @alt-2c
 Scenario: Without a commit the last task file in the order of the names counts
   # Verified by: internal/runner/tasks_test.go::TestWithoutACommitTheLastTaskFileCounts
   Given a run that did not start from a commit and two task files
@@ -112,9 +114,9 @@ Scenario: Without a commit the last task file in the order of the names counts
   Then the factory works through the task file whose name comes last
 ```
 
-### 3d. The loop ran without a task file
+### 2d. The loop ran without a task file
 ```gherkin
-@AC-0302-05 @alt-3d
+@AC-0302-05 @alt-2d
 Scenario: A task file that appears after the loop ran is not taken
   # Verified by: internal/runner/tasks_test.go::TestALoopThatRanWithoutATaskFileDoesNotTakeOneThatAppearsLater
   Given a run that stopped inside the loop, which ran without a task file
@@ -124,9 +126,9 @@ Scenario: A task file that appears after the loop ran is not taken
   And the record of the run holds no list of tasks
 ```
 
-### 4a. The task file is not valid
+### 3a. The task file is not valid
 ```gherkin
-@AC-0302-06 @alt-4a
+@AC-0302-06 @alt-3a
 Scenario: A task file whose tasks need each other fails the run at the step
   # Verified by: internal/runner/tasks_test.go::TestAnInvalidTaskFileFailsTheRunAtTheStep
   Given a task file in which T1 needs T2 and T2 needs T1
@@ -136,9 +138,9 @@ Scenario: A task file whose tasks need each other fails the run at the step
   And no session of the loop starts
 ```
 
-### 7a. No snapshot of the base
+### 6a. No snapshot of the base
 ```gherkin
-@AC-0302-07 @alt-7a
+@AC-0302-07 @alt-6a
 Scenario: A task whose base cannot be kept starts again when the run is continued
   # Verified by: internal/runner/tasks_test.go::TestAResumeBeforeTheFirstSnapshotOfATaskStartsThatTask
   Given a workspace in which the snapshot of the base of task T1 cannot be written
@@ -149,9 +151,9 @@ Scenario: A task whose base cannot be kept starts again when the run is continue
   And the run completes with each task run once
 ```
 
-### 8a. The task file changes
+### 7a. The task file changes
 ```gherkin
-@AC-0302-08 @alt-8a @BR-0302 @BR-0501
+@AC-0302-08 @alt-7a @BR-0302 @BR-0501
 Scenario: An agent that changes the task file ends the run
   # Verified by: internal/runner/task_context_test.go::TestAnAgentThatChangesTheTaskFileStopsTheRun
   Given a session inside a task whose agent changes the task file
@@ -160,33 +162,57 @@ Scenario: An agent that changes the task file ends the run
   And the message names the task file
 ```
 
-### 8b. A task fails
+### 7b. A task fails
 ```gherkin
-@AC-0302-09 @alt-8b @BR-0206
-Scenario: A failed task fails the run and a continued run goes on at it
+@AC-0302-09 @alt-7b @BR-0203 @BR-0206
+Scenario: A task whose gate fails at a step without an agent fails the run, and a continued run goes on at it
   # Verified by: internal/runner/tasks_test.go::TestAFailedTaskFailsTheRunAndAResumeContinuesAtIt
-  Given two tasks, and code of the second task that fails a gate of the loop
-  When the attempts at that gate are used up
-  Then the factory records T1 as passed, T2 as failed and the run as failed with a message that names T2
+  Given two tasks, and code of the second task that fails the gate of a step of the loop that has no agent
+  When that gate fails
+  Then the factory records the run as failed at once, without a retry
+  And it records T1 as passed and T2 as failed, with a message that names T2
   When a person repairs the file and the requester continues the run
-  Then T1 does not run again and T2 starts with its gate
+  Then T1 does not run again and T2 starts with that gate
   And the run completes
 ```
 
-### 8c. The run stops inside a task
+### 7c. The run stops after a named step inside a task
 ```gherkin
-@AC-0302-10 @alt-8c
-Scenario: A task in which the run stopped goes on when the run is continued
+@AC-0302-10 @alt-7c
+Scenario: A task in which the run stopped as asked goes on when the run is continued
   # Verified by: internal/runner/tasks_test.go::TestAResumedRunClosesATaskWhoseLoopHadPassedAndGoesOn
-  Given a run that stopped after the last step of the loop inside task T1
+  Given a run that stopped, as asked, after the last step of the loop inside task T1
+  And T1 is recorded as running
   When the requester continues the run
   Then the factory records T1 as passed and goes on with T2
   And the run completes with one session of the first step of the loop for each task
 ```
 
-### 13a. The gate of the step fails after the tasks
+### 7d. The run is interrupted inside a task
 ```gherkin
-@AC-0302-11 @alt-13a @BR-0201
+@AC-0302-12 @alt-7d
+Scenario: A task in which the run was interrupted goes on when the run is continued
+  # Verified by: nothing yet
+  Given a run that the requester interrupted in the middle of the loop inside task T1
+  When the requester continues the run
+  Then the factory keeps T1 as running and goes on with it where it stopped
+  And the steps of the loop that passed in T1 are not done again
+```
+
+### 7e. A gate waits for approval inside a task
+```gherkin
+@AC-0302-13 @alt-7e
+Scenario: A task whose gate waited for approval goes on when the run is continued
+  # Verified by: nothing yet
+  Given a run that waits for approval at a gate of the loop inside task T1
+  When the approver approves and the requester continues the run
+  Then the factory keeps T1 as running and starts the waiting step with its gate
+  And T1 passes when the gates of its loop pass
+```
+
+### 12a. The gate of the step fails after the tasks
+```gherkin
+@AC-0302-11 @alt-12a @BR-0201
 Scenario: A failed gate after the tasks runs the loop once more without a task
   # Verified by: internal/runner/tasks_test.go::TestAFailedGateAfterTheTasksRunsTheLoopOnceMoreWithoutATask
   Given two tasks that pass and a gate of the step that fails on their result

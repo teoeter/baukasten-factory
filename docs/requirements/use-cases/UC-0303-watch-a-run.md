@@ -162,6 +162,7 @@ Scenario: The digest says that the loop runs again
   Given the gate of a step that runs the inner loop
   When the gate fails at pass 1 of 3
   Then the digest says that the inner loop runs again
+  And when the gate fails at pass 3 of 3, the digest names that pass
   And a gate that passed gets no notice
 ```
 
@@ -205,10 +206,12 @@ Scenario: A run that waits for approval says what to do next
 @AC-0303-14 @alt-7d
 Scenario: A stopped run says how to go on
   # Verified by: internal/ui/view_test.go::TestAStoppedRunSaysHowToGoOn
-  Given a run that stopped after a step, as asked, or that was interrupted at a step
+  Given a run that stopped after a step, as asked
   When the view is drawn for the last time
-  Then the block says where the run stopped
-  And it says how to continue the run
+  Then the block says where the run stopped and how to continue it
+  Given a run that was interrupted at a step
+  When the view is drawn for the last time
+  Then the row of the step and the block say that the run was interrupted at that step
 ```
 
 ### 7e. The live view stops working

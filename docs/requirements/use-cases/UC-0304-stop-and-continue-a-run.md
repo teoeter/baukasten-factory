@@ -21,7 +21,7 @@ The requester wants to stop a run before its end and continue it later, without 
 ## Main flow
 1. The requester starts a run and names a step to stop after, as UC-0301 describes.
 2. The gate of that step passes, and the factory records the run as stopped after that step, as asked.
-3. The factory reports that the run stopped after that step.
+3. The factory reports where the run stopped.
 4. Later, the requester asks the factory to continue the run, by its id or as the newest run.
 5. The factory reads the record of the run and finds that the run is not completed.
 6. The factory leaves out the steps that passed or were skipped, and gives every other step a new count of attempts.

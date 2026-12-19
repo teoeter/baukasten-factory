@@ -39,11 +39,12 @@ The requester wants a change built from one request, through every step of the f
 
 ## Alternative flows
 - 1a. The request is in a file, such as an intent: the factory reads the request from the file, and records the file with the run when the file is in the workspace. The flow continues at step 2.
-- 1b. The requester gives no request, an empty request, or a request in two ways at once: the factory reports a configuration error and records no run. The use case ends.
+- 1b. The requester gives no request, or an empty request: the factory reports a configuration error and records no run. The use case ends.
 - 1c. The requester gives the request as one value that looks like the path of a file, and no such file exists: the factory reports a configuration error and records no run. The use case ends.
 - 1d. The requester names a step to start at: after step 4, the factory records the steps before that step as skipped, so that their work and their gates do not run, and step 5 takes that step first.
 - 1e. The step to start at, or to stop after, is not a step of the factory: the factory reports a configuration error and records no run. The use case ends.
 - 1f. The requester starts the run in the workbench: the workbench starts the same run and shows it as UC-0303 describes. The flow continues at step 2.
+- 1g. The requester gives the request in two ways at once, for example as one value and as a file: the factory reports a configuration error and records no run. The use case ends.
 - 2a. The factory definition, a contract or the settings of the run are not valid: the factory reports a configuration error and records no run. The use case ends.
 - 3a. The workspace has changes that are not committed: the factory names them, reports a configuration error and records no run. The use case ends.
 - 3b. The requester allows changes that are not committed: the factory records that the run started with such changes. The flow continues at step 4.
@@ -118,7 +119,6 @@ Scenario: A run needs a change request
   Given a valid factory
   When the requester gives no request, or a request of blanks only
   Then the factory reports a configuration error
-  And no run is recorded
 ```
 
 ### 1c. A path without a file
@@ -151,7 +151,6 @@ Scenario: A step that the factory does not have is a configuration error
   Given a factory whose outer loop has no step called deploy
   When the requester starts a run at that step, or stops it after a step written without its loop
   Then the factory reports a configuration error
-  And no run is recorded
 ```
 
 ### 1f. Start in the workbench
@@ -164,6 +163,16 @@ Scenario: The workbench starts the run and shows it
   Then the factory records one run with that request
   And the run completes
   And the workbench shows the run as completed
+```
+
+### 1g. A request in two ways
+```gherkin
+@AC-0301-26 @alt-1g
+Scenario: A request given in two ways at once is refused
+  # Verified by: internal/cli/produce_test.go::TestProduceRefusesAnIntentBesideARequest
+  Given a valid factory
+  When the requester gives the request as one value and also as an argument, or also as a file
+  Then the factory reports a configuration error that says to give one of them
 ```
 
 ### 2a. A configuration that is not valid

@@ -10,6 +10,7 @@ This directory says what Baukasten Factory does, reverse engineered from its doc
 - Ids come in blocks of 100 by area. Use cases: 00xx set up a factory, 01xx inspect and check, 02xx intent, 03xx produce, 04xx approve and hand over, 05xx measure, 06xx extend. Business rules: 00xx shape of the factory, 01xx gates, 02xx runs, 03xx integrity, 04xx approval and release, 05xx tasks, 06xx intent.
 - `status` of a use case: `implemented` when every flow works in the code, `partial` when a flow does not, `planned` when the documents promise it and the code does not have it.
 - Where the documents and the code disagree, the files here follow the code. [Findings](findings.md) lists each difference.
+- Work that is known and not done yet, such as decisions, follow-ups and checks that never ran, is in [the open items](../architecture/open-items.md). Each item names the use cases and business rules it touches.
 
 ## How to write
 

@@ -48,3 +48,7 @@ Each decision is one file in [adr/](adr/), written from the template in [templat
 | [ADR-0026](adr/ADR-0026-the-factory-definition-is-a-package.md) | The factory definition ships in a package, and a workspace can replace it | accepted | inferred |
 | [ADR-0027](adr/ADR-0027-the-summary-is-an-engine-command.md) | The summary of a run is an engine command, written in Markdown | accepted | design |
 | [ADR-0028](adr/ADR-0028-each-attempt-is-a-fresh-session.md) | Each attempt is a fresh agent session that sees only its brief | accepted | design |
+
+## Open items
+
+[open-items.md](open-items.md) lists the decisions, follow-ups and checks that are known and not done yet. Defects of the code are in [the findings](../requirements/findings.md).

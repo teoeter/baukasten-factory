@@ -1,0 +1,510 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1780 1732" width="1780" height="1732" role="img" aria-labelledby="fa-title fa-desc">
+<title id="fa-title">Architecture of the software factory: packages, loops, steps, engine and pipeline</title>
+<desc id="fa-desc">Seven packages plug into the steps of the factory. The package go-factory defines two loops. The outer loop has the steps specify, plan, scenarios, build, review, release and observe. The step build runs the inner loop with the steps implement, verify and refine, and the inner loop runs again when the gate of build fails. A coloured line goes from each package to every step it extends. Each step lists what its agent reads, the actions that run after the agent, and the checks of its gate. Below, the engine takes a change request from the workbench or the command line, assembles the factory and runs each step: agent, guard, actions, gate. A run ends with a commit on a branch. The jobs of the package gitlab-pipeline push the branch, run the validators again and open a merge request, where a person reviews the change. The run record feeds the skill factory-authoring, which improves the packages.</desc>
+<defs>
+<pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="1.2" cy="1.2" r="1" fill="#E4E7EC"/></pattern>
+<filter id="lift" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="1.5" stdDeviation="2.5" flood-color="#0F172A" flood-opacity="0.07"/></filter>
+<clipPath id="railzone"><rect x="0" y="214" width="1780" height="110"/><rect x="0" y="1182" width="1780" height="72"/></clipPath>
+</defs>
+<style>
+text { font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; fill: #111827; font-size: 12px; }
+.mono, .item, .num, .pk, .eyebrow { font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace; }
+.eyebrow { font-size: 11px; font-weight: 600; letter-spacing: 0.14em; fill: #5B6472; }
+.title { font-size: 28px; font-weight: 680; letter-spacing: -0.018em; }
+.cap { font-size: 10.5px; font-weight: 700; letter-spacing: 0.12em; fill: #5B6472; }
+.tab { font-size: 10px; font-weight: 700; letter-spacing: 0.12em; fill: #FFFFFF; }
+.h { font-size: 13px; font-weight: 650; }
+.step { font-size: 15.5px; font-weight: 680; letter-spacing: -0.01em; }
+.num { font-size: 10.5px; fill: #98A0AE; }
+.sub { font-size: 11px; fill: #5B6472; }
+.lbl { font-size: 11.5px; fill: #374151; }
+.sec { font-size: 8.8px; font-weight: 700; letter-spacing: 0.13em; fill: #98A0AE; }
+.item { font-size: 11.5px; fill: #1F2937; }
+.pk { font-size: 13px; font-weight: 700; }
+.card { fill: #FFFFFF; stroke: #DDE1E8; stroke-width: 1; }
+.step { filter: none; }
+rect.step { filter: url(#lift); }
+.soft { fill: #FFFFFF; stroke: #DDE1E8; stroke-width: 1; }
+.flow { fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.dash { fill: none; stroke-width: 1.5; stroke-dasharray: 5 4; stroke-linecap: round; }
+.wire { fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.halo { fill: none; stroke: #F7F8FA; stroke-width: 6.5; stroke-linecap: butt; }
+</style>
+<rect width="1780" height="1732" fill="#F7F8FA"/>
+<rect width="1780" height="1732" fill="url(#dots)"/>
+<text x="40" y="52" class="eyebrow">BAUKASTEN FACTORY / ARCHITECTURE</text>
+<text x="40" y="90" class="title">Packages plug into the steps. The engine runs the loops.</text>
+<text x="40" y="124" class="cap">PACKAGES</text>
+<text x="118" y="124" class="sub">each one is a module that a team owns, and that a project installs or leaves out</text>
+<rect x="40" y="326" width="1700" height="930" rx="18" class="" fill="#F7F8FA" stroke="#C4C9D4" stroke-width="1.2"/>
+<rect x="148" y="362" width="1564" height="396" rx="16" class="" fill="#EFF1F6" stroke="#C4C9D4" stroke-width="1.2"/>
+<rect x="590" y="836" width="680" height="344" rx="16" class="" fill="#E6E9F1" stroke="#8F97AB" stroke-width="1.3" stroke-dasharray="6 4"/>
+<rect x="1619.7" y="316" width="102.3" height="20" rx="10" fill="#111827"/>
+<text x="1670.85" y="329.6" class="tab" text-anchor="middle">THE FACTORY</text>
+<rect x="1599" y="352" width="95" height="20" rx="10" fill="#111827"/>
+<text x="1646.5" y="365.6" class="tab" text-anchor="middle">OUTER LOOP</text>
+<rect x="1167" y="826" width="95" height="20" rx="10" fill="#111827"/>
+<text x="1214.5" y="839.6" class="tab" text-anchor="middle">INNER LOOP</text>
+<g clip-path="url(#railzone)"><path d="M1086,378 L1086,237 Q1086,230 1079,230 L71,230 Q64,230 64,237 L64,1227 Q64,1234 71,1234 L857,1234 Q864,1234 864,1227 L864,1170" class="halo"/><path d="M198,214 L198,378" class="halo"/><path d="M1108,378 L1108,251 Q1108,244 1101,244 L83,244 Q76,244 76,251 L76,1215 Q76,1222 83,1222 L1101,1222 Q1108,1222 1108,1215 L1108,1170" class="halo"/><path d="M442,214 L442,378" class="halo"/><path d="M886,244 L886,378" class="halo"/><path d="M664,1222 L664,1170" class="halo"/><path d="M886,1222 L886,1170" class="halo"/><path d="M1130,378 L1130,265 Q1130,258 1123,258 L95,258 Q88,258 88,265 L88,1203 Q88,1210 95,1210 L1123,1210 Q1130,1210 1130,1203 L1130,1170" class="halo"/><path d="M686,214 L686,378" class="halo"/><path d="M686,1210 L686,1170" class="halo"/><path d="M908,1210 L908,1170" class="halo"/><path d="M1152,378 L1152,279 Q1152,272 1145,272 L107,272 Q100,272 100,279 L100,1191 Q100,1198 107,1198 L923,1198 Q930,1198 930,1191 L930,1170" class="halo"/><path d="M930,214 L930,378" class="halo"/><path d="M708,1198 L708,1170" class="halo"/><path d="M1174,214 L1174,378" class="halo"/><path d="M1418,214 L1418,378" class="halo"/><path d="M1662,214 L1662,279 Q1662,286 1655,286 L1447,286 Q1440,286 1440,293 L1440,378" class="halo"/></g>
+<path d="M1086,378 L1086,237 Q1086,230 1079,230 L71,230 Q64,230 64,237 L64,1227 Q64,1234 71,1234 L857,1234 Q864,1234 864,1227 L864,1170" class="wire" stroke="#059669"/>
+<path d="M198,214 L198,378" class="wire" stroke="#059669"/>
+<circle cx="198" cy="230" r="3.2" fill="#059669"/>
+<path d="M1108,378 L1108,251 Q1108,244 1101,244 L83,244 Q76,244 76,251 L76,1215 Q76,1222 83,1222 L1101,1222 Q1108,1222 1108,1215 L1108,1170" class="wire" stroke="#EA580C"/>
+<path d="M442,214 L442,378" class="wire" stroke="#EA580C"/>
+<circle cx="442" cy="244" r="3.2" fill="#EA580C"/>
+<path d="M886,244 L886,378" class="wire" stroke="#EA580C"/>
+<circle cx="886" cy="244" r="3.2" fill="#EA580C"/>
+<path d="M664,1222 L664,1170" class="wire" stroke="#EA580C"/>
+<circle cx="664" cy="1222" r="3.2" fill="#EA580C"/>
+<path d="M886,1222 L886,1170" class="wire" stroke="#EA580C"/>
+<circle cx="886" cy="1222" r="3.2" fill="#EA580C"/>
+<path d="M1130,378 L1130,265 Q1130,258 1123,258 L95,258 Q88,258 88,265 L88,1203 Q88,1210 95,1210 L1123,1210 Q1130,1210 1130,1203 L1130,1170" class="wire" stroke="#7C3AED"/>
+<path d="M686,214 L686,378" class="wire" stroke="#7C3AED"/>
+<circle cx="686" cy="258" r="3.2" fill="#7C3AED"/>
+<path d="M686,1210 L686,1170" class="wire" stroke="#7C3AED"/>
+<circle cx="686" cy="1210" r="3.2" fill="#7C3AED"/>
+<path d="M908,1210 L908,1170" class="wire" stroke="#7C3AED"/>
+<circle cx="908" cy="1210" r="3.2" fill="#7C3AED"/>
+<path d="M1152,378 L1152,279 Q1152,272 1145,272 L107,272 Q100,272 100,279 L100,1191 Q100,1198 107,1198 L923,1198 Q930,1198 930,1191 L930,1170" class="wire" stroke="#E11D48"/>
+<path d="M930,214 L930,378" class="wire" stroke="#E11D48"/>
+<circle cx="930" cy="272" r="3.2" fill="#E11D48"/>
+<path d="M708,1198 L708,1170" class="wire" stroke="#E11D48"/>
+<circle cx="708" cy="1198" r="3.2" fill="#E11D48"/>
+<path d="M1174,214 L1174,378" class="wire" stroke="#0284C7"/>
+<path d="M1418,214 L1418,378" class="wire" stroke="#475569"/>
+<path d="M1662,214 L1662,279 Q1662,286 1655,286 L1447,286 Q1440,286 1440,293 L1440,378" class="wire" stroke="#B7791F"/>
+<polygon points="1086,384 1081.97,375.55 1090.03,375.55" fill="#059669"/>
+<polygon points="864,1164 859.97,1172.45 868.03,1172.45" fill="#059669"/>
+<polygon points="198,384 193.97,375.55 202.03,375.55" fill="#059669"/>
+<polygon points="1108,384 1103.97,375.55 1112.03,375.55" fill="#EA580C"/>
+<polygon points="1108,1164 1103.97,1172.45 1112.03,1172.45" fill="#EA580C"/>
+<polygon points="442,384 437.97,375.55 446.03,375.55" fill="#EA580C"/>
+<polygon points="886,384 881.97,375.55 890.03,375.55" fill="#EA580C"/>
+<polygon points="664,1164 659.97,1172.45 668.03,1172.45" fill="#EA580C"/>
+<polygon points="886,1164 881.97,1172.45 890.03,1172.45" fill="#EA580C"/>
+<polygon points="1130,384 1125.97,375.55 1134.03,375.55" fill="#7C3AED"/>
+<polygon points="1130,1164 1125.97,1172.45 1134.03,1172.45" fill="#7C3AED"/>
+<polygon points="686,384 681.97,375.55 690.03,375.55" fill="#7C3AED"/>
+<polygon points="686,1164 681.97,1172.45 690.03,1172.45" fill="#7C3AED"/>
+<polygon points="908,1164 903.97,1172.45 912.03,1172.45" fill="#7C3AED"/>
+<polygon points="1152,384 1147.97,375.55 1156.03,375.55" fill="#E11D48"/>
+<polygon points="930,1164 925.97,1172.45 934.03,1172.45" fill="#E11D48"/>
+<polygon points="930,384 925.97,375.55 934.03,375.55" fill="#E11D48"/>
+<polygon points="708,1164 703.97,1172.45 712.03,1172.45" fill="#E11D48"/>
+<polygon points="1174,384 1169.97,375.55 1178.03,375.55" fill="#0284C7"/>
+<polygon points="1418,384 1413.97,375.55 1422.03,375.55" fill="#475569"/>
+<polygon points="1440,384 1435.97,375.55 1444.03,375.55" fill="#B7791F"/>
+<path d="M52,214 L52,320" class="flow" stroke="#111827"/>
+<polygon points="52,326 47.66,316.9 56.34,316.9" fill="#111827"/>
+<rect x="40" y="138" width="116" height="76" rx="12" class="card step"/>
+<rect x="52" y="152" width="4" height="48" rx="2" fill="#111827"/>
+<text x="64" y="165" class="pk" style="font-size:12.5px">go-factory</text>
+<text x="64" y="184" class="sub">defines the</text>
+<text x="64" y="198" class="sub">loops, steps</text>
+<rect x="166" y="138" width="196" height="76" rx="12" class="card step"/>
+<rect x="180" y="152" width="4" height="48" rx="2" fill="#059669"/>
+<text x="194" y="170" class="pk">spec-as-code</text>
+<text x="194" y="190" class="sub">writes and checks the specs</text>
+<rect x="388" y="138" width="196" height="76" rx="12" class="card step"/>
+<rect x="402" y="152" width="4" height="48" rx="2" fill="#EA580C"/>
+<text x="416" y="170" class="pk">go-tdd</text>
+<text x="416" y="190" class="sub">plans, builds and tests</text>
+<rect x="610" y="138" width="196" height="76" rx="12" class="card step"/>
+<rect x="624" y="152" width="4" height="48" rx="2" fill="#7C3AED"/>
+<text x="638" y="170" class="pk">go-acceptance</text>
+<text x="638" y="190" class="sub">scenarios before the code</text>
+<rect x="832" y="138" width="196" height="76" rx="12" class="card step"/>
+<rect x="846" y="152" width="4" height="48" rx="2" fill="#E11D48"/>
+<text x="860" y="170" class="pk">go-security</text>
+<text x="860" y="190" class="sub">secrets and risky calls</text>
+<rect x="1054" y="138" width="196" height="76" rx="12" class="card step"/>
+<rect x="1068" y="152" width="4" height="48" rx="2" fill="#0284C7"/>
+<text x="1082" y="170" class="pk">code-review</text>
+<text x="1082" y="190" class="sub">reviews the whole change</text>
+<rect x="1276" y="138" width="196" height="76" rx="12" class="card step"/>
+<rect x="1290" y="152" width="4" height="48" rx="2" fill="#475569"/>
+<text x="1304" y="170" class="pk">git-release</text>
+<text x="1304" y="190" class="sub">commits on a branch</text>
+<rect x="1498" y="138" width="196" height="76" rx="12" class="card step"/>
+<rect x="1512" y="152" width="4" height="48" rx="2" fill="#B7791F"/>
+<text x="1526" y="170" class="pk">sign-off</text>
+<text x="1526" y="190" class="sub">optional: a person approves</text>
+<rect x="166" y="384" width="196" height="356" rx="12" class="card step"/>
+<text x="180" y="411" class="step">specify</text>
+<text x="348" y="411" class="num" text-anchor="end">1</text>
+<text x="180" y="430" class="sub">Write the specification</text>
+<text x="180" y="444" class="sub">of the change</text>
+<path d="M180,454 H348" stroke="#DDE1E8" stroke-width="1"/>
+<text x="180" y="472" class="sec">AGENT READS</text>
+<rect x="180.5" y="479.5" width="9" height="9" rx="2.2" fill="#059669"/>
+<text x="198" y="488" class="item">spec-as-code</text>
+<text x="180" y="509" class="sec">GATE CHECKS</text>
+<polygon points="185,515.5 190.5,521 185,526.5 179.5,521" fill="#059669"/>
+<text x="198" y="525" class="item">use-case-template</text>
+<polygon points="185,531.5 190.5,537 185,542.5 179.5,537" fill="#059669"/>
+<text x="198" y="541" class="item">rule-references</text>
+<circle cx="185" cy="553" r="4.8" fill="#059669"/>
+<text x="198" y="557" class="item">intent-coverage</text>
+<rect x="388" y="384" width="196" height="356" rx="12" class="card step"/>
+<text x="402" y="411" class="step">plan</text>
+<text x="570" y="411" class="num" text-anchor="end">2</text>
+<text x="402" y="430" class="sub">Plan how the code gets</text>
+<text x="402" y="444" class="sub">to what the specs say</text>
+<path d="M402,454 H570" stroke="#DDE1E8" stroke-width="1"/>
+<text x="402" y="472" class="sec">AGENT READS</text>
+<rect x="402.5" y="479.5" width="9" height="9" rx="2.2" fill="#EA580C"/>
+<text x="420" y="488" class="item">go-tdd-plan</text>
+<text x="402" y="509" class="sec">GATE CHECKS</text>
+<polygon points="407,515.5 412.5,521 407,526.5 401.5,521" fill="#EA580C"/>
+<text x="420" y="525" class="item">plan-coverage</text>
+<rect x="610" y="384" width="196" height="356" rx="12" class="card step"/>
+<text x="624" y="411" class="step">scenarios</text>
+<text x="792" y="411" class="num" text-anchor="end">3</text>
+<text x="624" y="430" class="sub">Write the acceptance</text>
+<text x="624" y="444" class="sub">scenarios before the code</text>
+<path d="M624,454 H792" stroke="#DDE1E8" stroke-width="1"/>
+<text x="624" y="472" class="sec">AGENT READS</text>
+<rect x="624.5" y="479.5" width="9" height="9" rx="2.2" fill="#7C3AED"/>
+<text x="642" y="488" class="item">acceptance-write</text>
+<text x="624" y="509" class="sec">GATE CHECKS</text>
+<polygon points="629,515.5 634.5,521 629,526.5 623.5,521" fill="#7C3AED"/>
+<text x="642" y="525" class="item">scenario-form</text>
+<polygon points="629,531.5 634.5,537 629,542.5 623.5,537" fill="#7C3AED"/>
+<text x="642" y="541" class="item">scenario-coverage</text>
+<circle cx="629" cy="553" r="4.8" fill="#7C3AED"/>
+<text x="642" y="557" class="item">scenario-fidelity</text>
+<rect x="832" y="384" width="196" height="356" rx="12" class="card step"/>
+<text x="846" y="411" class="step">build</text>
+<text x="1014" y="411" class="num" text-anchor="end">4</text>
+<text x="846" y="430" class="sub">Build the change:</text>
+<text x="846" y="444" class="sub">this step runs a loop</text>
+<path d="M846,454 H1014" stroke="#DDE1E8" stroke-width="1"/>
+<text x="846" y="472" class="sec">WORK</text>
+<rect x="846" y="480" width="10" height="8" rx="2.5" fill="none" stroke="#111827" stroke-width="1.4" stroke-dasharray="2.4 1.6"/>
+<text x="864" y="488" class="item">the inner loop</text>
+<text x="846" y="509" class="sec">GATE CHECKS</text>
+<polygon points="851,515.5 856.5,521 851,526.5 845.5,521" fill="#EA580C"/>
+<text x="864" y="525" class="item">go-test</text>
+<polygon points="851,531.5 856.5,537 851,542.5 845.5,537" fill="#EA580C"/>
+<text x="864" y="541" class="item">use-case-tests</text>
+<polygon points="851,547.5 856.5,553 851,558.5 845.5,553" fill="#EA580C"/>
+<text x="864" y="557" class="item">test-integrity</text>
+<polygon points="851,563.5 856.5,569 851,574.5 845.5,569" fill="#EA580C"/>
+<text x="864" y="573" class="item">mutation</text>
+<polygon points="851,579.5 856.5,585 851,590.5 845.5,585" fill="#E11D48"/>
+<text x="864" y="589" class="item">secret-scan</text>
+<polygon points="851,595.5 856.5,601 851,606.5 845.5,601" fill="#E11D48"/>
+<text x="864" y="605" class="item">risky-calls</text>
+<rect x="1054" y="384" width="196" height="356" rx="12" class="card step"/>
+<text x="1068" y="411" class="step">review</text>
+<text x="1236" y="411" class="num" text-anchor="end">5</text>
+<text x="1068" y="430" class="sub">Review the change</text>
+<text x="1068" y="444" class="sub">as a whole</text>
+<path d="M1068,454 H1236" stroke="#DDE1E8" stroke-width="1"/>
+<text x="1068" y="472" class="sec">AGENT READS</text>
+<rect x="1068.5" y="479.5" width="9" height="9" rx="2.2" fill="#0284C7"/>
+<text x="1086" y="488" class="item">code-review</text>
+<rect x="1068.5" y="495.5" width="9" height="9" rx="2.2" fill="#7C3AED"/>
+<text x="1086" y="504" class="item">acceptance-respect</text>
+<text x="1068" y="525" class="sec">ACTIONS RUN</text>
+<polygon points="1069,532 1078,537 1069,542" fill="#EA580C"/>
+<text x="1086" y="541" class="item">gofmt-fix</text>
+<text x="1068" y="562" class="sec">GATE CHECKS</text>
+<polygon points="1073,568.5 1078.5,574 1073,579.5 1067.5,574" fill="#EA580C"/>
+<text x="1086" y="578" class="item">go-test</text>
+<polygon points="1073,584.5 1078.5,590 1073,595.5 1067.5,590" fill="#EA580C"/>
+<text x="1086" y="594" class="item">use-case-tests</text>
+<polygon points="1073,600.5 1078.5,606 1073,611.5 1067.5,606" fill="#EA580C"/>
+<text x="1086" y="610" class="item">test-integrity</text>
+<polygon points="1073,616.5 1078.5,622 1073,627.5 1067.5,622" fill="#E11D48"/>
+<text x="1086" y="626" class="item">secret-scan</text>
+<polygon points="1073,632.5 1078.5,638 1073,643.5 1067.5,638" fill="#E11D48"/>
+<text x="1086" y="642" class="item">risky-calls</text>
+<circle cx="1073" cy="654" r="4.8" fill="#0284C7"/>
+<text x="1086" y="658" class="item">code-quality</text>
+<circle cx="1073" cy="670" r="4.8" fill="#0284C7"/>
+<text x="1086" y="674" class="item">scope</text>
+<circle cx="1073" cy="686" r="4.8" fill="#E11D48"/>
+<text x="1086" y="690" class="item">security-review</text>
+<circle cx="1073" cy="702" r="4.8" fill="#059669"/>
+<text x="1086" y="706" class="item">business-wording</text>
+<circle cx="1073" cy="718" r="4.8" fill="#059669"/>
+<text x="1086" y="722" class="item">actor-consistency</text>
+<rect x="1276" y="384" width="196" height="356" rx="12" class="card step"/>
+<text x="1290" y="411" class="step">release</text>
+<text x="1458" y="411" class="num" text-anchor="end">6</text>
+<text x="1290" y="430" class="sub">Release the change:</text>
+<text x="1290" y="444" class="sub">a commit on a branch</text>
+<path d="M1290,454 H1458" stroke="#DDE1E8" stroke-width="1"/>
+<text x="1290" y="472" class="sec">ACTIONS RUN</text>
+<polygon points="1291,479 1300,484 1291,489" fill="#475569"/>
+<text x="1308" y="488" class="item">commit-change</text>
+<text x="1290" y="509" class="sec">GATE CHECKS</text>
+<circle cx="1295" cy="521" r="3.9" fill="#FFFFFF" stroke="#B7791F" stroke-width="2.2"/>
+<text x="1308" y="525" class="item">release-sign-off</text>
+<rect x="1498" y="384" width="196" height="356" rx="12" class="card step"/>
+<text x="1512" y="411" class="step">observe</text>
+<text x="1680" y="411" class="num" text-anchor="end">7</text>
+<text x="1512" y="430" class="sub">Watch the change</text>
+<text x="1512" y="444" class="sub">in production</text>
+<path d="M1512,454 H1680" stroke="#DDE1E8" stroke-width="1"/>
+<text x="1512" y="472" class="sec">GATE CHECKS</text>
+<text x="1512" y="487.5" class="sub">no package extends this</text>
+<text x="1512" y="503.5" class="sub">step yet: its gate passes</text>
+<path d="M366,406 L379,406" class="flow" stroke="#111827"/>
+<polygon points="385,406 375.9,401.66 375.9,410.34" fill="#111827"/>
+<path d="M588,406 L601,406" class="flow" stroke="#111827"/>
+<polygon points="607,406 597.9,401.66 597.9,410.34" fill="#111827"/>
+<path d="M810,406 L823,406" class="flow" stroke="#111827"/>
+<polygon points="829,406 819.9,401.66 819.9,410.34" fill="#111827"/>
+<path d="M1032,406 L1045,406" class="flow" stroke="#111827"/>
+<polygon points="1051,406 1041.9,401.66 1041.9,410.34" fill="#111827"/>
+<path d="M1254,406 L1267,406" class="flow" stroke="#111827"/>
+<polygon points="1273,406 1263.9,401.66 1263.9,410.34" fill="#111827"/>
+<path d="M1476,406 L1489,406" class="flow" stroke="#111827"/>
+<polygon points="1495,406 1485.9,401.66 1485.9,410.34" fill="#111827"/>
+<rect x="610" y="858" width="196" height="306" rx="12" class="card step"/>
+<text x="624" y="885" class="step">implement</text>
+<text x="792" y="885" class="num" text-anchor="end">4.1</text>
+<text x="624" y="904" class="sub">Write the tests and</text>
+<text x="624" y="918" class="sub">the code of the plan</text>
+<path d="M624,928 H792" stroke="#DDE1E8" stroke-width="1"/>
+<text x="624" y="946" class="sec">AGENT READS</text>
+<rect x="624.5" y="953.5" width="9" height="9" rx="2.2" fill="#EA580C"/>
+<text x="642" y="962" class="item">go-tdd-implement</text>
+<rect x="624.5" y="969.5" width="9" height="9" rx="2.2" fill="#E11D48"/>
+<text x="642" y="978" class="item">secure-go</text>
+<rect x="624.5" y="985.5" width="9" height="9" rx="2.2" fill="#7C3AED"/>
+<text x="642" y="994" class="item">acceptance-respect</text>
+<text x="624" y="1015" class="sec">ACTIONS RUN</text>
+<polygon points="625,1022 634,1027 625,1032" fill="#EA580C"/>
+<text x="642" y="1031" class="item">gofmt-fix</text>
+<text x="624" y="1052" class="sec">GATE CHECKS</text>
+<text x="624" y="1067.5" class="sub">no checks: the gate passes</text>
+<rect x="832" y="858" width="196" height="306" rx="12" class="card step"/>
+<text x="846" y="885" class="step">verify</text>
+<text x="1014" y="885" class="num" text-anchor="end">4.2</text>
+<text x="846" y="904" class="sub">Check the code against</text>
+<text x="846" y="918" class="sub">the specs and repair it</text>
+<path d="M846,928 H1014" stroke="#DDE1E8" stroke-width="1"/>
+<text x="846" y="946" class="sec">AGENT READS</text>
+<rect x="846.5" y="953.5" width="9" height="9" rx="2.2" fill="#EA580C"/>
+<text x="864" y="962" class="item">go-tdd-verify</text>
+<rect x="846.5" y="969.5" width="9" height="9" rx="2.2" fill="#7C3AED"/>
+<text x="864" y="978" class="item">acceptance-respect</text>
+<text x="846" y="999" class="sec">ACTIONS RUN</text>
+<polygon points="847,1006 856,1011 847,1016" fill="#EA580C"/>
+<text x="864" y="1015" class="item">gofmt-fix</text>
+<text x="846" y="1036" class="sec">GATE CHECKS</text>
+<polygon points="851,1042.5 856.5,1048 851,1053.5 845.5,1048" fill="#EA580C"/>
+<text x="864" y="1052" class="item">go-test</text>
+<polygon points="851,1058.5 856.5,1064 851,1069.5 845.5,1064" fill="#EA580C"/>
+<text x="864" y="1068" class="item">use-case-tests</text>
+<polygon points="851,1074.5 856.5,1080 851,1085.5 845.5,1080" fill="#EA580C"/>
+<text x="864" y="1084" class="item">test-integrity</text>
+<polygon points="851,1090.5 856.5,1096 851,1101.5 845.5,1096" fill="#059669"/>
+<text x="864" y="1100" class="item">use-case-template</text>
+<polygon points="851,1106.5 856.5,1112 851,1117.5 845.5,1112" fill="#059669"/>
+<text x="864" y="1116" class="item">rule-references</text>
+<polygon points="851,1122.5 856.5,1128 851,1133.5 845.5,1128" fill="#E11D48"/>
+<text x="864" y="1132" class="item">secret-scan</text>
+<polygon points="851,1138.5 856.5,1144 851,1149.5 845.5,1144" fill="#E11D48"/>
+<text x="864" y="1148" class="item">risky-calls</text>
+<rect x="1054" y="858" width="196" height="306" rx="12" class="card step"/>
+<text x="1068" y="885" class="step">refine</text>
+<text x="1236" y="885" class="num" text-anchor="end">4.3</text>
+<text x="1068" y="904" class="sub">Simplify the code and</text>
+<text x="1068" y="918" class="sub">keep what it does</text>
+<path d="M1068,928 H1236" stroke="#DDE1E8" stroke-width="1"/>
+<text x="1068" y="946" class="sec">AGENT READS</text>
+<rect x="1068.5" y="953.5" width="9" height="9" rx="2.2" fill="#EA580C"/>
+<text x="1086" y="962" class="item">go-tdd-refine</text>
+<rect x="1068.5" y="969.5" width="9" height="9" rx="2.2" fill="#7C3AED"/>
+<text x="1086" y="978" class="item">acceptance-respect</text>
+<text x="1068" y="999" class="sec">ACTIONS RUN</text>
+<polygon points="1069,1006 1078,1011 1069,1016" fill="#EA580C"/>
+<text x="1086" y="1015" class="item">gofmt-fix</text>
+<text x="1068" y="1036" class="sec">GATE CHECKS</text>
+<polygon points="1073,1042.5 1078.5,1048 1073,1053.5 1067.5,1048" fill="#EA580C"/>
+<text x="1086" y="1052" class="item">go-test</text>
+<polygon points="1073,1058.5 1078.5,1064 1073,1069.5 1067.5,1064" fill="#EA580C"/>
+<text x="1086" y="1068" class="item">test-integrity</text>
+<path d="M810,880 L823,880" class="flow" stroke="#111827"/>
+<polygon points="829,880 819.9,875.66 819.9,884.34" fill="#111827"/>
+<path d="M1032,880 L1045,880" class="flow" stroke="#111827"/>
+<polygon points="1051,880 1041.9,875.66 1041.9,884.34" fill="#111827"/>
+<path d="M908,740 L908,786 Q908,794 900,794 L716,794 Q708,794 708,802 L708,852" class="flow" stroke="#111827"/>
+<polygon points="708,858 703.66,848.9 712.34,848.9" fill="#111827"/>
+<path d="M1152,858 L1152,802 Q1152,794 1144,794 L960,794 Q952,794 952,786 L952,746" class="flow" stroke="#111827"/>
+<polygon points="952,740 947.66,749.1 956.34,749.1" fill="#111827"/>
+<text x="808" y="785" class="lbl" text-anchor="middle">build runs the inner loop</text>
+<text x="1052" y="785" class="lbl" text-anchor="middle">back to the gate of build</text>
+<text x="930" y="816" class="sub" text-anchor="middle">If the gate of build fails, the inner loop runs again with the findings.</text>
+<rect x="166" y="858" width="396" height="306" rx="12" class="soft"/>
+<text x="184" y="886" class="cap">HOW TO READ A STEP</text>
+<rect x="186.5" y="905.5" width="9" height="9" rx="2.2" fill="#111827"/>
+<text x="208" y="914" class="h" style="font-size:12px">skill or instruction</text>
+<text x="338" y="914" class="sub">the agent of the step reads it</text>
+<polygon points="187,932 196,937 187,942" fill="#111827"/>
+<text x="208" y="941" class="h" style="font-size:12px">action</text>
+<text x="338" y="941" class="sub">a fixed program, after the agent</text>
+<polygon points="191,958.5 196.5,964 191,969.5 185.5,964" fill="#111827"/>
+<text x="208" y="968" class="h" style="font-size:12px">validator</text>
+<text x="338" y="968" class="sub">a program checks the files</text>
+<circle cx="191" cy="991" r="4.8" fill="#111827"/>
+<text x="208" y="995" class="h" style="font-size:12px">judge</text>
+<text x="338" y="995" class="sub">a model scores against a rubric</text>
+<circle cx="191" cy="1018" r="3.9" fill="#FFFFFF" stroke="#111827" stroke-width="2.2"/>
+<text x="208" y="1022" class="h" style="font-size:12px">approval</text>
+<text x="338" y="1022" class="sub">a person confirms</text>
+<path d="M184,1045 H196" class="wire" stroke="#EA580C"/>
+<polygon points="200,1045 192.85,1041.59 192.85,1048.41" fill="#EA580C"/>
+<text x="208" y="1049" class="h" style="font-size:12px">coloured line</text>
+<text x="338" y="1049" class="sub">a package extends the step</text>
+<path d="M184,1072 H196" class="flow" stroke="#111827"/>
+<polygon points="200,1072 192.85,1068.59 192.85,1075.41" fill="#111827"/>
+<text x="208" y="1076" class="h" style="font-size:12px">black arrow</text>
+<text x="338" y="1076" class="sub">the next step, when the gate passes</text>
+<text x="184" y="1114" class="sub">The colour of a mark is its package.</text>
+<text x="184" y="1130" class="sub">Outer loop: one change, from the request to the release.</text>
+<text x="184" y="1146" class="sub">Inner loop: the work on the code, until its gates pass.</text>
+<rect x="1298" y="858" width="396" height="306" rx="12" class="soft"/>
+<text x="1316" y="886" class="cap">LIMITS OF A RUN</text>
+<text x="1676" y="886" class="num" text-anchor="end">runner.yaml</text>
+<text x="1316" y="916" class="h" style="font-size:12px">3 attempts</text>
+<text x="1410" y="916" class="sub">for the work of each step. For build,</text>
+<text x="1410" y="931" class="sub">the inner loop runs up to 3 times.</text>
+<text x="1316" y="962" class="h" style="font-size:12px">$10 a run</text>
+<text x="1410" y="962" class="sub">$2 for a step, $3 for implement</text>
+<text x="1410" y="977" class="sub">and for verify.</text>
+<text x="1316" y="1008" class="h" style="font-size:12px">20 minutes</text>
+<text x="1410" y="1008" class="sub">for one session of an agent.</text>
+<text x="1316" y="1039" class="h" style="font-size:12px">protected</text>
+<text x="1410" y="1039" class="sub">The steps that write code cannot</text>
+<text x="1410" y="1054" class="sub">change specs/, plans/ or the</text>
+<text x="1410" y="1069" class="sub">scenarios in app/acceptance/.</text>
+<path d="M930,1304 L930,1262" class="flow" stroke="#111827"/>
+<polygon points="930,1256 925.66,1265.1 934.34,1265.1" fill="#111827"/>
+<text x="944" y="1284" class="lbl">assembles the factory from the packages and runs its steps</text>
+<rect x="40" y="1371" width="132" height="82" rx="12" class="card step"/>
+<text x="54" y="1401" class="h">Change request</text>
+<text x="54" y="1420" class="sub">an intent:</text>
+<text x="54" y="1434" class="sub">a file or a text</text>
+<rect x="202" y="1312" width="182" height="88" rx="12" class="card step"/>
+<text x="218" y="1342" class="h">Workbench</text>
+<text x="218" y="1361" class="sub">the terminal UI,</text>
+<text x="218" y="1375" class="sub">on your machine</text>
+<rect x="202" y="1424" width="182" height="88" rx="12" class="card step"/>
+<text x="218" y="1452" class="h">Command line</text>
+<text x="218" y="1471" class="mono" style="font-size:10.5px" fill="#5B6472">factory produce --intent</text>
+<text x="218" y="1488" class="sub">in a pipeline, no terminal</text>
+<path d="M172,1412 L181,1412 Q187,1412 187,1406 L187,1362 Q187,1356 191.5,1356 L196,1356" class="flow" stroke="#111827"/>
+<polygon points="202,1356 192.9,1351.66 192.9,1360.34" fill="#111827"/>
+<path d="M172,1412 L181,1412 Q187,1412 187,1418 L187,1462 Q187,1468 191.5,1468 L196,1468" class="flow" stroke="#111827"/>
+<polygon points="202,1468 192.9,1463.66 192.9,1472.34" fill="#111827"/>
+<rect x="420" y="1304" width="990" height="216" rx="16" class="" fill="#FFFFFF" stroke="#111827" stroke-width="1.6" filter="url(#lift)"/>
+<path d="M384,1356 L414,1356" class="flow" stroke="#111827"/>
+<polygon points="420,1356 410.9,1351.66 410.9,1360.34" fill="#111827"/>
+<path d="M384,1468 L414,1468" class="flow" stroke="#111827"/>
+<polygon points="420,1468 410.9,1463.66 410.9,1472.34" fill="#111827"/>
+<text x="444" y="1334" class="cap" fill="#111827">ENGINE</text>
+<text x="506" y="1334" class="sub">the program factory. It has no features of its own: all that a run does comes from the packages.</text>
+<rect x="444" y="1376" width="146" height="78" rx="10" fill="#F4F5F8" stroke="#DDE1E8" stroke-width="1"/>
+<text x="456" y="1400" class="h" style="font-size:12.5px">Assembles</text>
+<text x="456" y="1419" class="sub">the factory from the</text>
+<text x="456" y="1433" class="sub">installed contracts</text>
+<rect x="614" y="1348" width="624" height="158" rx="12" fill="none" stroke="#8F97AB" stroke-width="1.2" stroke-dasharray="5 4"/>
+<text x="626" y="1364" class="sec">FOR EACH STEP</text>
+<rect x="626" y="1376" width="138" height="78" rx="10" fill="#FFFFFF" stroke="#DDE1E8" stroke-width="1"/>
+<text x="638" y="1400" class="h" style="font-size:12.5px">Agent works</text>
+<text x="638" y="1419" class="sub">claude -p: one new</text>
+<text x="638" y="1433" class="sub">session per attempt</text>
+<rect x="780" y="1376" width="138" height="78" rx="10" fill="#FFFFFF" stroke="#DDE1E8" stroke-width="1"/>
+<text x="792" y="1400" class="h" style="font-size:12.5px">Guard compares</text>
+<text x="792" y="1419" class="sub">the protected paths</text>
+<text x="792" y="1433" class="sub">before and after</text>
+<rect x="934" y="1376" width="138" height="78" rx="10" fill="#FFFFFF" stroke="#DDE1E8" stroke-width="1"/>
+<text x="946" y="1400" class="h" style="font-size:12.5px">Actions run</text>
+<text x="946" y="1419" class="sub">the fixed programs</text>
+<text x="946" y="1433" class="sub">of the packages</text>
+<rect x="1088" y="1376" width="138" height="78" rx="10" fill="#FFFFFF" stroke="#DDE1E8" stroke-width="1"/>
+<text x="1100" y="1400" class="h" style="font-size:12.5px">Gate checks</text>
+<text x="1100" y="1419" class="sub">validators, judges,</text>
+<text x="1100" y="1433" class="sub">then an approval</text>
+<path d="M590,1415 L620,1415" class="flow" stroke="#111827"/>
+<polygon points="626,1415 616.9,1410.66 616.9,1419.34" fill="#111827"/>
+<path d="M764,1415 L774,1415" class="flow" stroke="#111827"/>
+<polygon points="780,1415 770.9,1410.66 770.9,1419.34" fill="#111827"/>
+<path d="M918,1415 L928,1415" class="flow" stroke="#111827"/>
+<polygon points="934,1415 924.9,1410.66 924.9,1419.34" fill="#111827"/>
+<path d="M1072,1415 L1082,1415" class="flow" stroke="#111827"/>
+<polygon points="1088,1415 1078.9,1410.66 1078.9,1419.34" fill="#111827"/>
+<rect x="1282" y="1376" width="104" height="78" rx="10" fill="#F4F5F8" stroke="#DDE1E8" stroke-width="1"/>
+<text x="1294" y="1400" class="h" style="font-size:12.5px">Next step</text>
+<text x="1294" y="1419" class="sub">or the end</text>
+<text x="1294" y="1433" class="sub">of the run</text>
+<path d="M1226,1415 L1276,1415" class="flow" stroke="#111827"/>
+<polygon points="1282,1415 1272.9,1410.66 1272.9,1419.34" fill="#111827"/>
+<text x="1258" y="1406" class="sub" text-anchor="middle">pass</text>
+<path d="M1157,1454 L1157,1468 Q1157,1476 1149,1476 L703,1476 Q695,1476 695,1468 L695,1460" class="dash" stroke="#111827"/>
+<polygon points="695,1454 690.66,1463.1 699.34,1463.1" fill="#111827"/>
+<text x="926" y="1493" class="sub" text-anchor="middle">fail: the findings go back to the agent, up to 3 attempts. Then the run stops for a person.</text>
+<rect x="1446" y="1304" width="294" height="86" rx="12" class="card step"/>
+<text x="1462" y="1332" class="h">Run record</text>
+<text x="1462" y="1351" class="mono" style="font-size:10.5px" fill="#5B6472">.factory/runs/&lt;run id&gt;</text>
+<text x="1462" y="1369" class="sub">journal, summary.md, factory stats</text>
+<path d="M1410,1347 L1440,1347" class="flow" stroke="#111827"/>
+<polygon points="1446,1347 1436.9,1342.66 1436.9,1351.34" fill="#111827"/>
+<rect x="1446" y="1424" width="294" height="86" rx="12" class="card step"/>
+<rect x="1460" y="1438" width="4" height="58" rx="2" fill="#111827"/>
+<text x="1474" y="1449" class="pk">factory-authoring</text>
+<text x="1474" y="1468" class="sub">skill for maintainers: a finding that keeps</text>
+<text x="1474" y="1482" class="sub">coming back becomes an instruction,</text>
+<text x="1474" y="1496" class="sub">a check or an action</text>
+<path d="M1506,1390 L1506,1418" class="flow" stroke="#111827"/>
+<polygon points="1506,1424 1501.66,1414.9 1510.34,1414.9" fill="#111827"/>
+<text x="1518" y="1411" class="sub">the most frequent findings</text>
+<path d="M1740,1467 L1750,1467 Q1760,1467 1760,1457 L1760,130 Q1760,120 1750,120 L1716,120" class="dash" stroke="#111827"/>
+<polygon points="1708,120 1717.1,115.66 1717.1,124.34" fill="#111827"/>
+<text x="1698" y="124" class="lbl" text-anchor="end">a maintainer improves the packages</text>
+<rect x="184" y="1556" width="1192" height="136" rx="16" fill="#EFF1F6" stroke="#8F97AB" stroke-width="1.2" stroke-dasharray="6 4"/>
+<text x="1356" y="1582" class="sub" text-anchor="end">one CI file for each job. Nothing else in the factory knows GitLab.</text>
+<text x="1004" y="1582" class="pk" text-anchor="end" style="font-size:12px">gitlab-pipeline</text>
+<text x="890" y="1582" class="cap" text-anchor="end">PACKAGE</text>
+<rect x="204" y="1600" width="190" height="70" rx="12" class="card step"/>
+<text x="220" y="1625" class="pk" style="font-size:12.5px">factory-produce</text>
+<text x="220" y="1643" class="sub">starts the command line</text>
+<text x="220" y="1657" class="sub">with the intent</text>
+<path d="M299,1600 L299,1518" class="flow" stroke="#111827"/>
+<polygon points="299,1512 294.66,1521.1 303.34,1521.1" fill="#111827"/>
+<text x="309" y="1542" class="sub">runs</text>
+<rect x="520" y="1600" width="262" height="70" rx="35" fill="#FFFFFF" stroke="#111827" stroke-width="1.4"/>
+<text x="550" y="1630" class="h">Branch</text>
+<text x="600" y="1630" class="mono" style="font-size:12px;font-weight:600">factory/&lt;run id&gt;</text>
+<text x="550" y="1649" class="sub">one commit with the summary of the run</text>
+<path d="M394,1635 L514,1635" class="flow" stroke="#111827"/>
+<polygon points="520,1635 510.9,1630.66 510.9,1639.34" fill="#111827"/>
+<text x="457" y="1627" class="sub" text-anchor="middle">pushes</text>
+<text x="457" y="1652" class="sub" text-anchor="middle">or a developer</text>
+<path d="M651,1520 L651,1594" class="flow" stroke="#111827"/>
+<polygon points="651,1600 646.66,1590.9 655.34,1590.9" fill="#111827"/>
+<text x="663" y="1544" class="lbl">A run ends with a commit. The factory never pushes.</text>
+<rect x="832" y="1600" width="222" height="70" rx="12" class="card step"/>
+<text x="848" y="1625" class="pk" style="font-size:12.5px">factory-gates</text>
+<text x="848" y="1643" class="sub">runs the validators again</text>
+<text x="848" y="1657" class="sub">on a clean machine</text>
+<rect x="1104" y="1600" width="244" height="70" rx="12" class="card step"/>
+<text x="1120" y="1625" class="pk" style="font-size:12.5px">factory-merge-request</text>
+<text x="1120" y="1643" class="sub">opens the merge request</text>
+<text x="1120" y="1657" class="sub">with the summary</text>
+<path d="M782,1635 L826,1635" class="flow" stroke="#111827"/>
+<polygon points="832,1635 822.9,1630.66 822.9,1639.34" fill="#111827"/>
+<path d="M1054,1635 L1098,1635" class="flow" stroke="#111827"/>
+<polygon points="1104,1635 1094.9,1630.66 1094.9,1639.34" fill="#111827"/>
+<rect x="1446" y="1592" width="294" height="86" rx="12" class="card step" style="stroke:#111827;stroke-width:1.4"/>
+<text x="1462" y="1620" class="h">Merge request</text>
+<text x="1462" y="1640" class="sub">A person reviews the change here,</text>
+<text x="1462" y="1655" class="sub">not in the factory.</text>
+<path d="M1348,1635 L1440,1635" class="flow" stroke="#111827"/>
+<polygon points="1446,1635 1436.9,1630.66 1436.9,1639.34" fill="#111827"/>
+</svg>

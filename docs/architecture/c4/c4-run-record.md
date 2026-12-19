@@ -219,9 +219,18 @@ sequenceDiagram
     ops->>rec: Load the id
   end
   rec->>rec: read run.json
-  rec-->>cli: Run
+  alt no run has that id, or the workspace has no run
+    rec-->>cli: error, the run does not exist
+  else the run exists
+    rec-->>cli: Run
+  end
   cli->>ops: Resumable, the status is not completed
-  cli->>run: Run the record
+  alt the status is completed
+    ops-->>cli: false, a configuration error, nothing to resume
+  else not completed
+    ops-->>cli: true
+    cli->>run: Run the record
+  end
   run->>run: resumed when the record has attempts
   run->>rec: each step that did not pass and was not skipped goes back to todo, with no attempts
   run->>rec: run status running, save

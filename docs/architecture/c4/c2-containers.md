@@ -19,7 +19,7 @@ flowchart TB
         jobs["Pipeline jobs<br/>[Container: GitLab CI YAML]<br/>produce, gates, merge request"]
     end
 
-    claude["Claude Code CLI<br/>[External system]<br/>Plays the coding agent and the judge model"]
+    claude["Claude Code CLI<br/>[External system]<br/>Plays the coding agent, the judge model and the analyst model"]
     apm["Package manager<br/>[External system: APM CLI]"]
     gotool["Go toolchain<br/>[External system: go]"]
     pipeline["Pipeline<br/>[External system: GitLab CI]"]
@@ -55,6 +55,7 @@ flowchart TB
 
 | Element | Kind | What it does |
 |---|---|---|
+| Baukasten Factory | System boundary | The boundary of the system. It groups the containers that belong to the factory. The people and the outside programs stay outside it. |
 | Factory operator | Person | Installs the packages with APM, then validates the factory and reads what each package adds to each step. |
 | Requester | Person | Gives a sentence or an intent, starts a run and watches it, in the workbench or with `factory produce`. |
 | Approver | Person | Records a decision on an approval check, in the workbench or with `factory approve`. |
@@ -66,7 +67,7 @@ flowchart TB
 | Run store | Container: files under `.factory/` | `.factory/runs/<run id>/`: `run.json`, `summary.md`, one directory per attempt, and in task mode the copy of the task file and the handoffs. `.factory/approvals/`: the decisions of the approvers. Protected, and left out of snapshots and of the release commit. |
 | Git repository | Container: git | The commit a run starts from. The snapshots of each task as hidden refs `refs/factory/<run id>/<task id>/base` and `.../head`, which move no branch. The branch `factory/<run id>` with the one release commit. |
 | Pipeline jobs | Container: GitLab CI YAML | The files under `ci/` of the package `gitlab-pipeline`. `factory-produce` runs the factory from `FACTORY_INTENT` and pushes the branch. `factory-gates` runs `factory run --checks validators` on a clean machine. `factory-merge-request` opens the merge request. `factory-tools` installs APM, the engine and the packages for all three. |
-| Claude Code CLI | External system | The program `claude`. The engine starts `claude -p` once per attempt of a step, as the coding agent, and once per judge with no tools, as the judge model. The intent commands and the interview of the workbench start it too. |
+| Claude Code CLI | External system | The program `claude`. The engine starts `claude -p` once per attempt of a step, as the coding agent, and once per judge with no tools, as the judge model. The intent commands and the interview of the workbench start it too, as the analyst model. |
 | Package manager | External system: APM CLI | `apm install` reads `apm.yml`, copies the packages and writes the lockfile. The engine never starts it. |
 | Go toolchain | External system: `go` | The shipped packages start their programs with `go run`, from the directory of the package. The checks `go-test` and `mutation` of `go-tdd` call `go test` on the workspace. |
 | Pipeline | External system: GitLab CI | Runs the jobs, by default in the image `golang:1.26-bookworm`. |

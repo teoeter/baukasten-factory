@@ -13,7 +13,7 @@ classDiagram
     +Config Config
     +Agent Agent
     +Runners Runners
-    +Actions Runner
+    +Actions ActionRunner
     +Protected []string
     +Events Sink
     +Summarise func
@@ -151,6 +151,8 @@ classDiagram
   TaskContext ..> Task : what a check or an action is told of it
 ```
 
+Abbreviated field types of `Runner`: `Actions` is `action.Runner` (the class `ActionRunner` stands for it, not for the `Runner` of this diagram), `Config` is `*runcfg.Config`, and `Runners` is `gate.Runners`.
+
 Packages: `internal/ledger` holds Task. `internal/journal` holds Ledger and LedgerTask. `internal/prompt` holds TaskBrief and Handoff. `internal/check` holds TaskContext. The status of a LedgerTask is `todo`, `running`, `passed` or `failed`.
 
 ## Sequence: one step of a run
@@ -200,6 +202,7 @@ sequenceDiagram
         run->>snk: AgentFinished
       end
     end
+    Note over run,gat: only the branch where the session finished goes on to the actions and the gate. The run ends in the first branch, and the loop starts over in the second
     opt the step has actions
       run->>run: run each action between two snapshots of the protected paths
     end

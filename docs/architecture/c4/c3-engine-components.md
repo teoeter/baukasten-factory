@@ -45,7 +45,7 @@ flowchart TB
   TEST -->|1 import| INTENT
 ```
 
-No package of the groups gate and model imports a package of the groups run, operations, faces or reports. Run and reports import each other, but no two packages do: `internal/runner` imports `internal/report`, and `internal/report` and `internal/stats` import `internal/journal` and `internal/progress`.
+No package of the groups gate and model imports a package of the groups run, operations, faces or reports. Run and reports import each other, but no two packages do: `internal/runner` imports `internal/report`, and `internal/report` imports `internal/journal` and `internal/progress`, and `internal/stats` imports `internal/journal`.
 
 The second diagram shows the packages of the entry, the faces, the operations, the reports, the intent and the test support, with every import between the packages it shows.
 
@@ -160,6 +160,7 @@ flowchart LR
   GATE3["internal/gate<br/>[Component: Go package]"]
   CA["Coding agent<br/>[System: Claude Code CLI]"]
   JM["Judge model<br/>[System: Claude Code CLI]"]
+  AM["Analyst model<br/>[System: Claude Code CLI]"]
   VC["Version control<br/>[System: git]"]
   PROG["Validators and actions of the packages<br/>[Program: started with exec]"]
 
@@ -171,7 +172,7 @@ flowchart LR
   INTCLI3 -->|implements Analyst| INT3
   AGENTCLI3 -->|task and system prompt, one headless session| CA
   CHECKCLI3 -->|rubric and artifacts, asks for a verdict| JM
-  INTCLI3 -->|ticket or interview, asks for an intent| JM
+  INTCLI3 -->|ticket or interview, asks for an intent| AM
   CHECK3 -->|artifacts as JSON on stdin| PROG
   ACTION3 -->|the same protocol, replies ok| PROG
   OPS3 -->|reads the start commit and the uncommitted files| VC
@@ -220,7 +221,8 @@ flowchart LR
 | `internal/intent/claudecli` | Go package | The adapter that implements `Analyst` with a call of the Claude Code CLI. |
 | `internal/factorytest` | Go package | Builds a factory in a temporary workspace, with stand-ins for the agent and the judge. Only tests import it: those of `internal/cli`, `internal/gate`, `internal/ops`, `internal/runner` and `internal/tui`. |
 | Coding agent | System | Does the work of a step. Today: the Claude Code CLI. |
-| Judge model | System | Scores artifacts against a rubric, and helps with an intent. Today: the Claude Code CLI. |
+| Judge model | System | Scores artifacts against a rubric. Today: the Claude Code CLI. |
+| Analyst model | System | Drafts an intent from a ticket and asks the questions of an interview. Today: the Claude Code CLI. |
 | Version control | System | Holds the workspace and its history. Today: git. |
 | Validators and actions of the packages | Program | The programs that the contracts name under `run.exec`. They read JSON on stdin and reply with JSON. |
 

@@ -181,7 +181,7 @@ sequenceDiagram
   Note over cli,fac: any error ends the command with exit code 2
 ```
 
-This sequence shows [UC-0002](../../requirements/use-cases/UC-0002-validate-the-factory-and-its-contracts.md) and the rules [BR-0001](../../requirements/business-rules/BR-0001-only-the-factory-names-loops-and-steps.md), [BR-0003](../../requirements/business-rules/BR-0003-only-installed-packages-extend-a-step.md), [BR-0004](../../requirements/business-rules/BR-0004-a-required-package-gives-a-blocking-check.md) and [BR-0207](../../requirements/business-rules/BR-0207-every-command-works-without-a-terminal.md). Code path: `validateCmd` in `internal/cli/cli.go`, `ops.Open` and `Session.Warnings` in `internal/ops/ops.go`, `assembly.Load`, `apm.Installed`, `contract.Load` and `factory.Load`.
+This sequence shows [UC-0002](../../requirements/use-cases/UC-0002-validate-the-factory-and-its-contracts.md) and the rules [BR-0001](../../requirements/business-rules/BR-0001-only-the-factory-names-loops-and-steps.md), [BR-0003](../../requirements/business-rules/BR-0003-only-installed-packages-extend-a-step.md), [BR-0004](../../requirements/business-rules/BR-0004-a-required-package-gives-a-blocking-check.md), [BR-0008](../../requirements/business-rules/BR-0008-a-required-package-must-be-installed.md), [BR-0009](../../requirements/business-rules/BR-0009-one-factory-definition-is-used.md) and [BR-0207](../../requirements/business-rules/BR-0207-every-command-works-without-a-terminal.md). Code path: `validateCmd` in `internal/cli/cli.go`, `ops.Open` and `Session.Warnings` in `internal/ops/ops.go`, `assembly.Load`, `apm.Installed`, `contract.Load` and `factory.Load`.
 
 ## Elements
 

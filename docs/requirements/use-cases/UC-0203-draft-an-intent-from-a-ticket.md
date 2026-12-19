@@ -11,11 +11,12 @@ The requester has a ticket, or another text that asks for a change, and wants it
 
 ## Actors
 - [requester](../actors/requester.md) (primary)
+- [analyst-model](../actors/analyst-model.md)
 
 ## Preconditions
 - The workspace has a factory that can run: its packages are installed and its factory definition is valid.
 - The requester has the text of the ticket in a file, or can paste it.
-- A model can be called on the account of the requester.
+- The analyst model can be called on the account of the requester.
 
 ## Main flow
 1. The requester gives the factory the text of a ticket.
@@ -26,15 +27,15 @@ The requester has a ticket, or another text that asks for a change, and wants it
 6. The factory checks the intent against the rules of an intent and reports that it meets them.
 
 ## Alternative flows
-- 1a. The workspace has no factory that can run, the file of the text cannot be read, or the text is empty: the factory asks no model, saves nothing and reports a configuration error. The use case ends.
+- 1a. The workspace has no factory that can run, the file of the text cannot be read, or the text is empty: the factory does not ask the analyst model, saves nothing and reports a configuration error. The use case ends.
 - 1b. The requester pastes the ticket in the workbench: the factory asks before it sends the text. On yes, steps 2 and 3 follow, and the factory opens the review of the intent with the cost of the call, without saving it (UC-0201, step 5). The use case ends.
-- 1c. In the workbench, the requester says no when the factory asks before it sends the text: the factory asks no model and the text stays. The flow continues at step 1.
+- 1c. In the workbench, the requester says no when the factory asks before it sends the text: the factory does not ask the analyst model and the text stays. The flow continues at step 1.
 - 1d. In the workbench, the requester sends no text: the factory asks for the ticket first. The flow continues at step 1.
 - 3a. The call to the analyst model fails, or its reply has not the shape of an intent: the factory saves nothing and reports a configuration error, or in the workbench shows the error and keeps the text. The use case ends.
 - 3b. In the workbench, the requester cancels while the analyst model works: the text stays and no review opens. The flow continues at step 1.
 - 3c. The requester quits the workbench while the analyst model works: the factory asks first, and on yes stops the call and closes the workbench. The use case ends.
 - 4a. An intent of the same title was saved on the same day: the factory writes the intent into a new folder whose name ends with a number. The flow continues at step 5.
-- 6a. The intent has gaps: the factory lists each finding of the rules on its error output, and reports a failure. The use case ends.
+- 6a. The intent has gaps: the factory lists each finding of the rules apart from the file of the intent, and reports a failure. The use case ends.
 
 ## Postconditions
 - The intent is a file below the folder of the intents, with the requester as its author.
@@ -42,12 +43,13 @@ The requester has a ticket, or another text that asks for a change, and wants it
 
 ## Business rules
 - BR-0207
+- BR-0602
 
 ## Acceptance criteria
 
 ### Main flow
 ```gherkin
-@AC-0203-01 @main
+@AC-0203-01 @main @BR-0602
 Scenario: A ticket that says enough becomes an intent that meets the rules
   # Verified by: nothing yet
   Given a workspace with a factory that can run
@@ -56,13 +58,13 @@ Scenario: A ticket that says enough becomes an intent that meets the rules
   Then the analyst model gets the ticket once
   And the factory writes the intent with the requester as author below the folder of the intents
   And the factory reports the file and that the intent meets the rules of an intent
-  And the command reports no failure
+  And the factory reports no failure
 ```
 
 ### 1a. Nothing to draft from
 ```gherkin
 @AC-0203-02 @alt-1a @BR-0207
-Scenario: An empty text is refused without a call of the model
+Scenario: An empty text is refused without a call of the analyst model
   # Verified by: internal/ops/intent_test.go::TestTheEngineAsksItsAnalyst
   Given a text of white space only
   When the requester asks the factory to draft an intent from it
@@ -85,7 +87,7 @@ Scenario: The workbench sorts a pasted ticket after a yes and opens the review
 ### 1c. No to the call
 ```gherkin
 @AC-0203-04 @alt-1c
-Scenario: The workbench asks no model when the requester says no
+Scenario: The workbench does not ask the analyst model when the requester says no
   # Verified by: internal/tui/intent_test.go::TestATicketIsSortedIntoAnIntentByClaudeAfterAYes
   Given the requester has pasted a ticket
   When the requester sends it and says no when the factory asks
@@ -106,11 +108,13 @@ Scenario: The workbench asks for the ticket first
 ```gherkin
 @AC-0203-06 @alt-3a @BR-0207
 Scenario: A failed call of the analyst model is reported
-  # Verified by: internal/intent/claudecli/claudecli_test.go::TestAFailedCallSaysSo
-  Given the analyst model cannot be started
-  When the factory sends it a ticket
-  Then the factory gets an error that says why
+  # Verified by: nothing yet
+  Given a workspace with a factory that can run
+  And the analyst model cannot be started
+  When the requester asks the factory to draft an intent from a ticket
+  Then the factory reports an error that says why
   And no intent is written
+  And the factory reports a configuration error
 ```
 
 ### 3b. Cancel in the workbench
@@ -124,7 +128,7 @@ Scenario: The requester cancels while the analyst model works
   And the ticket stays in the field and no review opens
 ```
 
-### 3c. Quit while the model works
+### 3c. Quit while the analyst model works
 ```gherkin
 @AC-0203-08 @alt-3c
 Scenario: Quitting asks first and then stops the call
@@ -137,7 +141,7 @@ Scenario: Quitting asks first and then stops the call
 
 ### 4a. Same title on the same day
 ```gherkin
-@AC-0203-09 @alt-4a
+@AC-0203-09 @alt-4a @BR-0602
 Scenario: A second intent of the same title gets a folder of its own
   # Verified by: internal/ops/intent_test.go::TestSaveIntentKeepsTheFileOfAnotherIntentAndWritesItsOwnAgain
   Given an intent "Cancel an order" was saved today
@@ -155,8 +159,8 @@ Scenario: A ticket that says nothing about the outcome gives a draft with a gap
   When the requester asks the factory to draft an intent from it, with the author "ben"
   Then the factory writes the intent with the author "ben" and an empty proposed outcome
   And it reports the file of the intent
-  And it lists the finding "section-empty" on its error output
-  And the command reports a failure
+  And it lists the finding "section-empty" apart from the file
+  And the factory reports a failure
 ```
 
 ## Traceability

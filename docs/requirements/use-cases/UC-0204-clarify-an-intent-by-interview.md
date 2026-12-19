@@ -11,11 +11,12 @@ The requester knows roughly what should change but has no intent yet. They want 
 
 ## Actors
 - [requester](../actors/requester.md) (primary)
+- [analyst-model](../actors/analyst-model.md)
 
 ## Preconditions
 - The workspace has a factory that can run: its packages are installed and its factory definition is valid.
 - The requester works in the workbench at a terminal.
-- A model can be called on the account of the requester.
+- The analyst model can be called on the account of the requester.
 
 ## Main flow
 1. The requester chooses the interview for a new run.
@@ -33,7 +34,7 @@ The requester knows roughly what should change but has no intent yet. They want 
 
 ## Alternative flows
 - 3a. The requester sends no answer: the factory asks for an answer first, and says that "I do not know" is one. The flow continues at step 3.
-- 5a. The requester does not agree: the factory asks no model and the answer stays. The flow continues at step 3.
+- 5a. The requester does not agree: the factory does not ask the analyst model and the answer stays. The flow continues at step 3.
 - 6a. The call to the analyst model fails, or its reply is neither a question nor an intent: the factory shows the error and keeps the answer in the field, to send it again. The flow continues at step 9.
 - 6b. The requester cancels while the analyst model works: the answer stays in the field. The flow continues at step 9.
 - 9a. The requester has had enough: the factory asks the analyst model to write the intent now, from what was said and the answer in the field. The flow continues at step 11.
@@ -76,7 +77,7 @@ Scenario: The interview asks for an answer first
 ### 5a. No to the first call
 ```gherkin
 @AC-0204-03 @alt-5a
-Scenario: The interview asks no model when the requester does not agree
+Scenario: The interview does not ask the analyst model when the requester does not agree
   # Verified by: nothing yet
   Given the requester has answered the opening question
   When the factory asks before the first call and the requester says no
@@ -96,7 +97,7 @@ Scenario: A failed call keeps the answer to send it again
   And the interview is still at question 1
 ```
 
-### 6b. Cancel while the model works
+### 6b. Cancel while the analyst model works
 ```gherkin
 @AC-0204-05 @alt-6b
 Scenario: The requester cancels a question to the analyst model

@@ -14,7 +14,7 @@ The requester wants to say what should change and why, in the five sections of a
 
 ## Preconditions
 - The workspace has a factory that can run: its packages are installed and its factory definition is valid.
-- The requester works in the workbench at a terminal.
+- The requester works in the workbench at a terminal, or, in flow 1a, without it.
 
 ## Main flow
 1. The requester chooses to write an intent for a new run.
@@ -43,17 +43,17 @@ The requester wants to say what should change and why, in the five sections of a
 - The file holds the title, the author and the five sections, without the lines of guidance of the template.
 
 ## Business rules
-None.
+- BR-0602
 
 ## Acceptance criteria
 
 ### Main flow
 ```gherkin
-@AC-0201-01 @main
+@AC-0201-01 @main @BR-0602
 Scenario: The requester writes an intent in the workbench and saves it
   # Verified by: internal/tui/intent_test.go::TestSaveWritesTheIntentIntoTheWorkspace
   Given a workspace with a factory that can run
-  And the requester has written the title and the five sections of an intent in the workbench
+  And the requester has pasted an intent with the title and the five sections into the template of the workbench
   When the requester sends the intent to the review and saves it
   Then the intent is written below the folder of the intents, in a folder named after the day and the title
   And the factory shows where the intent is saved
@@ -61,7 +61,7 @@ Scenario: The requester writes an intent in the workbench and saves it
 
 ### 1a. The template without the workbench
 ```gherkin
-@AC-0201-02 @alt-1a
+@AC-0201-02 @alt-1a @BR-0602
 Scenario: The requester gets the template of an intent as a file
   # Verified by: internal/cli/intent_test.go::TestIntentNewWritesTheTemplateAndPrintsWhere
   Given a workspace with a factory that can run
@@ -143,13 +143,12 @@ Scenario: The factory asks before it builds from an intent with findings
 
 ### 7a. Same title on the same day
 ```gherkin
-@AC-0201-09 @alt-7a
+@AC-0201-09 @alt-7a @BR-0602
 Scenario: A second intent of the same title gets a folder of its own
   # Verified by: internal/ops/intent_test.go::TestSaveIntentKeepsTheFileOfAnotherIntentAndWritesItsOwnAgain
   Given an intent "Cancel an order" was saved today
   When the requester saves another intent "Cancel an order" that was not saved before
   Then the factory writes it into a new folder whose name ends with "-2"
-  And the first intent is unchanged
 ```
 
 ### 7b. Save again

@@ -23,6 +23,18 @@ Behaviour that contradicts what the code itself, its help text or its documents 
 | F-13 | `ValidatorRunner` in `internal/check/validator.go`; `runOne` in `internal/gate/run.go` | The schema allows `diff` for a validator, the factory computes it, and the validator never receives it. The request on stdin has no `diff` key. Only `JudgeRunner` passes it on. | A validator that asks for `diff` receives it. | UC-0602 |
 | F-14 | `internal/tui/grill.go`; `Interview` in `internal/intent/claudecli/claudecli.go` | The interview has no limit of 12 questions in the engine. From 12 turns the code only writes into the prompt that the interview is over. A further question that the model returns is shown as "Question 13 of at most 12". | At most 12 questions, as the README and the guide say. | UC-0204 |
 
+## Principles that the code does not fully keep
+
+[CONSTITUTION.md](../../CONSTITUTION.md) marks these in its lines `Not yet held:`. The rows above cover the others.
+
+| Article | Where | What the code does |
+|---|---|---|
+| 2: the engine has no features of its own | `internal/intent` | The rules of an intent and the rubric of its review are part of the engine, and the review passes at a fixed score (BR-0604). No package can change or replace them. |
+| 6: no agent changes what judges it | `Take` in `internal/guard/guard.go`; `expand` in `internal/gate/run.go` | The comparison of hashes records a symbolic link by its target and does not follow it, while a check follows links (F-01). The files behind a link inside a protected path are in no snapshot. Read from the code, not tried. |
+| 7: a check sits at the gate whose work can repair what it finds | `Warnings` in `internal/step/step.go` and in `internal/ops/ops.go` | `factory validate` does not warn about a check at a step where no agent works. The check is found only when its gate fails and the run ends (BR-0203). |
+| 10: one agent writes at a time | `start` in `internal/ops/ops.go` | No lock keeps two runs, or two continuations of one run, from working in the same workspace at once. Only a workspace under version control refuses a new run while it holds changes that are not committed (BR-0208). |
+| 13: every judge has samples that must pass and must fail | `TestJudges` in `evals/eval_test.go` | Five of the seven judges of the shipped contracts have samples. `spec-as-code/business-wording`, `spec-as-code/actor-consistency` and the review of an intent have none, and no test checks that every judge has them. |
+
 ## Documents that are out of date
 
 ### `docs/run-the-factory.md`

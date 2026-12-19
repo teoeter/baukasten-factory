@@ -1,6 +1,8 @@
 # The handoff: a merge request for a branch that a run of the factory made
 # and whose gates passed here. The title and the description are the commit
-# of the factory: the request, the summary of the run and its trailers.
+# of the run that .factory-change finds: the request, the summary of the run
+# and its trailers. A fix that a developer pushed on top does not replace
+# them.
 #
 # This job opens the merge request and nothing more. Who may approve and
 # merge is a rule of the project: approval rules, code owners, protected
@@ -9,9 +11,14 @@ factory-merge-request:
   image: $FACTORY_IMAGE
   stage: deploy
   needs: [factory-gates]
+  variables:
+    # The whole history, so that .factory-change finds where the branch
+    # started.
+    GIT_DEPTH: "0"
   rules:
     - if: $CI_COMMIT_BRANCH =~ /^factory\//
   script:
+    - !reference [.factory-change, script]
     - |
       api="${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/merge_requests"
       # Without FACTORY_PUSH_TOKEN, the calls use the credentials of the
@@ -32,13 +39,13 @@ factory-merge-request:
         exit 0
       fi
       description="$(mktemp)"
-      git log -1 --format=%b > "$description"
+      git log -1 --format=%b "$commit" > "$description"
       response="$(mktemp)"
       if code="$(api_call --silent --show-error --fail-with-body --request POST \
         --output "$response" --write-out '%{http_code}' \
         --data-urlencode "source_branch=${CI_COMMIT_BRANCH}" \
         --data-urlencode "target_branch=${CI_DEFAULT_BRANCH}" \
-        --data-urlencode "title=$(git log -1 --format=%s)" \
+        --data-urlencode "title=$(git log -1 --format=%s "$commit")" \
         --data-urlencode "description@${description}" \
         --data-urlencode "remove_source_branch=true" \
         "$api")"; then

@@ -3,6 +3,7 @@ package factorytest
 import (
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -48,6 +49,7 @@ func TestTheGitLabPipelineIsSound(t *testing.T) {
 		t.Error(".factory-tools has no before_script")
 	}
 	checkPackagesClone(t, files["factory-tools.gitlab-ci.yml"], tools)
+	checkChangeLookup(t, files)
 
 	jobs := map[string]string{
 		"factory-produce":       "factory-produce.gitlab-ci.yml",
@@ -215,5 +217,52 @@ func checkPackagesClone(t *testing.T, doc map[string]any, tools map[string]any) 
 	}
 	if !(guard < clone && clone < checkout && checkout < install) {
 		t.Errorf("want the test of the path, the clone, the checkout and apm install in this order: %d, %d, %d, %d", guard, clone, checkout, install)
+	}
+}
+
+// changeRef is how a job runs the shared lookup of the commit of a run:
+// !reference [.factory-change, script], as YAML decodes it.
+var changeRef = []any{".factory-change", "script"}
+
+// checkChangeLookup checks that the jobs that check and hand over a branch
+// find the commit of the run in one shared place, so that the two cannot
+// drift: the newest commit since the base with a trailer Factory-Run, else
+// HEAD.
+func checkChangeLookup(t *testing.T, files map[string]map[string]any) {
+	t.Helper()
+	lookup, ok := files["factory-tools.gitlab-ci.yml"][".factory-change"].(map[string]any)
+	if !ok {
+		t.Fatal("factory-tools.gitlab-ci.yml has no hidden job .factory-change")
+	}
+	text := strings.Join(commandLines(lookup["script"]), "\n")
+	for _, want := range []string{`base="$(git merge-base HEAD FETCH_HEAD)"`, "trailers:key=Factory-Run", `"${base}..HEAD"`, `commit="${commit:-HEAD}"`} {
+		if !strings.Contains(text, want) {
+			t.Errorf(".factory-change does not have %s", want)
+		}
+	}
+
+	for job, file := range map[string]string{"factory-gates": "factory-gates.gitlab-ci.yml", "factory-merge-request": "factory-merge-request.gitlab-ci.yml"} {
+		def, _ := files[file][job].(map[string]any)
+		script, _ := def["script"].([]any)
+		if len(script) == 0 || !reflect.DeepEqual(script[0], changeRef) {
+			t.Errorf("job %s does not start with !reference [.factory-change, script]", job)
+		}
+		var depth any
+		if variables, ok := def["variables"].(map[string]any); ok {
+			depth = variables["GIT_DEPTH"]
+		}
+		if depth == nil && def["extends"] == ".factory-tools" {
+			tools, _ := files["factory-tools.gitlab-ci.yml"][".factory-tools"].(map[string]any)
+			variables, _ := tools["variables"].(map[string]any)
+			depth = variables["GIT_DEPTH"]
+		}
+		if depth != "0" {
+			t.Errorf("job %s has GIT_DEPTH %v, want \"0\": the lookup needs the whole history", job, depth)
+		}
+		for _, line := range commandLines(script[1:]) {
+			if strings.Contains(line, "git log") && !strings.Contains(line, `"$commit"`) && !strings.Contains(line, `"${base}..HEAD"`) {
+				t.Errorf("job %s reads a commit other than the one of the run: %s", job, strings.TrimSpace(line))
+			}
+		}
 	}
 }

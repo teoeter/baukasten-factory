@@ -34,3 +34,20 @@ variables:
       fi
     - apm install
     - factory validate
+
+# Finds the commit of a run on a branch factory/*. It sets two shell
+# variables: base, the commit where the branch left the default branch, and
+# commit, the newest commit since base with a trailer Factory-Run, else HEAD.
+# A fix that a developer pushed on top does not hide the commit of the run:
+# its message holds the request and the summary of the run.
+#
+# The jobs factory-gates and factory-merge-request start their script with
+# `!reference [.factory-change, script]`, so the two cannot drift. A job that
+# uses it needs GIT_DEPTH "0".
+.factory-change:
+  script:
+    - |
+      git fetch --quiet origin "${CI_DEFAULT_BRANCH}"
+      base="$(git merge-base HEAD FETCH_HEAD)"
+      commit="$(git log --format='%H%x09%(trailers:key=Factory-Run,valueonly,separator=%x2C)' "${base}..HEAD" | awk -F '\t' '$2 != "" && !found { print $1; found = 1 }')"
+      commit="${commit:-HEAD}"

@@ -3,19 +3,18 @@
 # model and no key. The judges ran in the run, and their scores are in the
 # commit message.
 #
-# The request comes from the newest commit of the branch with a trailer
-# Factory-Run, so a fix that a developer pushed on top does not hide it.
+# The request comes from the commit of the run that .factory-change finds,
+# so a fix that a developer pushed on top does not hide it. A validator that
+# asks for the request with `context: [request]` gets it. Without one, the
+# gate would skip such a check.
 factory-gates:
   extends: .factory-tools
   stage: test
   rules:
     - if: $CI_COMMIT_BRANCH =~ /^factory\//
   script:
+    - !reference [.factory-change, script]
     - |
-      git fetch --quiet origin "${CI_DEFAULT_BRANCH}"
-      base="$(git merge-base HEAD FETCH_HEAD)"
-      commit="$(git log --format='%H%x09%(trailers:key=Factory-Run,valueonly,separator=%x2C)' "${base}..HEAD" | awk -F '\t' '$2 != "" && !found { print $1; found = 1 }')"
-      commit="${commit:-HEAD}"
       request="$(git log -1 --format='%(trailers:key=Factory-Request-File,valueonly)' "$commit" | head -n 1)"
       if [ -z "$request" ] || [ ! -f "$request" ]; then
         request="$(mktemp)"

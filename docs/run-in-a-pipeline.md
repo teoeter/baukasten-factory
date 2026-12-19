@@ -159,11 +159,14 @@ The job `factory-gates` runs `factory run --checks validators --base <base> --re
 
 - It runs the validators of every gate. It runs no judge and no approval, so it needs no model and no key.
 - `<base>` is the commit where the branch left the default branch.
-- The request comes from the newest commit between the base and the head that has a `Factory-Run` trailer. A fix that a developer pushed on top does not hide it.
+- The request comes from the commit of the run: the newest commit between the base and the head that has a `Factory-Run` trailer, else the head. A developer may push a fix on top of the branch. Its message is not the request, so the job looks past it.
+- The request is there for a validator that asks for it with `context: [request]`. Without a request the gate skips such a check. No validator of the shipped packages asks for it today. A package of your own may.
 
 The judges ran in the run. Their scores are in the description of the merge request.
 
-The job `factory-merge-request` runs after `factory-gates` passed. It opens a merge request from the branch to the default branch, with the subject of the commit as title and the body as description. If a merge request for the branch is open, it does nothing.
+The job `factory-merge-request` runs after `factory-gates` passed. It opens a merge request from the branch to the default branch, with the subject of the commit of the run as title and its body as description. If a merge request for the branch is open, it does nothing.
+
+The two jobs find the commit of the run in the same way. The hidden job `.factory-change` in `factory-tools.gitlab-ci.yml` holds the lookup, and both jobs start their script with `!reference [.factory-change, script]`.
 
 ## 7. What the pipeline does not do
 

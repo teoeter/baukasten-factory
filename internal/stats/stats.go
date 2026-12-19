@@ -37,6 +37,22 @@ type Summary struct {
 	// refused. RefusedCalls has the most frequent ones first.
 	Refused      int       `json:"refused"`
 	RefusedCalls []Refusal `json:"refused_calls"`
+	// Escalated counts the runs that failed because a gate still failed
+	// after the last attempt: the factory gave up and a person had to act.
+	Escalated int `json:"escalated"`
+	// TopFindings are the rules and criteria that failed most often, the
+	// most frequent first. Each is a place where an instruction is unclear
+	// or a check is missing earlier in the factory.
+	TopFindings []FindingCount `json:"top_findings"`
+}
+
+// FindingCount is how often one finding came back.
+type FindingCount struct {
+	Check string `json:"check"` // as package/check
+	// Key is the rule of a validator's finding or the criterion of a
+	// judge's. Empty for a finding that has neither.
+	Key   string `json:"key"`
+	Count int    `json:"count"`
 }
 
 // Step is what happened at one step over all runs.
@@ -50,6 +66,9 @@ type Step struct {
 	// often it failed. A gate that waits for a person did not fail.
 	Gates     int `json:"gates"`
 	GateFails int `json:"gate_fails"`
+	// FirstPass counts the runs in which the first gate of the step did not
+	// fail. With Runs it gives the share of work that was right at once.
+	FirstPass int `json:"first_pass"`
 }
 
 // Check is how one check decided over all runs.
@@ -72,7 +91,8 @@ type Refusal struct {
 
 // Summarise adds up runs.
 func Summarise(runs []*journal.Run) Summary {
-	s := Summary{ByStatus: map[string]int{}, Steps: []Step{}, Checks: []Check{}, RefusedCalls: []Refusal{}}
+	s := Summary{ByStatus: map[string]int{}, Steps: []Step{}, Checks: []Check{}, RefusedCalls: []Refusal{}, TopFindings: []FindingCount{}}
+	findings := map[FindingCount]int{}
 	steps := map[string]*Step{}
 	checks := map[string]*Check{}
 	scores := map[string][]float64{}
@@ -84,6 +104,10 @@ func Summarise(runs []*journal.Run) Summary {
 		s.ByStatus[run.Status]++
 		s.CostUSD += run.CostUSD
 		reached := map[string]bool{}
+		gateSeen := map[string]bool{}
+		if run.Status == journal.Failed && run.Reason == journal.ReasonGate {
+			s.Escalated++
+		}
 
 		for _, a := range run.Attempts {
 			name := a.Loop + "/" + a.Step
@@ -110,10 +134,21 @@ func Summarise(runs []*journal.Run) Summary {
 				continue
 			}
 			st.Gates++
+			if !gateSeen[name] {
+				gateSeen[name] = true
+				if a.Gate.Status != gate.StatusFail {
+					st.FirstPass++
+				}
+			}
 			if a.Gate.Status == gate.StatusFail {
 				st.GateFails++
 			}
 			for _, c := range a.Gate.Checks {
+				if c.Status == check.StatusFail || c.Status == check.StatusWarn {
+					for _, f := range c.Findings {
+						findings[FindingCount{Check: c.Package + "/" + c.Check, Key: cmp.Or(f.Rule, f.Criterion)}]++
+					}
+				}
 				if c.Status == check.StatusSkipped || c.Status == check.StatusPending {
 					continue
 				}
@@ -162,6 +197,16 @@ func Summarise(runs []*journal.Run) Summary {
 	slices.SortFunc(s.RefusedCalls, func(a, b Refusal) int {
 		return cmp.Or(cmp.Compare(b.Count, a.Count), cmp.Compare(a.Call, b.Call))
 	})
+	for key, n := range findings {
+		key.Count = n
+		s.TopFindings = append(s.TopFindings, key)
+	}
+	slices.SortFunc(s.TopFindings, func(a, b FindingCount) int {
+		return cmp.Or(cmp.Compare(b.Count, a.Count), cmp.Compare(a.Check, b.Check), cmp.Compare(a.Key, b.Key))
+	})
+	if len(s.TopFindings) > maxFindings {
+		s.TopFindings = s.TopFindings[:maxFindings]
+	}
 	return s
 }
 
@@ -177,6 +222,9 @@ var statusOrder = []string{journal.Completed, journal.Failed, journal.Awaiting, 
 
 // maxRefusals is how many different refused calls Text lists.
 const maxRefusals = 10
+
+// maxFindings is how many different findings a summary lists.
+const maxFindings = 10
 
 // Text prints a summary for a person.
 func Text(w io.Writer, s Summary) {
@@ -196,12 +244,13 @@ func Text(w io.Writer, s Summary) {
 		fmt.Fprintf(w, ", $%.2f for each completed run", s.CostPerCompletedUSD)
 	}
 	fmt.Fprintln(w)
+	fmt.Fprintf(w, "escalated to a person: %d of %d run(s)\n", s.Escalated, s.Runs)
 
 	fmt.Fprintln(w, "\nsteps")
 	tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
-	fmt.Fprintln(tw, "  step\truns\tsessions for each run\tgate failed\tcost for each run")
+	fmt.Fprintln(tw, "  step\truns\tsessions for each run\tgate failed\tfirst pass\tcost for each run")
 	for _, st := range s.Steps {
-		fmt.Fprintf(tw, "  %s\t%d\t%.1f\t%d of %d\t$%.2f\n", st.Step, st.Runs, float64(st.Sessions)/float64(st.Runs), st.GateFails, st.Gates, st.CostUSD/float64(st.Runs))
+		fmt.Fprintf(tw, "  %s\t%d\t%.1f\t%d of %d\t%d/%d\t$%.2f\n", st.Step, st.Runs, float64(st.Sessions)/float64(st.Runs), st.GateFails, st.Gates, st.FirstPass, st.Runs, st.CostUSD/float64(st.Runs))
 	}
 	tw.Flush()
 
@@ -225,6 +274,13 @@ func Text(w io.Writer, s Summary) {
 				break
 			}
 			fmt.Fprintf(w, "  %dx %s\n", r.Count, r.Call)
+		}
+	}
+
+	if len(s.TopFindings) > 0 {
+		fmt.Fprintln(w, "\nmost frequent findings")
+		for _, f := range s.TopFindings {
+			fmt.Fprintf(w, "  %dx  %s  %s\n", f.Count, f.Check, f.Key)
 		}
 	}
 }

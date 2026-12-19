@@ -133,3 +133,105 @@ func TestTextOfNoRunsSaysSo(t *testing.T) {
 		t.Errorf("text = %q", out.String())
 	}
 }
+
+func withFindings(c gate.CheckResult, findings ...check.Finding) gate.CheckResult {
+	c.Findings = findings
+	return c
+}
+
+func TestARunThatGaveUpAtAGateIsEscalated(t *testing.T) {
+	s := Summarise([]*journal.Run{
+		{ID: "1", Status: journal.Failed, Reason: journal.ReasonGate},
+		{ID: "2", Status: journal.Failed, Reason: journal.ReasonBudget},
+		{ID: "3", Status: journal.Completed},
+	})
+
+	if s.Escalated != 1 {
+		t.Errorf("escalated = %d, want 1: only the run that gave up at a gate", s.Escalated)
+	}
+}
+
+func TestAStepWhoseFirstGatePassedCountsAsFirstPass(t *testing.T) {
+	s := Summarise([]*journal.Run{
+		{ID: "A", Attempts: []journal.Attempt{gated(session("inner", "verify", 0), gate.StatusPass)}},
+		{ID: "B", Attempts: []journal.Attempt{
+			gated(session("inner", "verify", 0), gate.StatusFail),
+			gated(session("inner", "verify", 0), gate.StatusPass),
+		}},
+	})
+
+	if len(s.Steps) != 1 || s.Steps[0].Runs != 2 || s.Steps[0].FirstPass != 1 {
+		t.Errorf("steps = %+v, want 2 runs and 1 first pass", s.Steps)
+	}
+}
+
+func TestAGateThatWaitsCountsAsFirstPass(t *testing.T) {
+	s := Summarise([]*journal.Run{
+		{ID: "A", Attempts: []journal.Attempt{gated(session("outer", "review", 0), gate.StatusPending)}},
+	})
+
+	if s.Steps[0].FirstPass != 1 {
+		t.Errorf("first pass = %d, want 1: a gate that waits did not fail", s.Steps[0].FirstPass)
+	}
+}
+
+func TestTheMostFrequentFindingsComeFirst(t *testing.T) {
+	failed := func(findings ...check.Finding) *journal.Run {
+		return &journal.Run{Attempts: []journal.Attempt{gated(session("inner", "verify", 0), gate.StatusFail,
+			withFindings(result("fmt", "validator", check.StatusFail, 0), findings...))}}
+	}
+	s := Summarise([]*journal.Run{
+		failed(check.Finding{Rule: "gofmt", Message: "a"}, check.Finding{Message: "no key"}),
+		failed(check.Finding{Rule: "gofmt", Message: "b"}),
+		failed(check.Finding{Criterion: "A person can read it", Message: "c"}),
+	})
+
+	want := []FindingCount{
+		{Check: "demo/fmt", Key: "gofmt", Count: 2},
+		{Check: "demo/fmt", Key: "", Count: 1},
+		{Check: "demo/fmt", Key: "A person can read it", Count: 1},
+	}
+	if len(s.TopFindings) != len(want) {
+		t.Fatalf("top findings = %+v", s.TopFindings)
+	}
+	for i := range want {
+		if s.TopFindings[i] != want[i] {
+			t.Errorf("top findings[%d] = %+v, want %+v", i, s.TopFindings[i], want[i])
+		}
+	}
+}
+
+func TestFindingsOfPassedChecksAreNotCounted(t *testing.T) {
+	s := Summarise([]*journal.Run{{Attempts: []journal.Attempt{gated(session("outer", "review", 0), gate.StatusPass,
+		withFindings(result("quality", "judge", check.StatusPass, 0.9), check.Finding{Criterion: "x", Message: "minor"}))}}})
+
+	if len(s.TopFindings) != 0 {
+		t.Errorf("top findings = %+v, want none", s.TopFindings)
+	}
+}
+
+func TestAtMostTenFindingsAreListed(t *testing.T) {
+	var findings []check.Finding
+	for _, r := range []string{"a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l"} {
+		findings = append(findings, check.Finding{Rule: r, Message: r})
+	}
+	s := Summarise([]*journal.Run{{Attempts: []journal.Attempt{gated(session("inner", "verify", 0), gate.StatusFail,
+		withFindings(result("fmt", "validator", check.StatusFail, 0), findings...))}}})
+
+	if len(s.TopFindings) != 10 {
+		t.Errorf("top findings = %d, want 10", len(s.TopFindings))
+	}
+}
+
+func TestTheTextNamesEscalationsFirstPassAndFindings(t *testing.T) {
+	rs := append(runs(), &journal.Run{ID: "3", Status: journal.Failed, Reason: journal.ReasonGate})
+	rs[1].Attempts[0].Gate.Checks[0] = withFindings(rs[1].Attempts[0].Gate.Checks[0], check.Finding{Rule: "gofmt", Message: "m"})
+	var out bytes.Buffer
+	Text(&out, Summarise(rs))
+
+	for _, want := range []string{"escalated to a person: 1 of 3 run(s)", "first pass", "1/2", "most frequent findings", "1x  demo/format  gofmt"} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("text lacks %q:\n%s", want, out.String())
+		}
+	}
+}

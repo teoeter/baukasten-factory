@@ -708,14 +708,15 @@ If you change an instruction, a rubric, a check or a model, the factory can beco
 ```
 2 run(s): 2 awaiting-approval
 cost: $1.00 in 11 agent session(s)
+escalated to a person: 0 of 2 run(s)
 
 steps
-  step             runs  sessions for each run  gate failed  cost for each run
-  outer/specify    2     1.0                    0 of 2       $0.10
-  outer/plan       2     1.0                    0 of 2       $0.06
-  inner/implement  2     1.0                    0 of 2       $0.11
-  inner/verify     2     1.0                    0 of 2       $0.05
-  outer/review     2     1.5                    1 of 3       $0.18
+  step             runs  sessions for each run  gate failed  first pass  cost for each run
+  outer/specify    2     1.0                    0 of 2       2/2         $0.10
+  outer/plan       2     1.0                    0 of 2       2/2         $0.06
+  inner/implement  2     1.0                    0 of 2       2/2         $0.11
+  inner/verify     2     1.0                    0 of 2       2/2         $0.05
+  outer/review     2     1.5                    1 of 3       1/2         $0.18
   ...
 
 checks, the ones that failed most often first
@@ -724,6 +725,10 @@ checks, the ones that failed most often first
   code-review/code-quality        judge      0 of 3  mean score 0.92
   go-tdd/go-test                  validator  0 of 7
   ...
+
+most frequent findings
+  2x  spec-as-code/business-wording  A person can read it
+  1x  go-tdd/gofmt  gofmt
 ```
 
 | Number | Meaning |
@@ -732,7 +737,14 @@ checks, the ones that failed most often first
 | `sessions for each run` | More than 1.0: the gate sent the work back to the agent |
 | `gate failed` | How many times the gate of the step failed, of the times it ran |
 | `failed` of a check | How many times the check did not pass, of the times it gave a result. A check that often fails shows a weak instruction, or a check that is too strict |
+| `escalated to a person` | Runs that failed because a gate still failed after the last attempt. A person had to take them over |
+| `first pass` | In how many runs the first gate of the step did not fail: the work was right at once |
+| `most frequent findings` | The rules and criteria that failed most often, as check and rule or criterion |
 | `tool call(s) were refused` | What agents tried outside the tools of their step |
+
+- A low first-pass share at a step points at the guidance of that step, or at a check that could run one step earlier.
+- An escalation is a run that a person had to take over. Read its last gate with `factory status <run> --findings`.
+- A finding that comes back often is a candidate for a line in an instruction or for a validator. See the skill `factory-package-authoring`.
 
 The cost is the cost of the agent sessions. The calls of the judges are not in it. Add `--json` to get the numbers as data.
 

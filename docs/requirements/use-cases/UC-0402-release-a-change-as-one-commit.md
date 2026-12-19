@@ -18,6 +18,7 @@ The requester gets the change of a run as one commit on a branch of its own, wit
 - The workspace is in a repository of version control, and the run started from a commit of it.
 - The workspace is still at the commit that the run started from.
 - Every step before the release step passed its gate, and the run changed files of the workspace.
+- The branch of the run does not exist yet.
 
 ## Main flow
 1. The requester runs a change through the factory, and the run reaches the release step.
@@ -32,18 +33,21 @@ The requester gets the change of a run as one commit on a branch of its own, wit
 - 3a. The workspace is already on the branch of the run and has no change left, as after an earlier commit of the same run: the factory commits nothing again. The flow continues at step 7.
 - 3b. The workspace is no longer at the commit that the run started from: the release action fails and names both commits, no branch is made, and the run fails, because the release step has no agent that could repair it. The use case ends.
 - 3c. The workspace has no change: the factory makes no branch and no commit. The flow continues at step 7.
+- 3d. The workspace is already on the branch of the run and has changes, as after an earlier commit of the same run: the factory does not check the commit that the run started from, makes no branch, and adds a second commit to the branch of the run. The flow continues at step 5.
 - 4a. Version control refuses to switch the branch, to add the files or to commit: the release action fails with what version control said, and the run fails. The use case ends.
+- 4b. The branch of the run exists already and the workspace is not on it: the factory switches the workspace to that branch in place of creating it, and the commit goes on top of what the branch holds. The flow continues at step 5.
 - 5a. The first line of the request is longer than 72 characters: the subject is the first 72 characters, and the body starts with the whole line. The flow continues at step 6.
 - 7a. The gate of the release step has an approval check: the run waits for an approval after the commit was made, as in UC-0401. The use case ends.
 
 ## Postconditions
-- The workspace is on the branch of the run, with one new commit on top of the commit that the run started from.
+- The workspace is on the branch of the run, with one new commit on top of the commit that the run started from. After flow 3d or 4b the branch can hold more than one commit of the run.
 - The commit holds the change of the run and none of the records of the factory.
 - The workspace has no change left outside the records of the factory.
 - Nothing is pushed: the branch exists in the workspace only.
 
 ## Business rules
 - BR-0005
+- BR-0209
 - BR-0403
 - BR-0404
 
@@ -78,7 +82,7 @@ Scenario: A second call after the commit commits nothing
 
 ### 3b. The branch moved
 ```gherkin
-@AC-0402-03 @alt-3b @BR-0403
+@AC-0402-03 @alt-3b @BR-0209 @BR-0403
 Scenario: A workspace that moved since the run started is refused
   # Verified by: packages/git-release/actions/commit-change/main_test.go::TestAMovedBranchIsRefused
   Given a run that started from a commit
@@ -103,7 +107,7 @@ Scenario: A run without a change makes no branch and no commit
 
 ### 4a. Version control refuses
 ```gherkin
-@AC-0402-05 @alt-4a
+@AC-0402-05 @alt-4a @BR-0209
 Scenario: A refusal of version control fails the release
   # Verified by: nothing yet
   Given a run that reached the release step with a change
@@ -134,6 +138,30 @@ Scenario: An approval check at the release gate holds the run after the commit
   When the run reaches the release step with a change
   Then the change is committed on the branch of the run
   And the run waits for an approval at the release gate
+```
+
+### 3d. New changes on the branch of the run
+```gherkin
+@AC-0402-08 @alt-3d @BR-0403
+Scenario: New changes on the branch of the run become a second commit
+  # Verified by: nothing yet
+  Given a run whose change the release action committed on the branch of the run
+  And the workspace is still on that branch and has a new change
+  When the release action runs again
+  Then it reports no finding
+  And the branch holds a second commit of the run with the new change
+```
+
+### 4b. The branch of the run exists already
+```gherkin
+@AC-0402-09 @alt-4b
+Scenario: An existing branch of the run is reused
+  # Verified by: nothing yet
+  Given a workspace at the commit that a run started from, with a change
+  And a branch named after the run exists, and the workspace is not on it
+  When the release action runs
+  Then the workspace is on the existing branch of the run
+  And the change is one new commit on top of what that branch held
 ```
 
 ## Traceability

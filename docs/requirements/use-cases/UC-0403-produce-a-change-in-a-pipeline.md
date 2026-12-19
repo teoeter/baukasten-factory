@@ -18,7 +18,7 @@ The pipeline runs the factory alone from a request, with no person in the run an
 
 ## Preconditions
 - The repository on the forge includes the jobs of the factory.
-- The factory of the repository has a release action that commits the change, and no approval check.
+- The factory of the repository has a release action that commits the change. The documents ask for no approval check in it, because nobody can answer one in a job.
 - The job can reach a model, and it can push to the repository with the credentials that its environment gives or with a push token.
 
 ## Main flow
@@ -36,16 +36,17 @@ The pipeline runs the factory alone from a request, with no person in the run an
 
 ## Alternative flows
 - 1a. The pipeline is started without the request, or on a branch other than the default branch: the job that produces the change does not run. The use case ends.
-- 3a. The factory or its packages are not valid: the job fails before the run starts, and nothing is pushed. The use case ends.
-- 6a. The factory reports a configuration error, for example for a request that looks like a path and names no file: the run does not start, and the job fails and pushes nothing. The use case ends.
+- 3a. The factory or its packages are not valid: the job fails before the run starts, and nothing is pushed. The job then prints the summary of the newest recorded run, if there is one, which is an older run. The use case ends.
+- 6a. The factory reports a configuration error, for example for a request that looks like a path and names no file: the run does not start, and the job fails and pushes nothing. The job then prints the summary of the newest recorded run, if there is one, which is an older run. The use case ends.
 - 7a. The run fails: the factory reports a failure, and the job fails and pushes nothing. The flow continues at step 10.
 - 7b. The run waits for an approval, because the factory has an approval check: the factory reports that it waits for approval, and the job fails and pushes nothing. The flow continues at step 10.
 - 8a. The run made no branch of a run, because no release action is installed or the run changed nothing: the job fails and asks whether the release package is installed. The flow continues at step 10.
 - 9a. The push fails: the job fails with what version control said. The flow continues at step 10.
+- 9b. The push succeeds with the token of a job: the forge starts no pipeline for the branch, so no gate runs again and no merge request is opened. The flow continues at step 10.
 
 ## Postconditions
 - The forge has the branch of the run with the release commit of the run.
-- The push of the branch starts the handoff of UC-0404.
+- When the push starts a pipeline for the branch, the handoff of UC-0404 begins.
 - The log of the job holds one line per event of the run and the summary of the run.
 - The records of the run are kept with the job for 30 days.
 
@@ -96,8 +97,8 @@ Scenario: A factory that is not valid stops the job before the run
 @AC-0403-04 @alt-6a @BR-0207
 Scenario: A request that looks like a missing file stops the job
   # Verified by: nothing yet
-  Given a repository with no intent file at the path "intents/missing.md"
-  When the requester starts a pipeline with that path as the request
+  Given a request that is the path of an intent file that does not exist in the repository
+  When the requester starts a pipeline with that request
   Then the factory reports a configuration error
   And the job fails and pushes no branch
 ```
@@ -146,6 +147,18 @@ Scenario: A refused push fails the job
   When the job pushes the branch
   Then the job fails with what version control said
   And the log ends with the summary of the run
+```
+
+### 9b. A push that starts no pipeline
+```gherkin
+@AC-0403-09 @alt-9b
+Scenario: A push with the token of a job hands nothing over
+  # Verified by: nothing yet
+  Given a run that ended with a commit on the branch of the run
+  And the environment of the job gives it the token of the job to push with
+  When the job pushes the branch
+  Then the push succeeds
+  And the forge starts no pipeline for the branch, so no gate runs again and no merge request is opened
 ```
 
 ## Traceability

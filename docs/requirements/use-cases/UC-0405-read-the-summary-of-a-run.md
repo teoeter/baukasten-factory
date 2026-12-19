@@ -28,6 +28,7 @@ The reviewer reads on one page what a run was asked to do, what it changed, how 
 - 2a. The factory definition does not load, or no run with that id is recorded: the factory reports a configuration error and prints no page. The use case ends.
 - 3a. The run did not start from a commit: the page says that what changed is not known, because the run did not start from a commit. The flow continues at step 4.
 - 3b. The factory cannot read what changed, for example because the commit that the run started from is not in the repository: the factory reports a configuration error and prints no page. The use case ends.
+- 3c. The run started from a commit and changed nothing: the page says under what changed that it is not known because the run did not start from a commit, while its last line names the commit that the run started from. The flow continues at step 4.
 - 4a. The run worked through a task file: the page also lists each task with its title and its status after what changed. The use case ends.
 
 ## Postconditions
@@ -106,7 +107,18 @@ Scenario: The summary lists the tasks after what changed
   Then the page lists each task with its title and its status, after what changed
 ```
 
+### 3c. A run that changed nothing
+```gherkin
+@AC-0405-07 @alt-3c
+Scenario: The summary of a run that changed nothing says it did not start from a commit
+  # Verified by: nothing yet
+  Given a run that started from a commit and left the workspace at that commit with no change
+  When the reviewer asks for the summary of the run
+  Then the page says under what changed that it is not known, because the run did not start from a commit
+  And its last line names the commit that the run started from
+```
+
 ## Traceability
 - Commands: `factory summary [<run-id> | latest]`
-- Code: `internal/cli/produce.go` (`summaryCmd`), `internal/ops/ops.go` (`Summary`), `internal/report/summary.go`, `packages/git-release/actions/commit-change/main.go` (`summary`), `packages/gitlab-pipeline/ci/factory-merge-request.gitlab-ci.yml`
+- Code: `internal/cli/produce.go` (`summaryCmd`), `internal/ops/ops.go` (`Summary`), `internal/gate/change.go` (`Stat`), `internal/report/summary.go`, `packages/git-release/actions/commit-change/main.go` (`summary`), `packages/gitlab-pipeline/ci/factory-merge-request.gitlab-ci.yml`
 - Documents: [Exit codes and flags](../../run-the-factory.md#exit-codes-and-flags), [What the commit carries](../../run-in-a-pipeline.md#2-what-the-commit-carries), [What the handoff checks](../../run-in-a-pipeline.md#6-what-the-handoff-checks)

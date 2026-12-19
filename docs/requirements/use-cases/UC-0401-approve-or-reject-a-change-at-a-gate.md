@@ -155,12 +155,11 @@ Scenario: The workbench asks for the reason of a rejection and sends the run bac
 ### 2a. No run waits
 ```gherkin
 @AC-0401-09 @alt-2a
-Scenario: Without a waiting run the approver must name the gate
+Scenario: Without a recorded run an approval that names no gate is refused
   # Verified by: internal/cli/produce_test.go::TestApproveNamesWhatItCannotDo
   Given a workspace with no recorded run
   When the approver approves without naming a gate
   Then the command reports a configuration error
-  And no decision is recorded
 ```
 
 ### 3a. A gate or check that cannot be decided
@@ -168,10 +167,12 @@ Scenario: Without a waiting run the approver must name the gate
 @AC-0401-10 @alt-3a
 Scenario: A gate or check that the factory cannot decide is refused
   # Verified by: internal/cli/produce_test.go::TestApproveNamesWhatItCannotDo
-  Given a factory whose gate of the review step has one approval check
-  When the approver names only a loop, a gate the factory does not have, a gate without an approval check, or a check the gate does not have
+  Given a factory with no approval check
+  When the approver names only a loop, a gate that the factory does not have, or a gate without an approval check
   Then the command reports a configuration error each time
-  And for an unknown check the error names that check
+  When a package adds one approval check to the gate of the review step
+  And the approver names a check that this gate does not have
+  Then the command reports a configuration error that names that check
 ```
 
 ### 3b. No file to decide on

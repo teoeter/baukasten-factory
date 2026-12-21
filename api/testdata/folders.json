@@ -1,0 +1,39 @@
+{
+  "name": "work",
+  "path": "/home/ana/work",
+  "repository": false,
+  "packages": false,
+  "workspace": "",
+  "parent": "/home/ana",
+  "root": "/home/ana",
+  "folders": [
+    {
+      "name": "notes",
+      "path": "/home/ana/work/notes",
+      "repository": false,
+      "packages": false,
+      "workspace": ""
+    },
+    {
+      "name": "orders",
+      "path": "/home/ana/work/orders",
+      "repository": true,
+      "packages": true,
+      "workspace": "orders-1f0c9a2b"
+    },
+    {
+      "name": "shop",
+      "path": "/home/ana/work/shop",
+      "repository": true,
+      "packages": true,
+      "workspace": "shop-77d0e4c1"
+    },
+    {
+      "name": "billing",
+      "path": "/home/ana/work/billing",
+      "repository": true,
+      "packages": true,
+      "workspace": ""
+    }
+  ]
+}

@@ -59,6 +59,14 @@ type RunSummary struct {
 	LimitUSD    float64 `json:"limit_usd"`
 	StepsPassed int     `json:"steps_passed"`
 	StepsTotal  int     `json:"steps_total"`
+	// RunWorkspace says the run works in a run workspace: a worktree that
+	// the factory made for it (ADR-0064). It is false again when that run
+	// workspace was removed.
+	RunWorkspace bool `json:"run_workspace"`
+	// AtWork says a program holds the run now. Interrupted says the record
+	// says running and no program holds the run (ADR-0065).
+	AtWork      bool `json:"at_work"`
+	Interrupted bool `json:"interrupted"`
 }
 
 // Run is one run as the map shows it.
@@ -148,8 +156,9 @@ type Event struct {
 }
 
 // Runs lists every run of the workspace, the newest first.
+// It lists the runs of the run workspaces of the workspace too (UC-0312).
 func (w Workspace) Runs() ([]RunSummary, error) {
-	records, err := journal.All(w.Dir)
+	records, err := ops.AllRuns(w.Dir)
 	if err != nil {
 		return nil, err
 	}
@@ -198,7 +207,7 @@ func (w Workspace) record(id string) (*journal.Run, error) {
 	}
 	// The engine says in words that a run is missing. Ask it for the runs
 	// that are there to tell a missing run from a broken record.
-	records, listErr := journal.All(w.Dir)
+	records, listErr := ops.AllRuns(w.Dir)
 	if listErr != nil {
 		return nil, listErr
 	}
@@ -221,6 +230,11 @@ func summary(rec *journal.Run, lim limits) RunSummary {
 		CostUSD:    rec.CostUSD,
 		StepsTotal: len(rec.Steps),
 	}
+	at := ops.WorkspaceOf(rec)
+	_, s.RunWorkspace = ops.Home(at)
+	holder, held := journal.AtWork(at)
+	s.AtWork = held && holder == rec.ID
+	s.Interrupted = rec.Status == journal.Running && !s.AtWork && journal.Locks
 	for _, st := range rec.Steps {
 		if st.Status == journal.StepPassed {
 			s.StepsPassed++

@@ -32,6 +32,8 @@ End with a list of what you found and what you did about each finding. Say so wh
 
 ## Rules
 
-- Do not change anything under `specs/` or `plans/`. If the specs are wrong, say so in your report.
+- Do not change anything under `specs/` or `plans/`. If the specs are wrong, say so in your report. The factory sends a finding on the specs back to the step that writes them.
+- Repair only what this change wrote or edited. A fault in code that the change did not touch is not yours to repair: name it in your report and leave the code as it is.
+- When the change edited code that the request does not concern, put that file back as it was: `git restore app/<file>`. `git status --short app/` lists what the change added and edited, and `git diff app/<file>` shows what it did to one file. Never restore a file under `app/acceptance/`.
 - Never delete, skip or weaken a test.
 - Do not add features, and do not rewrite code that is correct and clear.

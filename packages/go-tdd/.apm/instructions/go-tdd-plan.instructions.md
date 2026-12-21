@@ -10,6 +10,8 @@ The specs under `specs/` say what the system must do. Your plan says how the cod
 
 One plan for this change: `plans/PLAN-<nnn>-<slug>.md`. Take the next free three-digit number. Never rename or renumber a plan that exists.
 
+The factory can send a change back to this step, with the findings of a later gate. Then this change has its plan already: the report of your step, or the findings, name it. Edit that plan in place, and its task file when it has one. Do not write a second plan for the same change.
+
 Use these sections, in this order:
 
 1. `# PLAN-<nnn> <title>` and one paragraph on what the change adds.
@@ -28,5 +30,6 @@ Use these sections, in this order:
 
 - The product is one Go module in `app/` that uses the standard library only. Its code is a library: package `app`, with exported types and functions that the tests call. Plan no `main` package unless a use case needs a program.
 - Every use case under `specs/use-cases/` must be named, by its id, in at least one plan under `plans/`. If no plan names a use case yet, your plan covers it, even when the change request does not mention it.
+- The change request can say how the software is to be built or delivered, for example with a framework. The specs leave that out, so your plan carries it: name each such constraint under `## Design` and say how the change meets it.
 - Keep the design as small as the use cases allow. No storage engine, no network server and no command-line program unless a use case needs one.
 - Do not write code in `app/`. That is the next step.

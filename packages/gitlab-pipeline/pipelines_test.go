@@ -408,3 +408,31 @@ func checkChangeLookup(t *testing.T, files map[string]map[string]any) {
 		}
 	}
 }
+
+// A job has one checkout and pushes the branch of the run from it. A run
+// with a run workspace would work in another folder, so the job asks for
+// none: it runs one run in its checkout (BR-0224).
+func TestTheJobThatProducesAsksForNoRunWorkspace(t *testing.T) {
+	entries, err := os.ReadDir("ci")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range entries {
+		raw, err := os.ReadFile(filepath.Join("ci", entry.Name()))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, word := range []string{"--run-workspace", "--runs-folder", "max_runs"} {
+			if strings.Contains(string(raw), word) {
+				t.Errorf("%s names %s: a job runs one run in its checkout", entry.Name(), word)
+			}
+		}
+	}
+	produce, err := os.ReadFile(filepath.Join("ci", "factory-produce.gitlab-ci.yml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(produce), "factory produce ") {
+		t.Error("the job factory-produce does not call `factory produce`")
+	}
+}

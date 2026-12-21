@@ -60,13 +60,13 @@ Not yet held: The comparison of hashes records a symbolic link by its target and
 
 ## Article 7: A check sits at the gate whose work can repair what it finds, and a finding says what to do
 
-A failed gate sends its findings back to the work of its step as the next instruction, and a failed gate at a step with no work ends the run.
+A failed gate sends its findings back to the work of its step as the next instruction, and a failed gate at a step with no work ends the run. Where the runner settings allow it, the findings go further back first: to an earlier step that the settings name for a check, or to the first step of the loop when the step cannot repair them.
 
-Why: ADR-0010, one rule for both loops.
+Why: ADR-0010, one rule for both loops. ADR-0061, a loop can go back before a person is asked.
 
-Held by: BR-0201, BR-0203, BR-0209; `core/runner/runner_test.go::TestAFailedGateSendsItsFindingsBackToTheAgent`, `core/internal/prompt/prompt_test.go::TestTaskCarriesReportsFindingsAndRework`, `core/runner/runner_test.go::TestAFailedGateAtAStepWithoutWorkFailsAtOnce`.
+Held by: BR-0201, BR-0203, BR-0209, BR-0219, BR-0220, BR-0221; `core/runner/runner_test.go::TestAFailedGateSendsItsFindingsBackToTheAgent`, `core/internal/prompt/prompt_test.go::TestTaskCarriesReportsFindingsAndRework`, `core/runner/runner_test.go::TestAFailedGateAtAStepWithoutWorkFailsAtOnce`, `core/runner/back_test.go::TestAFailedCheckSendsTheRunBackToTheStepThatItsSettingsName`, `core/runner/back_test.go::TestAStepThatUsedUpItsAttemptsSendsItsLoopBackToItsFirstStep`.
 
-Not yet held: Nothing warns when a package attaches a check to a step at which no agent works: the run finds it only when that gate fails (BR-0203). Nothing checks that a finding says what to do.
+Not yet held: Nothing warns when a package attaches a check to a step at which no agent works: the run finds it only when that gate fails (BR-0203). Nothing checks that a finding says what to do. Nothing checks that a step named under `back_to` can repair what the check finds, or that the check is at the gate (ADR-0061). A gate inside a loop does not send the loop of the step that runs it back.
 
 ## Article 8: A model proposes, and the engine records
 
@@ -90,13 +90,13 @@ Not yet held: Nothing enforces that the factory does not push (BR-0404), and no 
 
 ## Article 10: One agent writes at a time
 
-The steps and the tasks of a run run one after another, and every agent of a run works in the one workspace of that run.
+The steps and the tasks of a run run one after another, and every agent of a run works in the one workspace of that run. A workspace holds one run at work, and several runs work at once only with a workspace each.
 
-Why: ADR-0022, ADR-0021.
+Why: ADR-0022, ADR-0021. ADR-0063, several runs at once need a workspace each.
 
-Held by: BR-0502; `core/internal/ledger/ledger_test.go::TestTasksRunInTheOrderOfTheirNeedsAndThenOfTheFile`, `core/runner/tasks_test.go::TestEachTaskRunsTheInnerLoopOnceInTheOrderOfItsNeeds`.
+Held by: BR-0502, BR-0222, BR-0223; `core/internal/ledger/ledger_test.go::TestTasksRunInTheOrderOfTheirNeedsAndThenOfTheFile`, `core/runner/tasks_test.go::TestEachTaskRunsTheInnerLoopOnceInTheOrderOfItsNeeds`, `core/ops/admit_test.go::TestASecondRunInTheSameWorkspaceIsRefused`, `core/ops/admit_test.go::TestTwoStartsAtTheSameMomentDoNotBothPassTheLimit`.
 
-Not yet held: Nothing keeps a second run, or a second continuation of the same run, from working in the same workspace at the same time, when two programs start them. The web API refuses a second run only beside a run of its own. Only a workspace under version control refuses a new run while it holds changes that are not committed (BR-0208).
+Not yet held: The lock that holds one run at work in a workspace needs a system whose file locks end with their program (ADR-0065). On Windows the engine lets every run through, and only the web API refuses a second run, beside a run of its own. Only a workspace under version control refuses a new run while it holds changes that are not committed (BR-0208).
 
 ## Article 11: The factory is the same at a terminal, in a pipeline and in a browser
 

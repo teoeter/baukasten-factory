@@ -216,6 +216,10 @@ sequenceDiagram
       run->>rec: step passed, write summary.md, save
     else pending
       run->>rec: step and run await approval, save
+    else fail, and the loop goes back
+      Note over run,cfg: a failed check that back_to names a step for, or a step with no attempt left or no agent, while the loop has a return left of max_returns
+      run->>rec: add the return, put the steps from the earlier step up to this one back to the start, save
+      run->>run: go on at the earlier step, with the report of the gate as the rework of each step
     else fail at a step with no agent
       run->>rec: fail with reason gate
     else fail
@@ -224,7 +228,7 @@ sequenceDiagram
   end
 ```
 
-This sequence shows [UC-0301](../../requirements/use-cases/UC-0301-produce-a-change-from-a-request.md) and the rules [BR-0005](../../requirements/business-rules/BR-0005-a-step-without-guidance-starts-no-agent.md), [BR-0201](../../requirements/business-rules/BR-0201-findings-go-back-to-the-work.md), [BR-0202](../../requirements/business-rules/BR-0202-the-work-is-repeated-up-to-the-attempt-limit.md), [BR-0203](../../requirements/business-rules/BR-0203-a-failed-gate-without-an-agent-ends-the-run.md), [BR-0204](../../requirements/business-rules/BR-0204-a-run-stops-at-its-cost-limit.md), [BR-0205](../../requirements/business-rules/BR-0205-a-denied-tool-stays-denied.md), [BR-0301](../../requirements/business-rules/BR-0301-no-agent-changes-what-judges-it.md), [BR-0302](../../requirements/business-rules/BR-0302-a-change-to-a-protected-file-ends-the-run.md) and [BR-0303](../../requirements/business-rules/BR-0303-an-agent-cannot-change-what-its-step-protects.md). Code path: `execution.step`, `work`, `session` and `act` in `core/runner/runner.go`. A step that runs a loop does that loop as its work, in place of the brief and the session.
+This sequence shows [UC-0301](../../requirements/use-cases/UC-0301-produce-a-change-from-a-request.md) and the rules [BR-0005](../../requirements/business-rules/BR-0005-a-step-without-guidance-starts-no-agent.md), [BR-0201](../../requirements/business-rules/BR-0201-findings-go-back-to-the-work.md), [BR-0202](../../requirements/business-rules/BR-0202-the-work-is-repeated-up-to-the-attempt-limit.md), [BR-0203](../../requirements/business-rules/BR-0203-a-failed-gate-without-an-agent-ends-the-run.md), [BR-0204](../../requirements/business-rules/BR-0204-a-run-stops-at-its-cost-limit.md), [BR-0205](../../requirements/business-rules/BR-0205-a-denied-tool-stays-denied.md), [BR-0301](../../requirements/business-rules/BR-0301-no-agent-changes-what-judges-it.md), [BR-0302](../../requirements/business-rules/BR-0302-a-change-to-a-protected-file-ends-the-run.md), [BR-0303](../../requirements/business-rules/BR-0303-an-agent-cannot-change-what-its-step-protects.md), [BR-0219](../../requirements/business-rules/BR-0219-a-failed-check-sends-the-run-back-to-the-step-that-its-settings-name.md), [BR-0220](../../requirements/business-rules/BR-0220-a-step-that-cannot-repair-its-findings-sends-its-loop-back.md) and [BR-0221](../../requirements/business-rules/BR-0221-a-loop-goes-back-at-most-as-often-as-its-settings-allow.md). Code path: `execution.loop`, `step`, `work`, `session` and `act` in `core/runner/runner.go`, and `backFrom` and `goBack` in `core/runner/back.go`. A step that runs a loop does that loop as its work, in place of the brief and the session. When a loop goes back, `step` leaves the return for `loop`, which goes on at the earlier step.
 
 ## Sequence: one pass of the loop per task
 
@@ -308,6 +312,7 @@ This sequence shows [UC-0302](../../requirements/use-cases/UC-0302-build-a-chang
 
 - [ADR-0009](../adr/ADR-0009-agents-and-judges-run-on-claude-code.md): why the runner starts the agent through the interface Agent.
 - [ADR-0010](../adr/ADR-0010-findings-go-back-to-the-work.md): why the report of a failed gate goes back to the work of its step, in a plain step and in a step that runs a loop.
+- [ADR-0061](../adr/ADR-0061-a-failed-gate-can-send-its-loop-back-to-an-earlier-step.md): why a failed gate can send its loop back to an earlier step, and what bounds it.
 - [ADR-0011](../adr/ADR-0011-gate-integrity.md): why the runner takes a Snapshot before and after each session and each action.
 - [ADR-0012](../adr/ADR-0012-runner-settings-in-their-own-file.md): where the attempts, the budget, the tools and `protect` of a step come from.
 - [ADR-0020](../adr/ADR-0020-deterministic-work-is-an-action.md): why the actions of a step run after its agent and before its gate.

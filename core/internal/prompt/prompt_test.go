@@ -108,6 +108,8 @@ func TestTaskCarriesReportsFindingsAndRework(t *testing.T) {
 		"# Findings to repair",
 		"fail spec-as-code/use-case-template",
 		"# Findings that sent this loop back to work",
+		"When no part of it belongs to this step, change nothing and say so in your report.",
+		"Repair the files that this step wrote in that pass, in place.",
 		"fail go-tdd/go-test",
 		"This is attempt 2 of 3.",
 	)

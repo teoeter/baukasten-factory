@@ -289,3 +289,23 @@ func TestAFileOutsideTheModuleIsAnErrorAndNothingIsWritten(t *testing.T) {
 		t.Fatalf("something was written in the module: %v", e)
 	}
 }
+
+// A run workspace is a worktree: its .git is a file that points at the
+// repository. A copy that held it would let git in the copy work on the
+// repository of the run (ADR-0064).
+func TestTheCopyLeavesOutTheGitFileOfAWorktree(t *testing.T) {
+	src := module(t, calcTest)
+	if err := os.WriteFile(filepath.Join(src, ".git"), []byte("gitdir: /somewhere/.git/worktrees/run\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	dst := filepath.Join(t.TempDir(), "copy")
+	if err := copyModule(src, dst); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Lstat(filepath.Join(dst, ".git")); err == nil {
+		t.Error("the file .git of a worktree was copied")
+	}
+	if _, err := os.Stat(filepath.Join(dst, "go.mod")); err != nil {
+		t.Errorf("the module was not copied: %v", err)
+	}
+}

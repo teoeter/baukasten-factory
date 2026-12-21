@@ -33,6 +33,9 @@ import runWaiting from "../../../api/testdata/run-waiting.json";
 import stop from "../../../api/testdata/stop.json";
 import waiting from "../../../api/testdata/waiting.json";
 import workspace from "../../../api/testdata/workspace.json";
+import workspaces from "../../../api/testdata/workspaces.json";
+import folders from "../../../api/testdata/folders.json";
+import setup from "../../../api/testdata/setup.json";
 import componentPacked from "../../../api/testdata/component-packed.json";
 import componentPreview from "../../../api/testdata/component-preview.json";
 import errorToolFailed from "../../../api/testdata/error-tool-failed.json";
@@ -90,6 +93,9 @@ import type {
   Skills,
   Tested,
   Wait,
+  Folders,
+  Place,
+  Setup,
   Workspace,
 } from "./types";
 
@@ -176,6 +182,14 @@ export const exampleSearch = searchNow as Found;
 /** What the search gives for the text "review". */
 export const exampleSearchText = searchText as Found;
 
+/** Two workspaces: orders, which the operator named and which is the one of the page, and shop, which a person opened. */
+export const exampleWorkspaces = workspaces as { workspaces: Place[] };
+/** The file view at the folder work: four folders, two of them served. */
+export const exampleFolders = folders as Folders;
+
+/** An empty folder that can take the packages of two served workspaces. */
+export const exampleSetup = setup as Setup;
+
 /** A copy of an example that a test may change. */
 export function copyOf<T>(example: T): T {
   return structuredClone(example);
@@ -246,6 +260,15 @@ export function exampleOf(path: string): unknown {
   if (route === "/skills") {
     return exampleSkills;
   }
+  if (route === "/workspaces") {
+    return exampleWorkspaces;
+  }
+  if (route === "/folders") {
+    return exampleFolders;
+  }
+  if (route === "/setup") {
+    return exampleSetup;
+  }
   const inbox = /^\/runs\/([^/]+)(\/approvals|\/files|\/findings)?$/.exec(route);
   if (inbox && exampleWaiting.waiting.some((w) => w.id === inbox[1])) {
     if (inbox[2] === "/approvals") {
@@ -268,4 +291,23 @@ export function exampleOf(path: string): unknown {
     return live ? exampleAttemptLive : exampleAttempt;
   }
   return exampleRun;
+}
+
+/** A run at work that a test makes up: the examples hold one run at work only. */
+export function runAtWork(id: string, title: string, started: string, passed = 2): RunSummary {
+  return {
+    id,
+    title,
+    status: "running",
+    reason: "",
+    started_at: started,
+    updated_at: started,
+    cost_usd: 0.2,
+    limit_usd: 34,
+    steps_passed: passed,
+    steps_total: 5,
+    run_workspace: true,
+    at_work: true,
+    interrupted: false,
+  };
 }

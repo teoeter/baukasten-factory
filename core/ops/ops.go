@@ -46,6 +46,13 @@ type Session struct {
 	Factory   *factory.Factory
 	Packages  []apm.Package
 	Assembly  *assembly.Assembly
+
+	// factoryFile is what Open was given, so that a run workspace opens the
+	// same definition.
+	factoryFile string
+	// runID is the id that the next run of this session starts under. A run
+	// workspace sets it: its folder has the id of its run.
+	runID string
 }
 
 // Open assembles the factory of workspace. factoryFile names the definition
@@ -59,7 +66,7 @@ func Open(workspace, factoryFile string) (*Session, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Session{Workspace: workspace, Factory: a.Factory, Packages: a.Packages, Assembly: a}, nil
+	return &Session{Workspace: workspace, Factory: a.Factory, Packages: a.Packages, Assembly: a, factoryFile: factoryFile}, nil
 }
 
 // Warnings say what the installed contracts ask for that this factory will
@@ -174,7 +181,7 @@ func (s *Session) Address(flag, value string) (*factory.Address, error) {
 // changes that are not committed: the run could not tell its own changes
 // from these.
 type DirtyError struct {
-	// Changed are the files, as git names them.
+	// Changed are the files, named from the workspace.
 	Changed []string
 }
 
@@ -196,6 +203,9 @@ func (s *Session) start(request, file string, allowDirty bool, now time.Time) (*
 	if request == "" {
 		return nil, errors.New("a run needs a change request: say what to build")
 	}
+	if err := s.Free(); err != nil {
+		return nil, err
+	}
 	start, changed := Origin(s.Workspace)
 	if file != "" {
 		// The file of the request belongs to the run. Git names a folder
@@ -208,22 +218,56 @@ func (s *Session) start(request, file string, allowDirty bool, now time.Time) (*
 	if len(changed) > 0 && !allowDirty {
 		return nil, &DirtyError{Changed: changed}
 	}
-	run, err := journal.Create(s.Workspace, request, s.Factory.Walk(), now)
+	var run *journal.Run
+	var err error
+	if s.runID != "" {
+		run, err = journal.CreateAs(s.Workspace, s.runID, request, s.Factory.Walk(), now)
+	} else {
+		run, err = journal.Create(s.Workspace, request, s.Factory.Walk(), now)
+	}
 	if err != nil {
 		return nil, err
 	}
+	s.runID = ""
 	run.Origin = &start
 	run.RequestFile = file
 	return run, run.Save()
 }
 
 // LoadRun reads the record of the run with this id, or of the newest run
-// when id is Latest.
+// when id is Latest. It looks in the workspace and in each of its run
+// workspaces, so a run is found by its id from its home workspace
+// (UC-0312). WorkspaceOf names the workspace it was found in.
 func LoadRun(workspace, id string) (*journal.Run, error) {
-	if id == Latest {
-		return journal.Latest(workspace)
+	if id != Latest {
+		// The workspace itself first: asking version control for the run
+		// workspaces costs a call of a program.
+		run, err := journal.Load(workspace, id)
+		if err == nil {
+			return run, nil
+		}
+		places, _ := RunWorkspaces(workspace)
+		for _, place := range places {
+			if place.Missing {
+				continue
+			}
+			if found, perr := journal.Load(place.Dir, id); perr == nil {
+				return found, nil
+			}
+		}
+		return nil, err
 	}
-	return journal.Load(workspace, id)
+	newest, err := journal.Latest(workspace)
+	places, _ := RunWorkspaces(workspace)
+	for _, place := range places {
+		if place.Missing {
+			continue
+		}
+		if run, perr := journal.Latest(place.Dir); perr == nil && (newest == nil || newer(run, newest) > 0) {
+			newest, err = run, nil
+		}
+	}
+	return newest, err
 }
 
 // Resumable reports whether a run can be continued: every run that is not
@@ -279,6 +323,7 @@ func (s *Session) Runner(e Engine, runnerFile string, events progress.Sink) (*ru
 		Protected: protected(s.Workspace, s.Assembly.FactoryFile, file),
 		Events:    events,
 		Summarise: s.Summarise,
+		Admit:     s.admit(cfg),
 	}, nil
 }
 

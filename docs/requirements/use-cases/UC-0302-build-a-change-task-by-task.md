@@ -47,6 +47,7 @@ The requester wants a change that does not fit in one agent session built one ta
 - 7d. The requester interrupts the run in the middle of the loop inside a task: the factory keeps the task as running, and a continued run goes on with that task where it stopped.
 - 7e. A gate of the loop waits for the approval of a person inside a task: the factory keeps the task as running, and a continued run goes on with that task where it waited.
 - 12a. The gate of the step fails after the tasks and the step has passes left: the factory runs the loop once more without a task and gives the findings of the gate to its agents. The flow continues at step 12.
+- 13a. A later gate of the run sends the run back to a step before this one, as UC-0301 flows 12f and 12g describe: when the run reaches this step again, the factory does not work through the tasks again. It runs the loop once without a task and gives the findings of that later gate to its agents. The flow continues at step 12.
 
 ## Postconditions
 - The record of the run holds a copy of the task file, its hash and every task with the status passed.
@@ -60,6 +61,7 @@ The requester wants a change that does not fit in one agent session built one ta
 - BR-0203
 - BR-0204
 - BR-0206
+- BR-0220
 - BR-0302
 - BR-0501
 - BR-0502
@@ -219,6 +221,19 @@ Scenario: A failed gate after the tasks runs the loop once more without a task
   When the gate of the step fails
   Then the factory runs the loop once more without a task, with the findings
   And the gate of the step passes on its second attempt
+```
+
+### 13a. A later gate sends the run back
+```gherkin
+@AC-0302-14 @alt-13a @BR-0220
+Scenario: A step that worked through its tasks repairs the change without a task after a return
+  # Verified by: core/runner/back_test.go::TestAStepThatWorkedThroughTasksRepairsTheChangeWithoutATaskAfterAReturn
+  Given settings of the run that allow a return
+  And two tasks that pass, and a gate of the last step that fails until the code is repaired
+  When the gate of the last step sends the run back to the first step
+  Then the factory runs the loop of the tasks once more without a task, with the findings of that gate
+  And every task keeps the status passed
+  And the run completes
 ```
 
 ## Traceability

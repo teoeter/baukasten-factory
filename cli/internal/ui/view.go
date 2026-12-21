@@ -510,6 +510,8 @@ func (m *Model) digest(e progress.GateFinished, lw int, st Styles) []string {
 			title += " · findings go back to the agent"
 		case progress.NextLoop:
 			title += fmt.Sprintf(" · the %s loop runs again", row.Runs)
+		case progress.NextBack:
+			title += fmt.Sprintf(" · the run goes back to step %s", e.Back)
 		}
 		lines = hang("  "+glyphFail+" ", title, lw, st.boldIn(st.bad))
 	} else {

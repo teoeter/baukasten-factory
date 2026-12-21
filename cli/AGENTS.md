@@ -15,6 +15,7 @@ The program `factory`: the commands for a pipeline, the workbench for a person a
 - A command and the workbench call the same operation in `core/ops` (ADR-0017). Put logic there, not here.
 - Every command but the workbench works without a terminal and reports with an exit code: 0 passed, 1 failed, 2 configuration error, 3 waiting for approval (BR-0207).
 - A new command or flag updates `docs/run-the-factory.md` and the use case it serves.
+- A command that names a run reads it with `ops.LoadRun`, which finds a run of a run workspace from its home workspace. When the command needs the files of the run, it opens the workspace of the run with `at` (`internal/cli/find.go`), not the workspace of the flag.
 
 ## Commands
 

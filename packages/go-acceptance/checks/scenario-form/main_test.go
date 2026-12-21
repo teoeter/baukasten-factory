@@ -92,6 +92,17 @@ func changeRequest(t *testing.T, base string, changed ...string) protocol.Reques
 	return req
 }
 
+func TestCodeOfAnEarlierPassIsNoChangeOfTheScenariosStep(t *testing.T) {
+	// A later gate sent the run back, so the step runs again. The code of the
+	// first pass is in the workspace, and the build wrote it, not this step.
+	req := changeRequest(t, "abc", "app/list.go", "app/acceptance/uc001_test.go")
+	req.Run.Rework = true
+
+	findings, err := check(req)
+
+	wantRules(t, findings, err)
+}
+
 func TestAChangeOutsideTheScenariosIsReported(t *testing.T) {
 	findings, err := check(changeRequest(t, "abc", "app/list.go", "app/acceptance/uc001_test.go"))
 

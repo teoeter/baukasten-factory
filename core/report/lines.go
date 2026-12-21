@@ -54,6 +54,9 @@ func (l Lines) Handle(event progress.Event) {
 		l.printf("step %s: action %s/%s %s", e.Addr, e.Package, e.Action, e.Status)
 	case progress.GateFinished:
 		Text(l.W, e.Result)
+		if e.Next == progress.NextBack {
+			l.printf("loop %s: goes back to step %s, sent back by gate %s", e.Addr.Loop, e.Back, e.Addr)
+		}
 	case progress.RunFailed:
 		l.printf("run failed: %s", e.Message)
 	}

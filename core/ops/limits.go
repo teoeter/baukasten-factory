@@ -86,9 +86,22 @@ type AtWorkError struct {
 	Packages bool
 	// File names a settings file that a face was to save.
 	File string
+	// Start says a run was to start or to continue in the workspace.
+	Start bool
+	// Remove says the run workspace of the run was to be removed.
+	Remove bool
 }
 
 func (e *AtWorkError) Error() string {
+	if e.Remove {
+		return fmt.Sprintf("run %s is at work in its run workspace: remove it when the run has stopped or ended", e.Run)
+	}
+	if e.Start {
+		if e.Run == "" {
+			return "a run is at work in this workspace: a second run needs a run workspace. Start it with a run workspace, or wait until the run has ended"
+		}
+		return fmt.Sprintf("run %s is at work in this workspace: a second run needs a run workspace. Start it with a run workspace, or wait until the run has ended", e.Run)
+	}
 	if e.File != "" {
 		return fmt.Sprintf("run %s is at work: %s is not written under a session, because a step may protect it. Save it when the run has stopped or ended", e.Run, e.File)
 	}

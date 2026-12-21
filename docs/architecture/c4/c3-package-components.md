@@ -96,7 +96,7 @@ From the contracts. A step marked `warn` runs the check under `on_fail: warn`. A
 | spec-as-code | `use-case-template` | validator | outer/specify, inner/verify (skip) |
 | spec-as-code | `rule-references` | validator | outer/specify, inner/verify (skip) |
 | spec-as-code | `intent-coverage` | judge, changed files, reads the request | outer/specify |
-| spec-as-code | `business-wording` | judge | outer/review |
+| spec-as-code | `business-wording` | judge, changed files | outer/review |
 | spec-as-code | `actor-consistency` | judge | outer/review |
 | go-tdd | `go-tdd-plan` | instruction | outer/plan |
 | go-tdd | `go-tdd-implement` | instruction | inner/implement |
@@ -122,7 +122,7 @@ From the contracts. A step marked `warn` runs the check under `on_fail: warn`. A
 | go-security | `risky-calls` | validator | inner/verify (skip), outer/build, outer/review |
 | go-security | `security-review` | judge, changed files, reads the diff | outer/review |
 | code-review | `code-review` | instruction | outer/review |
-| code-review | `code-quality` | judge | outer/review |
+| code-review | `code-quality` | judge, reads the diff | outer/review |
 | code-review | `scope` | judge, changed files, reads the request and the diff | outer/review |
 | sign-off | `release-sign-off` | approval | outer/release |
 | git-release | `commit-change` | action | outer/release |

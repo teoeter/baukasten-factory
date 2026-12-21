@@ -25,6 +25,18 @@ The file name starts with the id, followed by a short slug. Take the next free n
 4. Give each rule the use case depends on its own business rule file, then cite it by id under "Business rules".
 5. Define every actor the use case names in `specs/actors/`, and use that exact name everywhere.
 
+## Files that were there before the change
+
+A change adds what the request asks for. It leaves a use case, a rule or an actor of an earlier change as it is, unless the request asks to change that very thing. A new feature gets new files with the next free ids.
+
+The factory counts every file that differs from the last commit as part of this change, and judges it against the request. So a file that an earlier attempt edited, and should not have, must go back to exactly how it was. You cannot do that by hand, because you do not see the committed file. Use these commands from the workspace root:
+
+- `git status --short specs/` lists the files that this change added (`??`) or edited (`M`, `D`).
+- `git diff specs/<file>` shows what the change did to one file.
+- `git restore specs/<file>` puts a file that was there before the change back as it was.
+
+When a finding says that a file of an earlier change goes beyond the request, restore that file. Do not rewrite it.
+
 ## Writing rules
 
 - **Business language only.** Describe what the actor wants and what the business does in response. Leave out screens, buttons, databases, services, APIs and status codes. Write "The shop confirms the order", not "The API returns 201".
@@ -43,6 +55,7 @@ The factory checks these files. Two checks are deterministic and run while you w
 - Every use case has `id`, `title` and `primary_actor` in its front matter. It has one first-level heading, and that heading starts with the id.
 - Every use case has the sections Goal, Actors, Preconditions, Main flow, Postconditions and Business rules, in that order. Alternative flows is optional and sits between Main flow and Postconditions.
 - The main flow has at least one numbered step.
+- Each alternative flow is one list item that starts with the step it branches from and a letter: `- 2a. Payment is declined: the shop asks for another payment method.` What it does goes on in the same item, not in numbered steps below it. Later steps find the flows of a use case by this form.
 - Every business rule a use case cites is written as `BR-` and three digits and has a file in `specs/business-rules/`. Every file there has such an id, and no two files share one.
-- No implementation terms appear anywhere.
+- No implementation terms appear anywhere. This holds also when the change request names one, such as a framework, a programming language or "a web application". Leave it out of the specs, and say in your report that the plan must carry it.
 - Every actor named in a use case has a file in `specs/actors/` and is called by the same name throughout.

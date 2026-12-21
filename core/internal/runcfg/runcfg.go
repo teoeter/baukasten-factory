@@ -43,6 +43,10 @@ type Settings struct {
 	// beside the paths of the factory itself. A trailing slash marks a
 	// directory.
 	Protect []string
+	// BackTo names, for single checks of the gate of the step, the earlier
+	// step of the same loop whose work repairs what the check finds
+	// (ADR-0061). The key is <package>/<check>, the value the id of the step.
+	BackTo map[string]string
 }
 
 // Config is a parsed runner.yaml.
@@ -53,6 +57,12 @@ type Config struct {
 	BudgetUSDPerTask float64
 	// DenyTools are the permission rules no agent gets, whoever asks.
 	DenyTools []string
+	// MaxReturns is how often one run of a loop may go back to an earlier
+	// step (ADR-0061). Zero means a run never goes back.
+	MaxReturns int
+	// MaxRuns is how many runs may be at work at once in a home workspace
+	// and its run workspaces (ADR-0065). It is 1 without the setting.
+	MaxRuns int
 
 	defaults Settings
 	steps    map[factory.Address]override
@@ -65,12 +75,16 @@ type override struct {
 	BudgetUSD      float64  `yaml:"budget_usd"`
 	TimeoutMinutes int      `yaml:"timeout_minutes"`
 	Protect        []string `yaml:"protect"`
+	// BackTo lists the checks for each earlier step, as the file has them.
+	BackTo map[string][]string `yaml:"back_to"`
 }
 
 type file struct {
 	BudgetUSD        float64             `yaml:"budget_usd"`
 	BudgetUSDPerTask float64             `yaml:"budget_usd_per_task"`
 	DenyTools        []string            `yaml:"deny_tools"`
+	MaxReturns       int                 `yaml:"max_returns"`
+	MaxRuns          *int                `yaml:"max_runs"`
 	Defaults         override            `yaml:"defaults"`
 	Steps            map[string]override `yaml:"steps"`
 }
@@ -79,6 +93,7 @@ type file struct {
 // agent may read and edit files and nothing else.
 func Default() *Config {
 	return &Config{
+		MaxRuns: 1,
 		defaults: Settings{
 			Tools:       []string{"Read", "Glob", "Grep", "Edit", "Write"},
 			MaxAttempts: 3,
@@ -104,6 +119,26 @@ func Load(path string, f *factory.Factory) (*Config, error) {
 	return cfg, nil
 }
 
+// MaxRunsIn reads the limit of the runs at once from the runner settings at
+// path, and nothing else of them, so that it needs no factory. found is
+// false when there is no such file or it cannot be read as settings.
+func MaxRunsIn(path string) (limit int, found bool) {
+	src, err := os.ReadFile(path)
+	if err != nil {
+		return 0, false
+	}
+	var raw struct {
+		MaxRuns *int `yaml:"max_runs"`
+	}
+	if err := yaml.Unmarshal(src, &raw); err != nil {
+		return 0, false
+	}
+	if raw.MaxRuns == nil || *raw.MaxRuns < 1 {
+		return 1, true
+	}
+	return *raw.MaxRuns, true
+}
+
 // Parse validates src against the runner specification and checks that every
 // step it names is a step of f.
 func Parse(src []byte, f *factory.Factory) (*Config, error) {
@@ -119,8 +154,15 @@ func Parse(src []byte, f *factory.Factory) (*Config, error) {
 	cfg.BudgetUSD = raw.BudgetUSD
 	cfg.BudgetUSDPerTask = raw.BudgetUSDPerTask
 	cfg.DenyTools = raw.DenyTools
+	cfg.MaxReturns = raw.MaxReturns
+	if raw.MaxRuns != nil {
+		cfg.MaxRuns = *raw.MaxRuns
+	}
 	if err := inWorkspace("defaults", raw.Defaults.Protect); err != nil {
 		return nil, err
+	}
+	if len(raw.Defaults.BackTo) > 0 {
+		return nil, errors.New("defaults has back_to, which belongs to the settings of one step")
 	}
 	cfg.defaults = raw.Defaults.apply(cfg.defaults)
 	for _, key := range slices.Sorted(maps.Keys(raw.Steps)) {
@@ -130,6 +172,9 @@ func Parse(src []byte, f *factory.Factory) (*Config, error) {
 			return nil, fmt.Errorf("steps names %s, which is not a step of factory %q", key, f.Name)
 		}
 		if err := inWorkspace("steps."+key, raw.Steps[key].Protect); err != nil {
+			return nil, err
+		}
+		if err := earlier(f, addr, raw.Steps[key].BackTo); err != nil {
 			return nil, err
 		}
 		cfg.steps[addr] = raw.Steps[key]
@@ -143,6 +188,27 @@ func inWorkspace(where string, paths []string) error {
 	for _, path := range paths {
 		if !filepath.IsLocal(filepath.FromSlash(strings.TrimSuffix(path, "/"))) {
 			return fmt.Errorf("%s protects %q, which is not a path inside the workspace", where, path)
+		}
+	}
+	return nil
+}
+
+// earlier checks that every step under back_to of the step at addr is a
+// step of the same loop that comes before it, and that no check is named
+// for two steps: the run can go back to one step only.
+func earlier(f *factory.Factory, addr factory.Address, backTo map[string][]string) error {
+	steps := f.Loops[addr.Loop].Steps
+	at := slices.IndexFunc(steps, func(s factory.Step) bool { return s.ID == addr.Step })
+	named := map[string]string{}
+	for _, id := range slices.Sorted(maps.Keys(backTo)) {
+		if to := slices.IndexFunc(steps, func(s factory.Step) bool { return s.ID == id }); to < 0 || to >= at {
+			return fmt.Errorf("steps.%s sends a run back to %q, which is not a step of loop %q that comes before %s", addr, id, addr.Loop, addr.Step)
+		}
+		for _, check := range backTo[id] {
+			if other, twice := named[check]; twice {
+				return fmt.Errorf("steps.%s names two steps for the check %s under back_to: %s and %s", addr, check, other, id)
+			}
+			named[check] = id
 		}
 	}
 	return nil
@@ -207,6 +273,14 @@ func (o override) apply(base Settings) Settings {
 	}
 	if o.Protect != nil {
 		base.Protect = o.Protect
+	}
+	if o.BackTo != nil {
+		base.BackTo = map[string]string{}
+		for id, checks := range o.BackTo {
+			for _, check := range checks {
+				base.BackTo[check] = id
+			}
+		}
 	}
 	base.Tools = slices.Clone(base.Tools)
 	base.Protect = slices.Clone(base.Protect)

@@ -157,6 +157,36 @@ func TestAFailedGateWithAttemptsLeftPutsTheStepBackToWork(t *testing.T) {
 	}
 }
 
+func TestAGateThatSendsTheRunBackPutsItsStepsBackToTheStart(t *testing.T) {
+	m := started()
+	work(m, specify, 0, "format")
+	m.Apply(progress.LoopStarted{Addr: build, Loop: "inner", Pass: 1, MaxPasses: 3}, at(10))
+	work(m, implement, 10)
+	m.Apply(progress.GateStarted{Addr: build, Checks: planned("built")}, at(20))
+	m.Apply(progress.GateFinished{Addr: build, Result: passed(build, "built"), Attempt: 1, MaxAttempts: 3}, at(22))
+	m.Apply(progress.AgentStarted{Addr: review, Attempt: 1, MaxAttempts: 3}, at(22))
+	m.Apply(progress.AgentFinished{Addr: review, Attempt: 1, MaxAttempts: 3, Turns: 2, CostUSD: 0.5, Duration: 8 * time.Second}, at(30))
+	m.Apply(progress.GateStarted{Addr: review, Checks: planned("wording")}, at(30))
+
+	m.Apply(progress.GateFinished{Addr: review, Result: failed(review, "wording"), Attempt: 1, MaxAttempts: 3, Next: progress.NextBack, Back: build}, at(32))
+
+	// The run goes back to build: build, the steps of its loop and the
+	// review start over. Specify comes before build and keeps its row.
+	want := strings.Join([]string{
+		"0 outer/specify passed turns=4 cost=0.25 time=10s",
+		"0 outer/build todo turns=0 cost=0.00 time=2s",
+		"1 inner/implement todo turns=4 cost=0.25 time=10s",
+		"1 inner/verify todo turns=0 cost=0.00 time=0s",
+		"0 outer/review todo turns=2 cost=0.50 time=10s",
+	}, "\n")
+	if got := summary(m); got != want {
+		t.Errorf("rows =\n%s\n\nwant\n%s", got, want)
+	}
+	if row := m.Row(review); row.Tries != 0 || row.Attempt != 0 {
+		t.Errorf("review has %d tries and attempt %d, want a row that starts over", row.Tries, row.Attempt)
+	}
+}
+
 func TestALoopThatIsSentBackStartsOverAndKeepsWhatItCost(t *testing.T) {
 	m := started()
 	work(m, specify, 0, "format")

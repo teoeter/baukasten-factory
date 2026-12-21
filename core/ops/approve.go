@@ -69,8 +69,27 @@ type Recorded struct {
 // Decisions reads the log of the decisions of the workspace, the oldest
 // first: every approval and rejection that a person gave, also one that a
 // later decision at the same check replaced (BR-0407).
+// It reads the workspace and each of its run workspaces (UC-0312).
 func Decisions(workspace string) ([]check.Decided, error) {
-	return check.Decisions(workspace)
+	decided, err := check.Decisions(workspace)
+	if err != nil {
+		return nil, err
+	}
+	places, _ := RunWorkspaces(workspace)
+	for _, place := range places {
+		if place.Missing {
+			continue
+		}
+		more, err := check.Decisions(place.Dir)
+		if err != nil {
+			return nil, err
+		}
+		decided = append(decided, more...)
+	}
+	if len(places) > 0 {
+		slices.SortStableFunc(decided, func(a, b check.Decided) int { return a.At.Compare(b.At) })
+	}
+	return decided, nil
 }
 
 // Decided gives the newest decision at an approval check of the gate at

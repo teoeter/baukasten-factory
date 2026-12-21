@@ -1,7 +1,7 @@
 ---
 id: ADR-0037
 title: The web API serves one workspace and keeps its own state outside the run store
-status: accepted
+status: superseded by ADR-0066
 date: 2026-12-19
 source: design
 ---

@@ -52,7 +52,7 @@ func check(req protocol.Request) ([]protocol.Finding, error) {
 			continue
 		}
 		if !strings.HasPrefix(artifact, acceptanceDir) {
-			if req.Run != nil && req.Base != "" && changed[artifact] {
+			if req.Run != nil && !req.Run.Rework && req.Base != "" && changed[artifact] {
 				findings = append(findings, protocol.Finding{
 					Artifact: artifact, Rule: "outside-acceptance",
 					Message: "This step writes scenarios only. Undo the change to " + artifact + ": the code is written in a later step.",

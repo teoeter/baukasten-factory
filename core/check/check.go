@@ -61,6 +61,11 @@ type Request struct {
 type RunInfo struct {
 	ID  string
 	Dir string
+	// Rework says the step of the gate runs again because a later gate of
+	// its loop sent the run back (ADR-0061). The workspace then holds what
+	// the later steps wrote in the earlier pass, so a check cannot take
+	// every changed file for the work of this step.
+	Rework bool
 }
 
 // ChangeContext is what a check is told about the change it checks. A check

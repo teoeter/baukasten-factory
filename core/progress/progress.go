@@ -229,6 +229,9 @@ const (
 	NextLoop
 	// NextEnd: the run ends here: it failed, or it waits for a person.
 	NextEnd
+	// NextBack: the run goes back to an earlier step of the loop, and the
+	// steps from there on run again (ADR-0061).
+	NextBack
 )
 
 // GateFinished carries the verdict of a gate. Attempt counts how often the
@@ -239,6 +242,8 @@ type GateFinished struct {
 	Attempt     int
 	MaxAttempts int
 	Next        Next
+	// Back is the step the run goes back to, when Next is NextBack.
+	Back factory.Address
 }
 
 // RunFailed says why the run failed.

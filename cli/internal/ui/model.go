@@ -315,6 +315,8 @@ func (m *Model) Apply(event progress.Event, now time.Time) {
 			row.Phase = Passed
 		case e.Result.Status == gate.StatusPending:
 			row.Phase = Awaiting
+		case e.Next == progress.NextBack:
+			m.goBack(e.Back, e.Addr)
 		case e.Next == progress.NextLoop:
 			row.Phase = Loop
 		case e.Next == progress.NextRetry:
@@ -409,6 +411,35 @@ func (m *Model) layout(nodes []progress.Node, depth int) {
 	for _, n := range nodes {
 		m.Rows = append(m.Rows, Row{Addr: n.Addr, Depth: depth, Runs: n.Loop})
 		m.layout(n.Children, depth+1)
+	}
+}
+
+// goBack puts the steps from the step at to up to the step at from back to
+// the start, with the steps of the loops they run: the gate of from sent the
+// run back to to (ADR-0061). What they cost stays. A step that was skipped
+// stays skipped.
+func (m *Model) goBack(to, from factory.Address) {
+	inside, after := false, false
+	depth := 0
+	for i := range m.Rows {
+		row := &m.Rows[i]
+		switch {
+		case row.Addr == to:
+			inside = true
+		case after && row.Depth <= depth:
+			return
+		}
+		if !inside {
+			continue
+		}
+		if row.Phase != Skipped {
+			row.Phase, row.Checks, row.Tool, row.Detail, row.Task, row.Reason = Todo, nil, "", "", "", ""
+			row.Attempt, row.Tries, row.ChecksPassed, row.Warnings = 0, 0, 0, 0
+		}
+		if row.Addr == from {
+			// The steps of the loop that from runs follow it, one level deeper.
+			after, depth = true, row.Depth
+		}
 	}
 }
 

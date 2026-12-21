@@ -13,6 +13,15 @@ budget_usd: 10
 # tasks gives a run a limit of 10 + 3 x 8 = 34.
 budget_usd_per_task: 8
 
+# How often one run of a loop may go back to an earlier step, before the run
+# fails at a gate and waits for a person. A loop goes back when a check fails
+# that a step names an earlier step for with `back_to`, and when a step
+# cannot repair what its gate finds: its attempts are used up, or it has no
+# agent. The loop then runs again from that earlier step, or from its first
+# step, and each agent gets the findings. Each return costs a pass of the
+# loop, inside the limit above. 0 means a run never goes back.
+max_returns: 2
+
 # No agent gets these, also when a package asks for them. An agent may run
 # the Go toolchain that its package needs, but it does not install programs
 # on this machine, and it does not change the Go settings of the user: these
@@ -53,8 +62,13 @@ steps:
     protect: [specs/, plans/, app/acceptance/]
   inner/refine:
     protect: [specs/, plans/, app/acceptance/]
-  # The gate of the review also judges the wording of the specs, and only the
-  # agent of this step can repair what these judges find. So the specs stay
-  # open here.
+  # The agent of the review repairs code. It cannot change the specs, the
+  # plan or the scenarios.
+  # The gate of the review also judges the wording of the specs. What these
+  # two judges find is for the agent that writes the specs: the run goes back
+  # to outer/specify at once, and the plan, the scenarios and the code follow
+  # in the same pass.
   outer/review:
-    protect: [plans/, app/acceptance/]
+    protect: [specs/, plans/, app/acceptance/]
+    back_to:
+      specify: [spec-as-code/business-wording, spec-as-code/actor-consistency]

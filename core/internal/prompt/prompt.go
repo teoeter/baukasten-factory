@@ -42,8 +42,10 @@ type Input struct {
 	Reports []Report
 	// Findings is the report of this step's gate after the previous attempt.
 	Findings string
-	// Rework is the report of the failed gate of the step that runs this
-	// step's loop, when the loop is run again because of it.
+	// Rework is the report of a failed gate that came after this step, when
+	// the step runs again because of it: the gate of the step that runs this
+	// step's loop, or the gate of a later step that sent the loop back
+	// (ADR-0061).
 	Rework string
 	// Task is the task of the plan this step works on, when the step runs
 	// inside one. Nil otherwise.
@@ -177,7 +179,7 @@ func Task(in Input) string {
 
 	if in.Rework != "" {
 		b.WriteString("\n# Findings that sent this loop back to work\n\n")
-		b.WriteString("This step runs again because the gate after its loop failed. The files of the earlier pass are still in the workspace. Do the part of the repair that belongs to this step.\n\n")
+		b.WriteString("This step runs again because a gate that came after it failed. The findings below name that gate. The files of the earlier pass are still in the workspace. Do the part of the repair that belongs to this step. Repair the files that this step wrote in that pass, in place. Do not write a second version of them under a new name or a new number, and do not change files that the findings do not concern. When no part of it belongs to this step, change nothing and say so in your report.\n\n")
 		fmt.Fprintf(&b, "```\n%s\n```\n", strings.TrimSpace(in.Rework))
 	}
 	if in.Findings != "" {

@@ -37,6 +37,10 @@ type Request struct {
 type RunInfo struct {
 	ID  string `json:"id"`
 	Dir string `json:"dir"`
+	// Rework is true when the step of the gate runs again after its loop
+	// went back. The workspace then holds the work of the steps that came
+	// after it in the earlier pass.
+	Rework bool `json:"rework,omitempty"`
 }
 
 // Finding is one problem a validator found.

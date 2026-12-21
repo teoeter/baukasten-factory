@@ -16,6 +16,7 @@ Baukasten Factory lets one team define the steps of an agentic software factory 
 - The factory definition alone names the loops and the steps, and the operator sees what each installed package adds to each step. See UC-0003 and BR-0001.
 - A change request goes through the steps: agents do the work, checks decide at each gate, and a failed gate sends its findings back to the work. See UC-0301 and BR-0201.
 - No agent can change what judges its work: a change to a protected path ends the run. See BR-0301 and BR-0302.
+- Several runs work at the same time, each in a run workspace of its own, and a run that asks for none works in the workspace it is started in, as in a job of a pipeline. See UC-0311 and BR-0224. The web UI does not show it yet.
 - Every command but the workbench runs without a terminal and reports with an exit code, so the same factory runs at a terminal and alone in a pipeline job. See BR-0207 and UC-0403. The files of the pipeline are tested for their form, and were not yet run on GitLab.
 
 ## What this project does not do
@@ -25,7 +26,7 @@ Baukasten Factory lets one team define the steps of an agentic software factory 
 - It does not decide who may approve or merge, or which changes need which reviewers. These are rules of the forge: ADR-0015.
 - It does not feed the outcome of a merge request back into its stats: ADR-0015.
 - It has no container, sandbox or network rule. Isolation belongs to the environment of the operator: ADR-0023.
-- It runs no two writing agents at once and uses no worktrees: ADR-0022.
+- It runs no two writing agents in one workspace at once: ADR-0022. Several runs work at once only with a workspace each, and the factory merges nothing of them: ADR-0063.
 - It does not ask a judge more than once for one verdict, or ask a model of another family: ADR-0009.
 - It exports no OpenTelemetry: ADR-0013.
 - It signs no person in and has no roles. The environment of the operator names the person to the web API: ADR-0036.

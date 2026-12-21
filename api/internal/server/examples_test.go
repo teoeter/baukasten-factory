@@ -17,6 +17,7 @@ import (
 
 	"github.com/teoeter/baukasten-factory/api/internal/fixture"
 	"github.com/teoeter/baukasten-factory/api/internal/notify"
+	"github.com/teoeter/baukasten-factory/core/journal"
 )
 
 var update = flag.Bool("update", false, "write the examples under api/testdata/ again")
@@ -121,10 +122,20 @@ var examples = map[string]example{
 // another example.
 func TestTheServerGivesEachExample(t *testing.T) {
 	for name, ex := range examples {
-		ts := serve(t, workspaceOf(t, ex))
+		dir := workspaceOf(t, ex)
+		ts := serve(t, dir)
 		method := ex.method
 		if method == "" {
 			method = "GET"
+		}
+		if method == "GET" {
+			// The run of the examples that says running is at work: a
+			// program holds it, as the runner of a run does.
+			if rec, err := journal.Load(dir, fixture.RunID); err == nil && rec.Status == journal.Running {
+				if lock, err := journal.Acquire(dir, fixture.RunID); err == nil {
+					t.Cleanup(lock.Release)
+				}
+			}
 		}
 		req, err := http.NewRequest(method, ts.URL+Prefix+ex.path, strings.NewReader(ex.body))
 		if err != nil {

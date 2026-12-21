@@ -13,6 +13,7 @@ The team that runs the factory. It owns the shape of the factory: the loops, the
 - Connect a package to the factory without knowing the internal structure of the package.
 - Get the same factory from two installations of the same project.
 - Keep each run under an upper limit of cost.
+- Decide how many runs may work at once.
 
 ## Responsibilities
 - Write the factory definition: the loops, the steps, one gate after each step, and the packages that each step requires.
@@ -21,3 +22,4 @@ The team that runs the factory. It owns the shape of the factory: the loops, the
 - Check the factory and its contracts before the first run.
 - Commit the factory, so that a run starts from a commit.
 - Choose where the person is at the end of a run, by the packages that the factory installs.
+- Decide which workspaces the web API serves, and below which folder a person may open more.

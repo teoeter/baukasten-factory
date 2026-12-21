@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { withoutWorkspace, workspacesAt } from "../ui/place";
 
 // The addresses of the web UI, as the UX specification lists them
 // (docs/architecture/ux/README.md). The table is small, so it is code of the
@@ -21,11 +22,18 @@ export type Route =
   | { view: "inbox"; runId?: string; sheet?: InboxSheet; file?: string }
   | { view: "design"; pkg?: string; sheet?: "marketplace" }
   | { view: "costs"; runId?: string }
+  | { view: "workspaces" }
   | { view: "unknown"; path: string };
 
-/** The view that an address names. search is what follows the question mark. */
+/**
+ * The view that an address names. search is what follows the question mark.
+ * The workspace in front of an address names no view: ui/place.ts reads it.
+ */
 export function match(path: string, search = ""): Route {
-  const parts = path.split("/").filter(Boolean);
+  if (path.replace(/\/+$/, "") === workspacesAt) {
+    return { view: "workspaces" };
+  }
+  const parts = withoutWorkspace(path).split("/").filter(Boolean);
   const query = new URLSearchParams(search);
   if (parts.length === 0) {
     return { view: "live", runId: "latest" };

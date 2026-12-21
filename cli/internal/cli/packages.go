@@ -9,7 +9,6 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/teoeter/baukasten-factory/core/journal"
 	"github.com/teoeter/baukasten-factory/core/ops"
 	"github.com/teoeter/baukasten-factory/core/report"
 	"github.com/teoeter/baukasten-factory/fgc/factory"
@@ -111,7 +110,7 @@ func (a App) packagesCmd(opts *options) *cobra.Command {
 			if one == nil {
 				return fmt.Errorf("no package %q is installed: `factory packages` lists the packages", args[0])
 			}
-			runs, err := journal.All(workspace)
+			runs, err := ops.AllRuns(workspace)
 			if err != nil {
 				return err
 			}

@@ -8,6 +8,9 @@
 # Checked by the host because a schema cannot express it:
 #   1. Every key under steps names a step of the factory, as <loop>/<step>.
 #   2. Every path under protect stays inside the workspace.
+#   3. Every step under back_to is a step of the same loop that comes before
+#      the step of the settings, and back_to names each check once. The
+#      defaults have no back_to.
 #
 # The host reads runner.yaml from the workspace. When the workspace has none
 # and the factory comes from a package, it reads the runner.yaml of that
@@ -39,6 +42,33 @@ properties:
       budget_usd the run has no limit, and this adds nothing.
     type: number
     exclusiveMinimum: 0
+  max_returns:
+    description: >-
+      How often one run of a loop may go back to an earlier step, before the
+      run fails at a gate and waits for a person. A loop goes back when a
+      check fails that `back_to` names a step for, and when the gate of a
+      step still fails after its last attempt, or fails at a step with no
+      agent: the loop then runs again from its first step. Each return runs
+      the steps from the earlier step on again, with the findings of the gate
+      that failed, inside the cost limit of the run. The count starts anew
+      for each task and for each continued run. 0 means a run never goes
+      back.
+    type: integer
+    minimum: 0
+    default: 0
+  max_runs:
+    description: >-
+      How many runs may be at work at once in a home workspace and its run
+      workspaces. A run workspace is a worktree that the host makes for one
+      run when the person who starts the run asks for it. A run that asks
+      for none works in the workspace it is started in, whatever this value
+      is, which is how a job of a pipeline runs. A run that waits for a
+      person, that failed or that stopped is not at work. At the limit the
+      host starts no run and says so: nothing waits in a queue. The value of
+      the home workspace counts, also for a run in a run workspace.
+    type: integer
+    minimum: 1
+    default: 1
   deny_tools:
     description: >-
       Permission rules no agent gets, whoever asks: a rule under `tools` in
@@ -119,3 +149,26 @@ $defs:
         items:
           type: string
           minLength: 1
+      back_to:
+        description: >-
+          For one step only, not for the defaults. Names an earlier step of
+          the same loop for single checks of the gate of this step: the step
+          whose work repairs what the check finds. When such a check fails
+          and blocks, the run goes back to that step at once, and the steps
+          from there on run again with the findings of the gate. Each key is
+          the id of the earlier step, and its value lists the checks as
+          <package>/<check>. Use it for a check that sits at a later gate
+          than the step that writes what it reads, for example a judge of
+          the specifications at the review. A check that is not at the gate
+          has no effect. Needs `max_returns` above 0.
+        type: object
+        minProperties: 1
+        propertyNames:
+          pattern: "^[a-z][a-z0-9-]*$"
+        additionalProperties:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items:
+            type: string
+            pattern: "^[^/\\s]+/[^/\\s]+$"

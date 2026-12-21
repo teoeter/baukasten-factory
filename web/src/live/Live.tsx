@@ -1,15 +1,17 @@
 import { useState } from "react";
 import { ApiError, continueRun } from "../api/client";
-import type { Factory, FactoryStep, Run } from "../api/types";
+import type { Factory, FactoryStep, Run, RunSummary } from "../api/types";
 import { keyOf, walk } from "../api/types";
 import { useConsole, useFactory, useLiveRun } from "../api/useLive";
 import { FactoryMap, type LoopNote, type Mark } from "../map/FactoryMap";
 import { StepLine } from "../map/StepLine";
+import { SetUp } from "../setup/SetUp";
 import { Chip } from "../ui/Chip";
 import { navigate } from "../ui/Link";
 import { long, money } from "../ui/format";
 import { phone, useMedia } from "../ui/useMedia";
 import { EventLine } from "./EventLine";
+import { RunSwitch } from "./RunSwitch";
 import { SessionSheet } from "./SessionSheet";
 import { StartSheet } from "./StartSheet";
 import { StepPanel } from "./StepPanel";
@@ -26,14 +28,21 @@ interface LiveProps {
   sheet?: LiveSheet;
   /** The name of the person of this browser. Empty when nobody is named. */
   person?: string;
+  /** The runs at work of the workspace: the row above the map moves between them. */
+  atWork?: RunSummary[];
 }
+
+// One empty list for every view without runs at work, so that the row sees no new list on each render.
+const noRuns: RunSummary[] = [];
 
 /**
  * The live view: the factory as one map with a run on it, the panel of one
  * step beside it, and over it the sheet that the address names.
  */
-export function Live({ runId, sheet, person = "" }: LiveProps) {
-  const factory = useFactory();
+export function Live({ runId, sheet, person = "", atWork = noRuns }: LiveProps) {
+  // A set up changes the factory: it is asked for again.
+  const [again, setAgain] = useState(0);
+  const factory = useFactory(again);
   const { run, working } = useLiveRun(runId);
   const [problem, setProblem] = useState("");
   // The console of the step in the panel. The hook is asked before the
@@ -60,13 +69,11 @@ export function Live({ runId, sheet, person = "" }: LiveProps) {
     );
   }
   if (!factory.value.valid) {
+    // A workspace without a factory is asked to be set up (UC-0710).
     return (
-      <Note
-        bad
-        title="The factory of this workspace is not valid"
-        text="Repair what is listed here. `factory validate` checks the same."
-        list={factory.value.errors}
-      />
+      <main className="stage stg">
+        <SetUp errors={factory.value.errors} person={person} onDone={() => setAgain((n) => n + 1)} />
+      </main>
     );
   }
 
@@ -110,6 +117,7 @@ export function Live({ runId, sheet, person = "" }: LiveProps) {
     return (
       <>
         <main className="stage stg">
+          <RunSwitch runs={atWork} current={current?.id ?? ""} />
           <div className="head">
             {current ? (
               <>
@@ -139,6 +147,7 @@ export function Live({ runId, sheet, person = "" }: LiveProps) {
   return (
     <>
       <main className="stage stg">
+        <RunSwitch runs={atWork} current={current?.id ?? ""} />
         <div className="col head">
           {current ? (
             <RunHead run={current} latest={runId === "latest"} />
@@ -262,19 +271,12 @@ function Legend() {
   );
 }
 
-function Note({ title, text, list, bad }: { title: string; text: string; list?: string[]; bad?: boolean }) {
+function Note({ title, text, bad }: { title: string; text: string; bad?: boolean }) {
   return (
     <main className="stage stg">
       <div className={`pn notice${bad ? " notice-bad" : ""}`} role={bad ? "alert" : "status"}>
         <h2>{title}</h2>
         <p>{text}</p>
-        {list && list.length > 0 && (
-          <ul>
-            {list.map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>
-        )}
       </div>
     </main>
   );

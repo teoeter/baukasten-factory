@@ -1,5 +1,5 @@
 lockfile_version: '1'
-generated_at: '2026-12-19T08:33:10.168146+00:00'
+generated_at: '2026-12-21T21:33:11.067574+00:00'
 apm_version: 0.27.0
 dependencies:
 - repo_url: _local/code-review
@@ -9,7 +9,7 @@ dependencies:
   deployed_files:
   - .claude/rules/code-review.md
   deployed_file_hashes:
-    .claude/rules/code-review.md: sha256:8ecb6abfd476b819541d56851d4745d77fa7f33ece8d4e18686f4ca62f8668bd
+    .claude/rules/code-review.md: sha256:fb839a48f0d46f0ebf7c9959714a9e4c6f46aabbe26145731ad15f3321fd8122
   source: local
   local_path: ../../packages/code-review
 - repo_url: _local/go-acceptance
@@ -50,8 +50,8 @@ dependencies:
   - .claude/rules/go-tdd-refine.md
   - .claude/rules/go-tdd-verify.md
   deployed_file_hashes:
-    .claude/rules/go-tdd-implement.md: sha256:454d6acaf7df14ec1d537b3482afeee4472555c0af2907d4c360f2a75f7a4cb9
-    .claude/rules/go-tdd-plan.md: sha256:4619fd570d3580d6d347c5081917f4d54591bb8e8a2c5be53dfdb5bc533841c0
+    .claude/rules/go-tdd-implement.md: sha256:7ab5837134f32ffc6953a17bee3f279a96a5e519300d6578a07cf78caa87f8bd
+    .claude/rules/go-tdd-plan.md: sha256:7679bb35f4615c0e1937dbd346a6594d4bc5777d52253ee31b33be0e71bd1bca
     .claude/rules/go-tdd-refine.md: sha256:1cea039082679025d781889239114da204ba5d6b06913a8bd373c32629ae9e92
     .claude/rules/go-tdd-verify.md: sha256:cdbb308f287169279644a90832778143898ac5122dda9ad050ca93360df2c244
   source: local
@@ -73,7 +73,7 @@ dependencies:
   - .claude/skills/spec-as-code/templates/business-rule.md
   - .claude/skills/spec-as-code/templates/use-case.md
   deployed_file_hashes:
-    .claude/skills/spec-as-code/SKILL.md: sha256:45204d0a9f8695e120c6500c36ca1c0d4aebbff196c6d49d9e6f00040995c1e0
+    .claude/skills/spec-as-code/SKILL.md: sha256:e95fa58322aae1c25507982347b8b76b36df327f3c915cac7d6343531b9d2de7
     .claude/skills/spec-as-code/templates/actor.md: sha256:990254e046846298738386242655c9ce2198e652669f107f9303c0352dc66484
     .claude/skills/spec-as-code/templates/business-rule.md: sha256:69cb202ce0bf0d01c6567d5fc8565a6be2a3f6a984214ee76e52c69a2053e631
     .claude/skills/spec-as-code/templates/use-case.md: sha256:7806b23d2f6d9a49bb0c6259e9454eb50f3837c8a06599615deb7cf020048e83
@@ -88,7 +88,7 @@ dependencies:
   - .claude/rules/task-split.md
   deployed_file_hashes:
     .claude/rules/task-focus.md: sha256:d1b45cdb5017d85c004ec42515447c9c59d1e3a8d736e0e8353e589df123e43f
-    .claude/rules/task-split.md: sha256:84508f0d1cc288ad6385a8d26795b7de6a8f6c5f5cce0651292286455a4e8f38
+    .claude/rules/task-split.md: sha256:0b9d8d175eee66437db89461fd7e0e4335a9c35c231e12706c5520e3501ebdf4
   source: local
   local_path: ../../packages/tasks
 deployments:
@@ -118,7 +118,7 @@ deployments:
   owners:
   - ../../packages/code-review
   active_owner: ../../packages/code-review
-  content_hash: sha256:8ecb6abfd476b819541d56851d4745d77fa7f33ece8d4e18686f4ca62f8668bd
+  content_hash: sha256:fb839a48f0d46f0ebf7c9959714a9e4c6f46aabbe26145731ad15f3321fd8122
 - kind: project-relative
   target: claude
   value: .claude/rules/go-tdd-implement.md
@@ -127,7 +127,7 @@ deployments:
   owners:
   - ../../packages/go-tdd
   active_owner: ../../packages/go-tdd
-  content_hash: sha256:454d6acaf7df14ec1d537b3482afeee4472555c0af2907d4c360f2a75f7a4cb9
+  content_hash: sha256:7ab5837134f32ffc6953a17bee3f279a96a5e519300d6578a07cf78caa87f8bd
 - kind: project-relative
   target: claude
   value: .claude/rules/go-tdd-plan.md
@@ -136,7 +136,7 @@ deployments:
   owners:
   - ../../packages/go-tdd
   active_owner: ../../packages/go-tdd
-  content_hash: sha256:4619fd570d3580d6d347c5081917f4d54591bb8e8a2c5be53dfdb5bc533841c0
+  content_hash: sha256:7679bb35f4615c0e1937dbd346a6594d4bc5777d52253ee31b33be0e71bd1bca
 - kind: project-relative
   target: claude
   value: .claude/rules/go-tdd-refine.md
@@ -181,7 +181,7 @@ deployments:
   owners:
   - ../../packages/tasks
   active_owner: ../../packages/tasks
-  content_hash: sha256:84508f0d1cc288ad6385a8d26795b7de6a8f6c5f5cce0651292286455a4e8f38
+  content_hash: sha256:0b9d8d175eee66437db89461fd7e0e4335a9c35c231e12706c5520e3501ebdf4
 - kind: project-relative
   target: claude
   value: .claude/skills/spec-as-code
@@ -199,7 +199,7 @@ deployments:
   owners:
   - ../../packages/spec-as-code
   active_owner: ../../packages/spec-as-code
-  content_hash: sha256:45204d0a9f8695e120c6500c36ca1c0d4aebbff196c6d49d9e6f00040995c1e0
+  content_hash: sha256:e95fa58322aae1c25507982347b8b76b36df327f3c915cac7d6343531b9d2de7
 - kind: project-relative
   target: claude
   value: .claude/skills/spec-as-code/templates/actor.md

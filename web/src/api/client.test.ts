@@ -44,6 +44,10 @@ import {
   startRun,
   stopRun,
   testChat,
+  closeWorkspace,
+  listFolders,
+  listWorkspaces,
+  openWorkspace,
 } from "./client";
 import {
   exampleApprovals,
@@ -92,11 +96,14 @@ import {
   exampleRuns,
   exampleStop,
   exampleWaiting,
+  exampleFolders,
+  exampleWorkspaces,
 } from "./examples";
 import { keyOf, walk } from "./types";
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  window.history.replaceState(null, "", "/");
 });
 
 // answer stands in for the web API: it gives each path the example of its
@@ -196,7 +203,7 @@ test("the examples have the fields that the types name", () => {
   expect(keys(exampleFactory.steps[0].packages[0])).toEqual(["components", "name"]);
   expect(keys(exampleFactory.steps[1].steps[1].checks[0])).toEqual(["check", "on_fail", "package", "type"]);
   const summary = [
-    "cost_usd", "id", "limit_usd", "reason", "started_at", "status", "steps_passed", "steps_total", "title", "updated_at",
+    "at_work", "cost_usd", "id", "interrupted", "limit_usd", "reason", "run_workspace", "started_at", "status", "steps_passed", "steps_total", "title", "updated_at",
   ];
   expect(keys(exampleRuns.runs[0])).toEqual(summary);
   expect(keys(exampleRun)).toEqual(
@@ -560,4 +567,63 @@ test("the search asks with the text, and gives what can be done and what matches
   expect(Object.keys(found.actions[0]).sort()).toEqual(["kind", "loop", "run", "step", "title", "wait"]);
   expect(Object.keys(found.steps[0]).sort()).toEqual(["checks", "loop", "run", "state", "step"]);
   expect(requests.map((r) => r.path)).toEqual(["/api/v1/search?q=refund%20order"]);
+});
+
+test("an address without a workspace asks the web API without one", async () => {
+  const requests = sent(200, exampleRuns);
+
+  await listRuns();
+
+  // The web API means the first workspace then, as it did before it served several.
+  expect(requests.map((r) => r.path)).toEqual(["/api/v1/runs"]);
+});
+
+test("an address below /w asks the web API below that workspace", async () => {
+  window.history.replaceState(null, "", "/w/my%20shop-77d0e4c1/inbox");
+  const requests = sent(200, exampleRuns);
+  const sources: string[] = [];
+  vi.stubGlobal(
+    "EventSource",
+    class {
+      constructor(url: string) {
+        sources.push(url);
+      }
+      addEventListener() {}
+      close() {}
+    },
+  );
+
+  await listRuns();
+  await stopRun("20261219-123000-a1b2", false);
+  followRun("latest", () => {})();
+
+  expect(requests.map((r) => `${r.method} ${r.path}`)).toEqual(["GET /api/v1/workspaces/my%20shop-77d0e4c1/runs", "POST /api/v1/workspaces/my%20shop-77d0e4c1/runs/20261219-123000-a1b2/stop"]);
+  expect(sources).toEqual(["/api/v1/workspaces/my%20shop-77d0e4c1/runs/latest/events"]);
+});
+
+test("the workspaces are listed, opened by the path of a folder and closed by their id", async () => {
+  let requests = sent(200, exampleWorkspaces);
+  const places = await listWorkspaces();
+  expect(places.map((p) => p.id)).toEqual(["orders-1f0c9a2b", "shop-77d0e4c1"]);
+  expect(Object.keys(places[0]).sort()).toEqual(["at_work", "current", "id", "max_runs", "name", "named", "path", "waiting"]);
+  expect(requests.map((r) => r.path)).toEqual(["/api/v1/workspaces"]);
+
+  requests = sent(201, places[1]);
+  expect((await openWorkspace("/home/ana/work/shop")).id).toBe("shop-77d0e4c1");
+  expect(requests).toEqual([{ path: "/api/v1/workspaces", method: "POST", body: { path: "/home/ana/work/shop" }, type: "application/json" }]);
+
+  requests = sent(200, { id: "shop-77d0e4c1" });
+  expect(await closeWorkspace("shop-77d0e4c1")).toBe("shop-77d0e4c1");
+  expect(requests.map((r) => `${r.method} ${r.path}`)).toEqual(["DELETE /api/v1/workspaces/shop-77d0e4c1"]);
+});
+
+test("the file view asks for the folders of a folder, or of the first folder without a path", async () => {
+  const requests = sent(200, exampleFolders);
+
+  const folders = await listFolders();
+  await listFolders("/home/ana/my work");
+
+  expect(Object.keys(folders).sort()).toEqual(["folders", "name", "packages", "parent", "path", "repository", "root", "workspace"]);
+  expect(Object.keys(folders.folders[0]).sort()).toEqual(["name", "packages", "path", "repository", "workspace"]);
+  expect(requests.map((r) => r.path)).toEqual(["/api/v1/folders", "/api/v1/folders?path=%2Fhome%2Fana%2Fmy%20work"]);
 });

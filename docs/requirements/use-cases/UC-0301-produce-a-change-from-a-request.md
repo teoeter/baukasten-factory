@@ -47,6 +47,7 @@ The requester wants a change built from one request, through every step of the f
 - 1g. The requester gives the request in two ways at once, for example as one value and as a file: the factory reports a configuration error and records no run. The use case ends.
 - 1h. The requester gives the web API an intent that is not saved yet, with the request to start: the factory does steps 2 and 3, saves the intent below the folder of the intents as UC-0201 describes, reads the request from that file and records the file with the run. The flow continues at step 4.
 - 1i. The intent of flow 1h does not meet the rules of an intent, or the run cannot start: the factory says why, saves no intent and records no run. The use case ends.
+- 1j. A run is at work in the workspace: the factory records no run, names the run at work and says that a second run needs a run workspace, as UC-0311 describes. The use case ends.
 - 2a. The factory definition, a contract or the settings of the run are not valid: the factory reports a configuration error and records no run. The use case ends.
 - 3a. The workspace has changes that are not committed: the factory names them, reports a configuration error and records no run. The use case ends.
 - 3b. The requester allows changes that are not committed: the factory records that the run started with such changes. The flow continues at step 4.
@@ -62,8 +63,10 @@ The requester wants a change built from one request, through every step of the f
 - 11c. An action changed a protected path: the factory records the run as failed for integrity and names the changed files, without the gate. The use case ends.
 - 12a. The gate fails and the step has attempts left: the factory gives the findings of the gate to the next session of the step at step 8.
 - 12b. The gate of a step that runs a loop fails and the step has passes left: the factory runs the loop again from its first step, with a new count of attempts at each step, and gives the findings of the gate to its agents.
-- 12c. The gate fails and the attempts of the step are used up: the factory records the step and the run as failed at the gate and reports a failure. The use case ends.
-- 12d. The gate fails at a step without an agent: the factory records the run as failed at once, because no agent can repair the findings, and reports a failure. The use case ends.
+- 12c. The gate fails, the attempts of the step are used up and its loop has no return left: the factory records the step and the run as failed at the gate and reports a failure. The use case ends.
+- 12d. The gate fails at a step without an agent and its loop has no return left: the factory records the run as failed at once, because no agent can repair the findings, and reports a failure. The use case ends.
+- 12f. A check of the gate fails, the settings of the run name an earlier step of the same loop for that check, and the loop has a return left: the factory records the return, puts the steps from that step up to this one back to the start with a new count of attempts, and gives the findings of the gate to their agents. The checks at the gates of the steps before this one are told that their step runs again. The flow continues at step 5 with that earlier step.
+- 12g. The gate fails after the last attempt of the step, or at a step without an agent, and the loop has a return left: the factory records the return and runs the loop again from its first step, as flow 12f describes for a named step.
 - 12e. The gate waits for the approval of a person: the factory records the run as waiting at that gate and reports that it waits for approval. The run goes on as UC-0401 and UC-0304 describe.
 
 ## Postconditions
@@ -81,6 +84,11 @@ The requester wants a change built from one request, through every step of the f
 - BR-0205
 - BR-0207
 - BR-0208
+- BR-0219
+- BR-0220
+- BR-0221
+- BR-0222
+- BR-0227
 - BR-0301
 - BR-0302
 - BR-0303
@@ -407,7 +415,55 @@ Scenario: A gate that asks for an approval makes the run wait
   And the command reports that it waits for approval
 ```
 
+### 12f. A check sends the run back to the step that repairs it
+```gherkin
+@AC-0301-29 @alt-12f @BR-0219
+Scenario: A failed check sends the run back to the step that its settings name
+  # Verified by: core/runner/back_test.go::TestAFailedCheckSendsTheRunBackToTheStepThatItsSettingsName
+  Given settings of the run that allow a return and name the first step for a check at the gate of the last step
+  And specifications that fail that check until the first step works with its findings
+  When the check fails at the gate of the last step
+  Then the factory starts no further session at the last step
+  And the run goes back to the first step, whose agent is told the findings of that gate
+  And the steps after it run again, and the run completes
+```
+
+### 12f. The checks are told that their step runs again
+```gherkin
+@AC-0301-32 @alt-12f @BR-0227
+Scenario: A check is told that its step runs again after a return
+  # Verified by: core/runner/back_test.go::TestAGateIsToldThatItsStepRunsAgainAfterAReturn
+  Given settings of the run that allow a return and name the first step for a check at the gate of the last step
+  When the check fails at the gate of the last step and the run goes back to the first step
+  Then the requests of the checks at the steps before the last step say that their step runs again
+  And the request of the checks at the last step does not say so
+```
+
+### 12g. The loop runs again when a step cannot repair its findings
+```gherkin
+@AC-0301-30 @alt-12g @BR-0220 @BR-0221
+Scenario: A step that used up its attempts sends its loop back to its first step
+  # Verified by: core/runner/back_test.go::TestAStepThatUsedUpItsAttemptsSendsItsLoopBackToItsFirstStep
+  Given settings of the run that allow a return
+  And a gate of the last step that fails until the first step works with its findings
+  When the last attempt of the last step fails the gate
+  Then the factory records the return and runs the loop again from its first step
+  And each agent of the loop is told the findings of that gate
+  And the run completes
+```
+
+### 1j. A run is at work in the workspace
+```gherkin
+@AC-0301-31 @alt-1j @BR-0222
+Scenario: A workspace with a run at work starts no second run
+  # Verified by: core/ops/admit_test.go::TestASecondRunInTheSameWorkspaceIsRefused
+  Given a workspace in which a run is at work
+  When the requester gives the factory a second change request in that workspace
+  Then the factory records no run
+  And it names the run at work and says that a second run needs a run workspace
+```
+
 ## Traceability
 - Commands: `factory produce "<request>"`, `--request-file <file>`, `--intent <value>`, `--from <loop/step>`, `--until <loop/step>`, `--allow-dirty`, `--runner <file>`, `--factory <file>`, `--workspace <dir>`, `--by <name>`; the workbench screen `New run`; the sheet `Start a run` of the web UI, which the web API runs as `POST /runs`: with `request` for a sentence, and with `new_intent` for an intent, which saves the intent and starts the run in one request
-- Code: `api/internal/runs/runs.go` (`Start`), `api/internal/intents/intents.go` (`Text`), `web/src/live/StartSheet.tsx`, `cli/internal/cli/produce.go`, `core/ops/ops.go`, `core/ops/intent.go`, `core/ops/origin.go`, `core/runner/runner.go`, `core/journal`, `core/internal/runcfg`, `core/internal/guard`, `cli/internal/tui/request.go`
+- Code: `api/internal/runs/runs.go` (`Start`), `api/internal/intents/intents.go` (`Text`), `web/src/live/StartSheet.tsx`, `cli/internal/cli/produce.go`, `core/ops/ops.go`, `core/ops/intent.go`, `core/ops/origin.go`, `core/runner/runner.go`, `core/runner/back.go`, `core/journal`, `core/internal/runcfg`, `core/internal/guard`, `cli/internal/tui/request.go`
 - Documents: [Let the factory do the work](../../run-the-factory.md#let-the-factory-do-the-work), [What the runner does at each step](../../run-the-factory.md#what-the-runner-does-at-each-step), [Write the intent](../../run-the-factory.md#write-the-intent), [Exit codes and flags](../../run-the-factory.md#exit-codes-and-flags)

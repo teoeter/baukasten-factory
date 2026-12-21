@@ -48,11 +48,20 @@ type Request struct {
 	// From and Until narrow the run, each as loop/step. Empty means the
 	// first and the last step.
 	From, Until string
+	// RunWorkspace asks for a run workspace: a worktree that the engine
+	// makes for the run, so that the workspace stays as it is and several
+	// runs work at once (UC-0311).
+	RunWorkspace bool
 }
 
 // Manager runs the runs that this process started.
 type Manager struct {
+	// Workspace is the home workspace: a run works in it, or in one of its
+	// run workspaces.
 	Workspace string
+	// RunsFolder is where run workspaces are made. Empty means beside the
+	// root of the repository.
+	RunsFolder string
 	// Engine is the backends that do the work. The zero value means the
 	// Claude Code CLI.
 	Engine ops.Engine
@@ -63,8 +72,15 @@ type Manager struct {
 	Log *log.Logger
 
 	mu     sync.Mutex
-	active map[string]context.CancelFunc
+	active map[string]working
 	group  sync.WaitGroup
+}
+
+// working is a run of this process that is at work.
+type working struct {
+	cancel context.CancelFunc
+	// workspace is where the run works.
+	workspace string
 }
 
 // Start records a new run and takes it through the factory in a goroutine.
@@ -92,22 +108,38 @@ func (m *Manager) Start(req Request, by string) (string, error) {
 	if err != nil {
 		return "", &NotValidError{Message: err.Error()}
 	}
+
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	var run *journal.Run
+	if req.RunWorkspace {
+		home := sess
+		own, err := home.RunWorkspace(m.RunsFolder, time.Now())
+		if err != nil {
+			return "", refusal(err)
+		}
+		// A run workspace whose run does not start goes again.
+		defer func() {
+			if run == nil {
+				_ = ops.DropRunWorkspace(own)
+			}
+		}()
+		sess = own
+		if req.Intent, err = own.CarryIntent(home, req.Intent); err != nil {
+			return "", &NotValidError{Message: err.Error()}
+		}
+	} else if id := m.busy(); id != "" {
+		return "", atWorkHere(id)
+	}
 	r, err := sess.Runner(m.Engine, "", nil)
 	if err != nil {
 		return "", &NotValidError{Message: err.Error()}
 	}
-
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	if id := m.busy(); id != "" {
-		return "", &ConflictError{Message: fmt.Sprintf("Run %s is at work in this workspace. Stop it, or wait until it ends, before you start another run.", id)}
-	}
-	var run *journal.Run
 	switch {
 	case req.NewIntent != "":
 		// The engine looks for these changes too, but only after the
 		// intent is saved.
-		if _, changed := ops.Origin(m.Workspace); len(changed) > 0 {
+		if _, changed := ops.Origin(sess.Workspace); len(changed) > 0 {
 			return "", &ConflictError{Message: (&ops.DirtyError{Changed: changed}).Error()}
 		}
 		var file string
@@ -119,22 +151,63 @@ func (m *Manager) Start(req Request, by string) (string, error) {
 	default:
 		run, err = sess.Start(req.Request, false, time.Now())
 	}
-	var dirty *ops.DirtyError
-	switch {
-	case errors.As(err, &dirty):
-		return "", &ConflictError{Message: err.Error()}
-	case err != nil:
-		return "", &NotValidError{Message: err.Error()}
+	if err != nil {
+		run = nil
+		return "", refusal(err)
 	}
-	m.launch(r, run, runner.Options{From: from, Until: until, By: by})
+	if err := m.launch(r, run, runner.Options{From: from, Until: until, By: by}); err != nil {
+		// Another program took the workspace or the last place below the
+		// limit in the same moment. The record says that the run did not
+		// work.
+		run.Status, run.Message = journal.Stopped, "the run did not start: "+err.Error()
+		_ = run.Save()
+		return "", refusal(err)
+	}
 	return run.ID, nil
+}
+
+// refusal turns what the engine said about a run that cannot work now into
+// the error of an answer.
+func refusal(err error) error {
+	var (
+		busy  *ops.AtWorkError
+		limit *ops.RunsLimitError
+		none  *ops.NoRunWorkspaceError
+		dirty *ops.DirtyError
+	)
+	switch {
+	case errors.As(err, &busy):
+		return atWorkHere(busy.Run)
+	case errors.As(err, &limit):
+		runs := fmt.Sprintf("%d runs are at work", limit.AtWork)
+		if limit.AtWork == 1 {
+			runs = "1 run is at work"
+		}
+		return &ConflictError{Message: fmt.Sprintf("%s, and the limit of the runs at once is %d. Wait until a run has ended, or raise max_runs in the runner settings.", strings.ToUpper(runs[:1])+runs[1:], limit.Limit)}
+	case errors.As(err, &none):
+		return &ConflictError{Message: "No run workspace was made: " + none.Why + "."}
+	case errors.As(err, &dirty):
+		return &ConflictError{Message: err.Error()}
+	}
+	return &NotValidError{Message: err.Error()}
+}
+
+func atWorkHere(id string) *ConflictError {
+	return &ConflictError{Message: fmt.Sprintf("Run %s is at work in this workspace. Stop it, or wait until it ends, before you start another run. Or start the run in a run workspace.", id)}
 }
 
 // Continue takes a run that is not completed on from where it stands. With
 // work, a run that failed at a gate starts with the work of that step and
 // the findings of the last gate, and no check runs first (ADR-0040).
 func (m *Manager) Continue(id, by string, work bool) (string, error) {
-	sess, err := ops.Open(m.Workspace, "")
+	run, err := m.load(id)
+	if err != nil {
+		return "", err
+	}
+	// A run continues in the workspace that it works in, which may be a
+	// run workspace.
+	at := ops.WorkspaceOf(run)
+	sess, err := ops.Open(at, "")
 	if err != nil {
 		return "", &NotValidError{Message: err.Error()}
 	}
@@ -142,27 +215,74 @@ func (m *Manager) Continue(id, by string, work bool) (string, error) {
 	if err != nil {
 		return "", &NotValidError{Message: err.Error()}
 	}
-	run, err := m.load(id)
-	if err != nil {
-		return "", err
-	}
 
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	switch {
-	case !ops.Resumable(run):
+	if !ops.Resumable(run) {
 		return "", &ConflictError{Message: fmt.Sprintf("Run %s is completed: there is nothing to continue.", run.ID)}
-	case run.Status == journal.Running:
-		return "", &ConflictError{Message: fmt.Sprintf("The record says that run %s is at work. If its program ended without saying so, continue it with `factory produce --resume %s`.", run.ID, run.ID)}
+	}
+	if err := ops.Continuable(run); err != nil {
+		return "", &ConflictError{Message: fmt.Sprintf("The run workspace of run %s was removed, so the files of the run are gone. Start a new run from its request.", run.ID)}
+	}
+	if run.Status == journal.Running {
+		// A record that says running and that no program holds is a run
+		// that was interrupted: it can go on (ADR-0065).
+		holder, held := journal.AtWork(at)
+		if !journal.Locks || (held && holder == run.ID) || m.runs(run.ID) {
+			return "", &ConflictError{Message: fmt.Sprintf("The record says that run %s is at work. If its program ended without saying so, continue it with `factory produce --resume %s`.", run.ID, run.ID)}
+		}
 	}
 	if _, _, failed := ops.FailedGate(run); work && !failed {
 		return "", &ConflictError{Message: fmt.Sprintf("Run %s did not fail at a gate, so there are no findings to give to the agent again. Continue it without the work.", run.ID)}
 	}
-	if at := m.busy(); at != "" {
-		return "", &ConflictError{Message: fmt.Sprintf("Run %s is at work in this workspace. Stop it, or wait until it ends, before you continue another run.", at)}
+	if other := m.busyIn(at); other != "" {
+		return "", &ConflictError{Message: fmt.Sprintf("Run %s is at work in this workspace. Stop it, or wait until it ends, before you continue another run.", other)}
 	}
-	m.launch(r, run, runner.Options{By: by, Work: work})
+	if err := m.launch(r, run, runner.Options{By: by, Work: work}); err != nil {
+		return "", refusal(err)
+	}
 	return run.ID, nil
+}
+
+// Removed is the answer to the removal of a run workspace.
+type Removed struct {
+	ID string `json:"id"`
+	// Branch is the branch of the run, which stays. Empty when the run made
+	// none.
+	Branch string `json:"branch"`
+}
+
+// RemoveWorkspace removes the run workspace of a run for the person by, and
+// keeps the record of the run (UC-0313). It is the one operation that
+// `factory workspaces remove` runs too. It gives the branch of the run,
+// which stays, or nothing when the run made none.
+func (m *Manager) RemoveWorkspace(id string, discard bool) (branch string, err error) {
+	run, err := m.load(id)
+	if err != nil {
+		return "", err
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.runs(run.ID) {
+		return "", &ConflictError{Message: fmt.Sprintf("Run %s is at work in its run workspace. Remove it when the run has stopped or ended.", run.ID)}
+	}
+	branch, err = ops.RemoveRunWorkspace(m.Workspace, run.ID, discard, time.Now())
+	var (
+		busy *ops.AtWorkError
+		kept *ops.UnreleasedError
+		none *ops.NoRunWorkspaceError
+	)
+	switch {
+	case err == nil:
+		return branch, nil
+	case errors.As(err, &busy):
+		return "", &ConflictError{Message: fmt.Sprintf("Run %s is at work in its run workspace. Remove it when the run has stopped or ended.", busy.Run)}
+	case errors.As(err, &kept):
+		return "", &ConflictError{Message: fmt.Sprintf("The run workspace of run %s holds changes that are not committed, and removing it would lose them: %s. Continue the run so that it releases its change, or remove the run workspace with its changes.", kept.Run, strings.Join(kept.Changed, ", "))}
+	case errors.As(err, &none):
+		return "", &ConflictError{Message: "Nothing was removed: " + none.Why + "."}
+	}
+	return "", err
 }
 
 // Stop asks a run that is at work to stop: after its current step, or now.
@@ -221,46 +341,90 @@ func (m *Manager) Wait() { m.group.Wait() }
 // that it stopped. A run can be continued later.
 func (m *Manager) Close() {
 	m.mu.Lock()
-	for _, cancel := range m.active {
-		cancel()
+	for _, run := range m.active {
+		run.cancel()
 	}
 	m.mu.Unlock()
 	m.group.Wait()
 }
 
-// busy names a run of this process that is at work, or is empty. The caller
-// holds the lock.
-func (m *Manager) busy() string {
-	for id := range m.active {
+// busy names a run that is at work in the home workspace itself, or is
+// empty: a run of this process, or of another program that holds the lock
+// (ADR-0065). A run in a run workspace does not count. The caller holds the
+// lock.
+func (m *Manager) busy() string { return m.busyIn(m.Workspace) }
+
+// busyIn names a run that is at work in a workspace, or is empty. The
+// caller holds the lock.
+func (m *Manager) busyIn(workspace string) string {
+	for id, run := range m.active {
+		if ops.SameWorkspace(run.workspace, workspace) {
+			return id
+		}
+	}
+	if id, held := journal.AtWork(workspace); held {
 		return id
 	}
 	return ""
 }
 
-// launch takes run through the factory in a goroutine. The caller holds the
-// lock.
-func (m *Manager) launch(r *runner.Runner, run *journal.Run, opts runner.Options) {
+// runs says a run of this process is at work. The caller holds the lock.
+func (m *Manager) runs(id string) bool {
+	_, ok := m.active[id]
+	return ok
+}
+
+// launch takes run through the factory in a goroutine. It returns when the
+// engine let the run in or refused it: a workspace holds one run at work,
+// and the runs at once have a limit (ADR-0065). The caller holds the lock,
+// so no second run of this process is let in between.
+func (m *Manager) launch(r *runner.Runner, run *journal.Run, opts runner.Options) error {
 	r.StopEvery = m.StopEvery
+	admitted := make(chan error, 1)
+	var once sync.Once
+	said := func(err error) { once.Do(func() { admitted <- err }) }
+	if admit := r.Admit; admit != nil {
+		r.Admit = func(id string) (func(), error) {
+			release, err := admit(id)
+			said(err)
+			return release, err
+		}
+	}
 	ctx, cancel := context.WithCancel(context.Background())
 	if m.active == nil {
-		m.active = map[string]context.CancelFunc{}
+		m.active = map[string]working{}
 	}
-	m.active[run.ID] = cancel
+	m.active[run.ID] = working{cancel: cancel, workspace: ops.WorkspaceOf(run)}
 	m.group.Add(1)
 	go func() {
 		defer m.group.Done()
-		defer func() {
-			m.mu.Lock()
-			delete(m.active, run.ID)
-			m.mu.Unlock()
-			cancel()
-		}()
 		// The runner records how the run ended. An error is a problem of
 		// the host, which the record cannot hold: it goes to the log.
-		if err := r.Run(ctx, run, opts); err != nil {
-			m.logf("run %s could not go on: %v", run.ID, err)
+		err := r.Run(ctx, run, opts)
+		refused := false
+		once.Do(func() { admitted <- err; refused = err != nil })
+		if err != nil && !refused {
+			var busy *ops.AtWorkError
+			var limit *ops.RunsLimitError
+			if !errors.As(err, &busy) && !errors.As(err, &limit) {
+				m.logf("run %s could not go on: %v", run.ID, err)
+			}
 		}
+		m.mu.Lock()
+		delete(m.active, run.ID)
+		m.mu.Unlock()
+		cancel()
 	}()
+	if r.Admit == nil {
+		return nil
+	}
+	if err := <-admitted; err != nil {
+		// The goroutine waits for the lock that the caller holds, and then
+		// takes the run off the list.
+		delete(m.active, run.ID)
+		return err
+	}
+	return nil
 }
 
 func (m *Manager) load(id string) (*journal.Run, error) {
@@ -270,7 +434,7 @@ func (m *Manager) load(id string) (*journal.Run, error) {
 	}
 	// The engine says in words that a run is missing. Ask it for the runs
 	// that are there to tell a missing run from a broken record.
-	all, listErr := journal.All(m.Workspace)
+	all, listErr := ops.AllRuns(m.Workspace)
 	if listErr != nil {
 		return nil, listErr
 	}

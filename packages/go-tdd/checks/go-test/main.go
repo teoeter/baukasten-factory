@@ -233,7 +233,8 @@ func copyModule(src, dst string, nums []string) error {
 			}
 			return os.MkdirAll(target, 0o755)
 		}
-		if !d.Type().IsRegular() || leftOut(filepath.ToSlash(rel), nums) {
+		// The .git of a worktree is a file that points at its repository.
+		if !d.Type().IsRegular() || d.Name() == ".git" || leftOut(filepath.ToSlash(rel), nums) {
 			return nil
 		}
 		data, err := os.ReadFile(p)

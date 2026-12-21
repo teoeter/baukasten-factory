@@ -50,6 +50,8 @@ export function StartSheet({ factory, person, onClose, onStarted }: StartSheetPr
   const [answer, setAnswer] = useState("");
   const [from, setFrom] = useState("");
   const [until, setUntil] = useState("");
+  // A new run gets a folder of its own unless the person says otherwise (UC-0709).
+  const [own, setOwn] = useState(true);
   const [busy, setBusy] = useState("");
   const [problem, setProblem] = useState("");
 
@@ -95,7 +97,7 @@ export function StartSheet({ factory, person, onClose, onStarted }: StartSheetPr
     );
   };
 
-  const narrow = { ...(from ? { from } : {}), ...(until ? { until } : {}) };
+  const narrow = { ...(from ? { from } : {}), ...(until ? { until } : {}), ...(own ? { run_workspace: true } : {}) };
   const start = () =>
     act("start", async () => {
       if (way === "sentence") {
@@ -119,7 +121,9 @@ export function StartSheet({ factory, person, onClose, onStarted }: StartSheetPr
       setAnswer(reply.suggestion);
     });
 
-  const dirty = ws ? ws.changed.length > 0 : false;
+  // A run workspace starts from the last commit, so the changes of the
+  // workspace that are not committed do not hold its run back.
+  const dirty = ws ? ws.changed.length > 0 && !own : false;
   const ready = way === "sentence" ? sentence.trim() !== "" : way === "intent" && check?.pass === true;
   const entry = factory.steps;
   const asks = walk(factory.steps).find((s) => s.checks.some((c) => c.type === "approval"));
@@ -240,6 +244,16 @@ export function StartSheet({ factory, person, onClose, onStarted }: StartSheetPr
                   ))}
                 </select>
               </div>
+            </div>
+            <div className="field">
+              <label htmlFor="own">
+                <input id="own" type="checkbox" checked={own} onChange={(e) => setOwn(e.target.checked)} /> Give the run a run workspace
+              </label>
+              <span className="mu small">
+                {own
+                  ? "The run works in a worktree of its own, at the last commit. This workspace stays as it is, and other runs can work at the same time, up to the limit of the runs at once."
+                  : "The run works in this workspace, which holds one run at work."}
+              </span>
             </div>
             <p className="mu small">
               No agent can change the intent.

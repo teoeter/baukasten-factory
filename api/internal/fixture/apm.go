@@ -125,6 +125,10 @@ func (a *Apm) Run(_ context.Context, dir string, args ...string) (string, error)
 		return fmt.Sprintf("[*] Registering marketplace '%s'...\n[+] Marketplace '%s' registered (0 plugins)\n", name, name), nil
 	case len(args) == 1 && args[0] == "install":
 		return installLocal(dir)
+	case len(args) == 4 && args[0] == "init":
+		return initManifest(dir)
+	case len(args) > 1 && args[0] == "install" && byPath(args[1]):
+		return installPaths(dir, args[1:])
 	case len(args) > 1 && args[0] == "install":
 		return a.install(dir, args[1:])
 	case len(args) == 3 && args[0] == "uninstall" && args[1] == "--":
@@ -330,6 +334,80 @@ func installLocal(dir string) (string, error) {
 	return fmt.Sprintf("[*] Installed %d APM dependencies in 0.1s.\n", count), nil
 }
 
+// byPath reports whether a package is named by a path.
+func byPath(ref string) bool {
+	return strings.HasPrefix(ref, "./") || strings.HasPrefix(ref, "../") || strings.HasPrefix(ref, "/")
+}
+
+// initManifest writes an apm.yml that names no package, as apm init does.
+func initManifest(dir string) (string, error) {
+	manifest := "name: " + filepath.Base(dir) + "\nversion: 1.0.0\ntargets:\n- claude\ndependencies:\n  apm:\n  mcp: []\n"
+	if err := put(dir, "apm.yml", manifest); err != nil {
+		return "", err
+	}
+	return "[+] APM project initialized\n", nil
+}
+
+// installPaths installs packages that are named by a path, as apm install
+// does with a folder: it copies each below apm_modules, names it in apm.yml
+// and in the lock file, puts its skills into the workspace, and has version
+// control ignore apm_modules. Like apm, it installs nothing when one of the
+// folders is not there.
+func installPaths(dir string, refs []string) (string, error) {
+	for _, ref := range refs {
+		if _, err := os.Stat(pathOf(dir, ref)); err != nil {
+			return fmt.Sprintf("[*] Validating %d package...\n[x] %s -- path does not exist\nAll packages failed validation. Nothing to install.\n", len(refs), ref), errors.New("exit status 1")
+		}
+	}
+	if _, err := os.Stat(filepath.Join(dir, "apm.lock.yaml")); err != nil {
+		if err := put(dir, "apm.lock.yaml", "lockfile_version: '1'\ndependencies:\n"); err != nil {
+			return "", err
+		}
+	}
+	for _, ref := range refs {
+		name := filepath.Base(pathOf(dir, ref))
+		target := filepath.Join(dir, "apm_modules", "_local", name)
+		if err := os.RemoveAll(target); err != nil {
+			return "", err
+		}
+		if err := os.CopyFS(target, os.DirFS(pathOf(dir, ref))); err != nil {
+			return "", err
+		}
+		var deployed []string
+		skills, _ := os.ReadDir(filepath.Join(target, ".apm", "skills"))
+		for _, skill := range skills {
+			deployed = append(deployed, ".claude/skills/"+skill.Name(), ".claude/skills/"+skill.Name()+"/SKILL.md")
+			if err := os.CopyFS(filepath.Join(dir, ".claude", "skills", skill.Name()), os.DirFS(filepath.Join(target, ".apm", "skills", skill.Name()))); err != nil && !errors.Is(err, os.ErrExist) {
+				return "", err
+			}
+		}
+		if err := edit(dir, "apm.lock.yaml", func(lock string) string { return lock + lockEntry(name, deployed) }); err != nil {
+			return "", err
+		}
+		err := edit(dir, "apm.yml", func(manifest string) string {
+			return strings.Replace(manifest, "  mcp: []\n", "  - "+ref+"\n  mcp: []\n", 1)
+		})
+		if err != nil {
+			return "", err
+		}
+	}
+	ignore, _ := os.ReadFile(filepath.Join(dir, ".gitignore"))
+	if !strings.Contains(string(ignore), "apm_modules/") {
+		if err := put(dir, ".gitignore", string(ignore)+"apm_modules/\n"); err != nil {
+			return "", err
+		}
+	}
+	return fmt.Sprintf("[i] Added apm_modules/ to .gitignore\n[*] Installed %d APM dependencies in 0.1s.\n", len(refs)), nil
+}
+
+// pathOf gives the folder that a path of a package names from a workspace.
+func pathOf(dir, ref string) string {
+	if filepath.IsAbs(ref) {
+		return filepath.Clean(ref)
+	}
+	return filepath.Join(dir, filepath.FromSlash(ref))
+}
+
 // removeEntry takes the entry of one package out of a lock file.
 func removeEntry(lock, key string) string {
 	head, rest, _ := strings.Cut(lock, "dependencies:\n")
@@ -454,4 +532,34 @@ func design(t testing.TB, ws string) {
 	} {
 		factorytest.Write(t, ws, name, content)
 	}
+}
+
+// Shelf writes a folder with two packages and a workspace that has them
+// installed by path, and gives the folder: packages/line ships the factory
+// definition, packages/demo the contract of the engine's test workspace,
+// and base is the workspace, outside a repository. A test sets up a new
+// workspace beside base with the packages of base (UC-0710).
+func Shelf(t testing.TB) string {
+	t.Helper()
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	from := factorytest.Workspace(t, factorytest.Passing)
+	if err := os.CopyFS(filepath.Join(root, "packages", "demo"), os.DirFS(filepath.Join(from, "apm_modules", "_local", "demo"))); err != nil {
+		t.Fatal(err)
+	}
+	factorytest.Write(t, root, "packages/line/apm.yml", "name: line\nversion: 0.1.0\ndescription: The factory definition.\n")
+	factorytest.Write(t, root, "packages/line/factory.yaml", factorytest.FactoryYAML)
+	base := filepath.Join(root, "base")
+	if err := os.Mkdir(base, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := initManifest(base); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := installPaths(base, []string{"../packages/line", "../packages/demo"}); err != nil {
+		t.Fatal(err)
+	}
+	return root
 }

@@ -94,6 +94,32 @@ func TestTheFileOfTheRequestIsNoChangeThatStopsARun(t *testing.T) {
 	}
 }
 
+func TestTheFileOfTheRequestIsNoChangeInAWorkspaceBelowTheRootOfTheRepository(t *testing.T) {
+	repo := t.TempDir()
+	ws := filepath.Join(repo, "examples", "my orders")
+	if err := os.MkdirAll(filepath.Dir(ws), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(factorytest.Workspace(t, factorytest.Passing), ws); err != nil {
+		t.Fatal(err)
+	}
+	factorytest.Commit(t, repo)
+	s := open(t, ws)
+	file, _ := s.SaveIntent(factorytest.Intent, "", now)
+
+	run, err := s.StartFrom(filepath.Join(ws, file), false, now)
+	if err != nil || run.Origin == nil || run.Origin.Dirty {
+		t.Fatalf("run %+v, %v; want a run that started clean", run, err)
+	}
+
+	factorytest.Write(t, ws, "specs/a.md", "# A, changed\n")
+	_, err = s.StartFrom(filepath.Join(ws, file), false, now)
+	var dirty *DirtyError
+	if !errors.As(err, &dirty) || len(dirty.Changed) != 1 || dirty.Changed[0] != "specs/a.md" {
+		t.Errorf("err = %v, want the changed specification, named from the workspace, and not the intent", err)
+	}
+}
+
 func TestStartFromTakesAFileFromOutsideTheWorkspaceWithoutRecordingIt(t *testing.T) {
 	s := open(t, factorytest.Workspace(t, factorytest.Passing))
 	outside := filepath.Join(t.TempDir(), "request.md")

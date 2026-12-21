@@ -69,6 +69,38 @@ func TestAMissingFileGivesTheBuiltInDefaults(t *testing.T) {
 	if cfg.BudgetUSD != 0 {
 		t.Errorf("run budget = %v, want none", cfg.BudgetUSD)
 	}
+	if cfg.MaxReturns != 0 || len(got.BackTo) != 0 {
+		t.Errorf("returns = %d, back to %v; want a run that does not go back", cfg.MaxReturns, got.BackTo)
+	}
+	if cfg.MaxRuns != 1 {
+		t.Errorf("runs at once = %d, want 1 without a file", cfg.MaxRuns)
+	}
+}
+
+func TestMaxRunsIsOneWithoutTheSetting(t *testing.T) {
+	cfg, err := Parse([]byte(runnerHead), demo(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.MaxRuns != 1 {
+		t.Errorf("runs at once = %d, want 1 without the setting", cfg.MaxRuns)
+	}
+
+	cfg, err = Parse([]byte(runnerHead+"max_runs: 3\n"), demo(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.MaxRuns != 3 {
+		t.Errorf("runs at once = %d, want the 3 of the setting", cfg.MaxRuns)
+	}
+}
+
+func TestMaxRunsBelowOneIsRefused(t *testing.T) {
+	for _, value := range []string{"0", "-1", "1.5"} {
+		if _, err := Parse([]byte(runnerHead+"max_runs: "+value+"\n"), demo(t)); err == nil {
+			t.Errorf("no error for max_runs: %s", value)
+		}
+	}
 }
 
 func TestDefaultsOverrideTheBuiltInSettings(t *testing.T) {
@@ -201,5 +233,78 @@ func TestABudgetPerTaskMustBeMoreThanZero(t *testing.T) {
 
 	if err == nil {
 		t.Error("a budget per task of 0 was accepted")
+	}
+}
+
+// backFactoryYAML has an outer loop of three steps, so that the last one has
+// two steps before it.
+const backFactoryYAML = `apiVersion: fgc/v1alpha1
+kind: Factory
+name: demo
+entry: outer
+loops:
+  outer:
+    steps:
+      - id: specify
+      - id: build
+        loop: inner
+      - id: review
+  inner:
+    steps:
+      - id: implement
+`
+
+func backFactory(t *testing.T) *factory.Factory {
+	t.Helper()
+	f, err := factory.Parse([]byte(backFactoryYAML))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return f
+}
+
+const runnerHead = "apiVersion: factory-runner/v1alpha1\nkind: Runner\n"
+
+func TestAStepNamesTheStepThatRepairsACheck(t *testing.T) {
+	src := runnerHead + `max_returns: 2
+steps:
+  outer/review:
+    back_to:
+      specify: [demo/wording, demo/actors]
+      build: [demo/built]
+`
+	cfg, err := Parse([]byte(src), backFactory(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if cfg.MaxReturns != 2 {
+		t.Errorf("returns = %d, want 2", cfg.MaxReturns)
+	}
+	got := cfg.For(factory.Address{Loop: "outer", Step: "review"}).BackTo
+	if len(got) != 3 || got["demo/wording"] != "specify" || got["demo/actors"] != "specify" || got["demo/built"] != "build" {
+		t.Errorf("back to = %v, want the step of each of the three checks", got)
+	}
+	if other := cfg.For(specify).BackTo; len(other) != 0 {
+		t.Errorf("specify sends back to %v, want nothing: the setting is of one step", other)
+	}
+}
+
+func TestBackToNamesAnEarlierStepOfTheSameLoop(t *testing.T) {
+	cases := map[string]string{
+		"a step of another loop":    "steps:\n  outer/review:\n    back_to:\n      implement: [demo/wording]\n",
+		"a later step":              "steps:\n  outer/specify:\n    back_to:\n      review: [demo/wording]\n",
+		"the step itself":           "steps:\n  outer/review:\n    back_to:\n      review: [demo/wording]\n",
+		"under the defaults":        "defaults:\n  back_to:\n    specify: [demo/wording]\n",
+		"a check with two steps":    "steps:\n  outer/review:\n    back_to:\n      specify: [demo/wording]\n      build: [demo/wording]\n",
+		"a check without a package": "steps:\n  outer/review:\n    back_to:\n      specify: [wording]\n",
+		"returns below zero":        "max_returns: -1\n",
+	}
+	for name, body := range cases {
+		t.Run(name, func(t *testing.T) {
+			if _, err := Parse([]byte(runnerHead+body), backFactory(t)); err == nil {
+				t.Errorf("no error for settings with %s:\n%s", name, body)
+			}
+		})
 	}
 }

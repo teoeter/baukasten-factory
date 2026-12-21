@@ -69,6 +69,12 @@ export interface RunSummary {
   limit_usd: number;
   steps_passed: number;
   steps_total: number;
+  /** The run works in a run workspace: a worktree that the factory made for it. */
+  run_workspace: boolean;
+  /** A program holds the run now. */
+  at_work: boolean;
+  /** The record says running and no program holds the run: its program ended. */
+  interrupted: boolean;
 }
 
 export type StepState = "todo" | "works" | "loop" | "passed" | "failed" | "awaiting-approval" | "skipped";
@@ -304,6 +310,8 @@ export interface StartRequest {
   new_intent?: Intent;
   from?: string;
   until?: string;
+  /** Give the run a run workspace: a worktree of its own, so that the workspace stays as it is and several runs work at once. */
+  run_workspace?: boolean;
 }
 
 export type FactoryCommand = "status" | "findings" | "gate" | "stop" | "resume";
@@ -814,4 +822,66 @@ export function keyOf(step: { loop: string; step: string }): string {
  */
 export function walk(steps: FactoryStep[]): FactoryStep[] {
   return steps.flatMap((s) => [...walk(s.steps), s]);
+}
+
+/** One workspace that the web API serves. */
+export interface Place {
+  /** The name of the folder and a short hash of its path. An address names the workspace by it. */
+  id: string;
+  name: string;
+  /** The folder of the workspace. */
+  path: string;
+  /** The operator named the workspace when starting the web API. Such a workspace is not closed. */
+  named: boolean;
+  /** The workspace that the request meant: the one of this page. */
+  current: boolean;
+  at_work: number;
+  waiting: number;
+  max_runs: number;
+}
+
+/** One folder of the file view. */
+export interface Folder {
+  name: string;
+  path: string;
+  /** The folder is the root of a repository. */
+  repository: boolean;
+  /** The folder holds apm.yml, the file of the package manager. */
+  packages: boolean;
+  /** The id of the workspace that is served from this folder. Empty when none is. */
+  workspace: string;
+}
+
+/** A folder and the folders in it. */
+export interface Folders extends Folder {
+  /** The folder above. Empty at the root of the file view. */
+  parent: string;
+  root: string;
+  folders: Folder[];
+}
+
+/** A served workspace whose packages another workspace can take. */
+export interface SetupSource {
+  /** The id of the workspace, which a set up names. */
+  workspace: string;
+  name: string;
+  path: string;
+  /** The short names of the packages that would be taken. */
+  packages: string[];
+}
+
+/** What a workspace has of what a factory needs. */
+export interface Setup {
+  /** empty: no package is named. not_installed: packages are named and not installed. not_valid: installed, and the factory is not valid. ready: the factory is valid. */
+  state: "empty" | "not_installed" | "not_valid" | "ready";
+  /** The workspace is under version control. */
+  repository: boolean;
+  /** The workspace holds apm.yml. */
+  manifest: boolean;
+  /** The packages that apm.yml names, as it writes them. */
+  packages: string[];
+  /** The errors of the factory. Empty when it is valid. */
+  errors: string[];
+  /** The other served workspaces whose packages this one can take. */
+  like: SetupSource[];
 }

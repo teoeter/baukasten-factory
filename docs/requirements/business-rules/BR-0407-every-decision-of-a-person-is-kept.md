@@ -17,5 +17,6 @@ A person must be able to read who decided what, and for which content. Today the
 - `core/ops/decisions_test.go::TestEveryDecisionIsAddedToTheLogAlsoASecondAtTheSameCheck`, `core/ops/decisions_test.go::TestADecisionThatIsRefusedIsNotInTheLog`, `api/internal/server/decide_test.go::TestDecisionsGivesTheRecordWithEachPersonAndDigest`
 
 ## Applies to
+- UC-0313
 - UC-0406
 - UC-0407

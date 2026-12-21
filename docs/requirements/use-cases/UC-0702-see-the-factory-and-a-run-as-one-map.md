@@ -115,5 +115,5 @@ Scenario: A run is started from the web UI
 - Commands: `factory-api --workspace <folder> --web <folder>`, then the address it prints.
 - Code: `api/internal/view` builds the factory and the run. `api/internal/live` and the route `GET /api/v1/runs/{id}/events` renew the run. `web/src/map` draws the map, `web/src/live` is the view and the panel of a step.
 - Code of a new run: `web/src/live/StartSheet.tsx` is the sheet at `/new`, `api/internal/runs` starts the run and `api/internal/intents` checks, drafts and saves the intent.
-- Not built yet: a run is chosen by its address `/runs/<id>` only, and no screen lists the runs (2b): the costs of phase 4 and the search of phase 7 list them. The narrow screen (2c) comes in phase 7.
+- Not built yet: a run is chosen by its address `/runs/<id>` only, and no screen lists the runs (2b): the costs of phase 4 and the search of phase 7 list them. A row above the map moves between the runs at work: UC-0708. The narrow screen (2c) comes in phase 7.
 - Documents: [UX specification](../../architecture/ux/README.md), artboards "Live: the factory as one map", "Sheet: start a run", "Tablet: the map with the panel below", "Phone: the line, upright". ADR-0035 says how the events of a run reach the browser.

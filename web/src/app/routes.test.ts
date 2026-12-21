@@ -75,3 +75,33 @@ test("an address below a run that the web UI does not know is unknown", () => {
   expect(match("/runs/latest/sessions/last").view).toBe("unknown");
   expect(match("/runs/latest/nowhere").view).toBe("unknown");
 });
+
+test("an address below /w names its workspace", () => {
+  // The workspace in front names no view: the rest of the address does.
+  expect(match("/w/shop-77d0e4c1")).toEqual({ view: "live", runId: "latest" });
+  expect(match("/w/shop-77d0e4c1/")).toEqual({ view: "live", runId: "latest" });
+  expect(match("/w/shop-77d0e4c1/new")).toEqual({ view: "live", runId: "latest", sheet: { kind: "start" } });
+  expect(match("/w/shop-77d0e4c1/runs/20261219-123000-a1b2")).toEqual({ view: "live", runId: "20261219-123000-a1b2" });
+  expect(match("/w/shop-77d0e4c1/inbox/record")).toEqual({ view: "inbox", sheet: "record" });
+  expect(match("/w/shop-77d0e4c1/runs/latest/console", "?step=inner/verify")).toEqual({ view: "console", runId: "latest", step: "inner/verify" });
+  expect(match("/w/shop-77d0e4c1/nothing").view).toBe("unknown");
+  // The view of the workspaces belongs to no workspace.
+  expect(match("/workspaces")).toEqual({ view: "workspaces" });
+  expect(match("/workspaces/")).toEqual({ view: "workspaces" });
+  expect(match("/workspaces/other").view).toBe("unknown");
+});
+
+test("a link keeps the workspace of the page in the address", () => {
+  window.history.replaceState(null, "", "/w/shop-77d0e4c1/inbox");
+  const { result } = renderHook(() => useRoute());
+  expect(result.current).toEqual({ view: "inbox" });
+
+  act(() => navigate("/costs"));
+
+  expect(window.location.pathname).toBe("/w/shop-77d0e4c1/costs");
+  expect(result.current).toEqual({ view: "costs" });
+
+  act(() => navigate("/workspaces"));
+  expect(window.location.pathname).toBe("/workspaces");
+  expect(result.current).toEqual({ view: "workspaces" });
+});

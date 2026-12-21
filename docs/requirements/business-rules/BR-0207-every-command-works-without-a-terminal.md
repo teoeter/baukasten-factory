@@ -25,6 +25,9 @@ The factory runs on the machine of a developer and alone in a pipeline job, wher
 - UC-0301
 - UC-0303
 - UC-0305
+- UC-0311
+- UC-0312
+- UC-0313
 - UC-0403
 - UC-0404
 - UC-0501

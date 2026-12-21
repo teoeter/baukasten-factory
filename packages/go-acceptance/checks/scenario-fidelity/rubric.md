@@ -2,6 +2,14 @@
 
 You are given use cases, the business rules they cite, the plan, and acceptance scenarios: Go tests under `app/acceptance/` that were written before the code. A scenario is named after its flow: `TestUC001_Main` is the main flow of UC-001, and `TestUC001_Alt2a` is its alternative flow 2a. The code that the scenarios call does not exist yet. Judge the scenarios. The use cases are the reference and are not scored.
 
+## What you judge
+
+You may be given a diff. It is what this change did. Judge the scenarios that the diff added or edited, and nothing else. The other use cases, rules, plans and scenarios are there so that you can read what a scenario refers to: they were written and reviewed before this change. Score no criterion down for them and report no finding about them, also when you see a fault there.
+
+A use case that has no scenario at all is not yours to report. Another check of this gate holds each flow of each changed use case to a scenario. Report a missing scenario only for a flow of a use case whose other flows the diff gave scenarios.
+
+Without a diff, every file is the change: judge all of it.
+
 ## Criteria
 
 Score each criterion from 0 to 1, then report the weighted average as the score.

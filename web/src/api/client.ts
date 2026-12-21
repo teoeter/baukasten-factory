@@ -38,13 +38,27 @@ import type {
   Tested,
   Wait,
   Working,
+  Folder,
+  Folders,
+  Place,
+  Setup,
   Workspace,
   Prompted,
 } from "./types";
+import { workspaceOf } from "../ui/place";
 
 // Only this folder calls the web API. Every path is one that
 // api/openapi.yaml names.
-const prefix = "/api/v1";
+const root = "/api/v1";
+
+/**
+ * Where the routes of the workspace of the page start. The address of the
+ * browser names the workspace, and without one the web API means the first.
+ */
+function prefix(): string {
+  const id = workspaceOf(window.location.pathname);
+  return id ? `${root}/workspaces/${encodeURIComponent(id)}` : root;
+}
 
 /** An answer of the web API that is not a success. */
 export class ApiError extends Error {
@@ -76,7 +90,7 @@ function post<T>(path: string, body: unknown, method = "POST"): Promise<T> {
 }
 
 async function ask<T>(path: string, init: RequestInit): Promise<T> {
-  const res = await fetch(prefix + path, init);
+  const res = await fetch(prefix() + path, init);
   if (!res.ok) {
     let body: ApiErrorBody = { kind: "failed", message: `The web API answered ${res.status}.` };
     try {
@@ -113,7 +127,7 @@ export function getRun(id: string): Promise<Run> {
  * function that comes back ends the following.
  */
 export function followRun(id: string, onRun: (run: Run) => void, onWorking?: (working: Working) => void): () => void {
-  const source = new EventSource(`${prefix}/runs/${encodeURIComponent(id)}/events`);
+  const source = new EventSource(`${prefix()}/runs/${encodeURIComponent(id)}/events`);
   source.addEventListener("run", (event) => {
     onRun(JSON.parse((event as MessageEvent<string>).data) as Run);
   });
@@ -339,4 +353,39 @@ export function testChat(): Promise<Tested> {
 /** What a person can do now, and the runs, steps and packages that match a text. */
 export function search(q: string): Promise<Found> {
   return get<Found>(`/search?q=${encodeURIComponent(q)}`);
+}
+
+/** The workspaces that the web API serves, the one of this page marked. */
+export async function listWorkspaces(): Promise<Place[]> {
+  return (await get<{ workspaces: Place[] }>("/workspaces")).workspaces;
+}
+
+/** The file view: the folders of one folder. Without a path it starts where the web API started. */
+export function listFolders(path = ""): Promise<Folders> {
+  return get<Folders>(`/folders${path ? `?path=${encodeURIComponent(path)}` : ""}`);
+}
+
+/** Makes one folder in a folder of the file view, and gives it. */
+export function makeFolder(path: string, name: string): Promise<Folder> {
+  return post<Folder>("/folders", { path, name });
+}
+
+/** What the workspace has of what a factory needs. */
+export function getSetup(): Promise<Setup> {
+  return get<Setup>("/setup");
+}
+
+/** Sets the workspace up. like is the id of the served workspace whose packages it takes. Without it the packages that its apm.yml names are installed. */
+export function setUpWorkspace(like = ""): Promise<PackagesChanged> {
+  return post<PackagesChanged>("/setup", like ? { like } : {});
+}
+
+/** Opens a folder as a workspace. A folder that is served already gives its workspace. */
+export function openWorkspace(path: string): Promise<Place> {
+  return post<Place>("/workspaces", { path });
+}
+
+/** Closes a workspace that a person opened. The web API stops serving it and removes no file. */
+export async function closeWorkspace(id: string): Promise<string> {
+  return (await post<{ id: string }>(`/workspaces/${encodeURIComponent(id)}`, undefined, "DELETE")).id;
 }

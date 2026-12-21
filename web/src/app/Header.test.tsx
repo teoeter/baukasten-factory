@@ -115,3 +115,37 @@ test("on a narrow screen the header of every other view leads back to the live v
   rerender(<Header view="live" person={ana} notesOpen short theme="light" onToggleTheme={nothing} />);
   expect(within(nav).getAllByRole("link").map((a) => a.textContent)).toEqual(["Live"]);
 });
+
+test("the header names the workspace and leads to the view of the workspaces", () => {
+  const { rerender } = render(<Header view="live" person={ana} workspace="orders" theme="light" onToggleTheme={nothing} />);
+
+  const tab = screen.getByRole("link", { name: "Workspace orders. Choose another" });
+  expect(tab.textContent).toBe("orders");
+  expect(tab.getAttribute("href")).toBe("/workspaces");
+  expect(tab.getAttribute("aria-current")).toBeNull();
+  // The four views stay as they are.
+  expect(within(screen.getByRole("navigation", { name: "Views of the factory" })).getAllByRole("link")).toHaveLength(4);
+
+  fireEvent.click(tab);
+  expect(window.location.pathname).toBe("/workspaces");
+
+  // On the view of the workspaces the name is the tab that shows.
+  rerender(<Header view={undefined} person={ana} workspace="orders" onWorkspaces theme="light" onToggleTheme={nothing} />);
+  expect(screen.getByRole("link", { name: "Workspace orders. Choose another" }).getAttribute("aria-current")).toBe("page");
+
+  // A web API that names no workspace of the page: the header shows none.
+  rerender(<Header view="live" person={ana} theme="light" onToggleTheme={nothing} />);
+  expect(screen.queryByRole("link", { name: /^Workspace / })).toBeNull();
+});
+
+test("without a workspace the header has the logo, the theme and the person only", () => {
+  const onToggle = vi.fn();
+  render(<Header view={undefined} person={ana} bare theme="light" onToggleTheme={onToggle} />);
+
+  expect(screen.queryByRole("navigation", { name: "Views of the factory" })).toBeNull();
+  expect(screen.queryByRole("link", { name: "New run" })).toBeNull();
+  expect(screen.getAllByRole("link").map((a) => a.textContent)).toEqual(["Baukasten Factory"]);
+  expect(screen.getByRole("img", { name: "Signed in as ana" })).toBeDefined();
+  fireEvent.click(screen.getByRole("button", { name: "Switch between the light and the dark theme" }));
+  expect(onToggle).toHaveBeenCalled();
+});

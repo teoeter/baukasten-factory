@@ -18,10 +18,10 @@ The factory operator wants to decide how the agents of a run work and how far th
 - The factory definition and the installed contracts are valid.
 
 ## Main flow
-1. The factory operator writes the runner settings of the project: the cost limit of a run, what each task adds to it, the denied tools, the settings for every step, and the settings of single steps.
+1. The factory operator writes the runner settings of the project: the cost limit of a run, what each task adds to it, how often a loop may go back, the denied tools, the settings for every step, and the settings of single steps.
 2. The requester starts a run.
 3. The factory reads the runner settings of the project.
-4. The factory checks the runner settings against their format, checks that every step they name is a step of the factory, and checks that every protected path is inside the project.
+4. The factory checks the runner settings against their format, checks that every step they name is a step of the factory, checks that every protected path is inside the project, and checks that a step that a check sends the run back to is an earlier step of the same loop.
 5. Before each agent session, the factory takes the settings of its step: the settings for every step, with each field that the step sets laid over them.
 6. The factory gives the agent the tools of its step and the tools that the guidance of the step needs, without the denied tools.
 7. The factory gives the agent session the model, the time limit and the cost limit of its step, and at most what is left of the cost limit of the run.
@@ -30,10 +30,11 @@ The factory operator wants to decide how the agents of a run work and how far th
 
 ## Alternative flows
 - 1a. The factory operator has the factory write the cost limits: the factory reads the runner settings that are in force, changes the limit of a run, what each task adds and the limit of an agent session, and keeps every other setting. It writes the runner settings of the project and commits that file alone with the operator as author. The flow continues at step 2.
+- 1b. The factory operator sets how many runs may be at work at once: the factory starts no run while that many are at work in the home workspace and its run workspaces, as UC-0311 describes. Without the setting it is one. The flow continues at step 2.
 - 3a. The project has no runner settings and the factory found the factory definition in an installed package: the factory reads the runner settings of that package, and the flow continues at step 4. When the factory operator named the file of that factory definition, the factory does not read them (UC-0005 flow 1c).
 - 3b. Neither the project nor the package of the factory definition has runner settings: the factory uses the built-in settings, which give an agent read and edit tools, 3 attempts, 30 minutes for each session and no cost limit, and the flow continues at step 5.
 - 3c. The requester names a file of runner settings for the run: the factory reads that file, and when the file does not exist it uses the built-in settings; the flow continues at step 4.
-- 4a. The runner settings break their format, name a step that the factory does not have, or protect a path outside the project: the factory reports a configuration error and starts no run, and the use case ends.
+- 4a. The runner settings break their format, name a step that the factory does not have, protect a path outside the project, or send a run back to a step that is not an earlier step of the same loop: the factory reports a configuration error and starts no run, and the use case ends.
 - 6a. The guidance of a step needs a tool that the runner settings deny: the factory leaves the tool out, reports it as refused, and the flow continues at step 7.
 - 7a. The run works through tasks: the cost limit of the run grows by what each task adds, for every task of the plan, and the flow continues at step 8.
 - 7b. The agent sessions of the run have spent its cost limit: the factory starts no further session, and the run fails because of its budget.
@@ -41,6 +42,7 @@ The factory operator wants to decide how the agents of a run work and how far th
 - 7d. The run is interrupted while an agent session works: the run stops instead of trying again, and it can be continued later (UC-0304).
 - 8a. An agent changes a protected path, one that its step protects or one of the fixed protected paths of the factory, by any means: the factory finds the change after the session, and the run fails without a further attempt.
 - 9a. The work of a step uses up its attempts and the gate still fails: the run fails at that step, and no later step starts.
+- 9b. The runner settings allow a loop to go back, and a gate fails that its step cannot repair: the run goes back to an earlier step of the loop, as UC-0301 flows 12f and 12g describe, at most as often as the settings allow.
 
 ## Postconditions
 - Every agent session of the run had the settings of its step, without a denied tool.
@@ -53,6 +55,9 @@ The factory operator wants to decide how the agents of a run work and how far th
 - BR-0210
 - BR-0211
 - BR-0217
+- BR-0219
+- BR-0221
+- BR-0223
 - BR-0301
 - BR-0302
 - BR-0303
@@ -211,8 +216,32 @@ Scenario: The factory writes the cost limits and commits the runner settings alo
   And one commit holds that file alone, with the operator as author
 ```
 
+### 9b. A loop goes back as often as the settings allow
+```gherkin
+@AC-0006-14 @alt-9b @BR-0219 @BR-0221
+Scenario: A loop goes back at most as often as the runner settings allow
+  # Verified by: core/runner/back_test.go::TestALoopGoesBackAtMostAsOftenAsTheSettingsAllow
+  Given runner settings that allow one return
+  And a gate of the last step that never passes
+  When the run starts
+  Then the loop goes back once and runs again
+  And the run fails at that gate when the attempts are used up a second time
+  And the message says that the loop went back once
+```
+
+### 1b. The limit of the runs at once
+```gherkin
+@AC-0006-15 @alt-1b @BR-0223
+Scenario: The runner settings say how many runs may be at work at once
+  # Verified by: core/internal/runcfg/runcfg_test.go::TestMaxRunsIsOneWithoutTheSetting
+  Given runner settings that name three runs at once
+  When the factory reads the runner settings
+  Then the limit of the runs at once is three
+  And without the setting it is one
+```
+
 ## Traceability
 - Commands: `factory produce --runner <file>`, `factory ui --runner <file>`, `factory limits` to print and to write the three cost limits, `runner.yaml` of the workspace or of the package that ships the factory definition
-- Code: `core/internal/runcfg`, `core/ops/ops.go` (`RunnerFile`, `Config`, `Runner`), `core/ops/limits.go` (`Limits`, `SetLimits`), `cli/internal/cli/costs.go`, `core/runner/runner.go` (`work`, `session`), `core/runner/tasks.go` (`limit`), `core/core/internal/runcfg/runner.schema.yaml`, `packages/go-factory/runner.yaml`
+- Code: `core/internal/runcfg`, `core/ops/ops.go` (`RunnerFile`, `Config`, `Runner`), `core/ops/limits.go` (`Limits`, `SetLimits`), `cli/internal/cli/costs.go`, `core/runner/runner.go` (`work`, `session`), `core/runner/back.go` (`backFrom`), `core/runner/tasks.go` (`limit`), `core/core/internal/runcfg/runner.schema.yaml`, `packages/go-factory/runner.yaml`
 - Documents: [Settings: runner.yaml](../../run-the-factory.md#settings-runneryaml), [Exit codes and flags](../../run-the-factory.md#exit-codes-and-flags)
 - Findings: F-06 in [Findings](../findings.md), for a session that ends with an error at the last attempt.

@@ -78,6 +78,17 @@ func TestAlternativeFlowsSectionIsOptional(t *testing.T) {
 	}
 }
 
+// A later check reads the flows of a use case from the list items of this
+// section, so a line below an item belongs to that item.
+func TestAnAlternativeFlowCanGoOnBelowItsListItem(t *testing.T) {
+	src := replace(t, "- 2a. Payment is declined: the shop asks for another payment method.",
+		"- 2a. Payment is declined:\n  the shop asks for another payment method.\n\n- 2b. The basket is empty: the use case ends.")
+
+	if got := run(validPath, src); len(got) != 0 {
+		t.Errorf("findings = %+v, want none", got)
+	}
+}
+
 func TestReportsEachTemplateViolation(t *testing.T) {
 	cases := []struct {
 		name     string
@@ -87,6 +98,24 @@ func TestReportsEachTemplateViolation(t *testing.T) {
 		wantLine int
 		wantText string
 	}{
+		{
+			name: "alternative flow that is no list item",
+			src: func(t *testing.T) string {
+				return replace(t, "- 2a. Payment is declined: the shop asks for another payment method.",
+					"2a. Payment is declined.\n    1. The shop asks for another payment method.")
+			},
+			wantRule: "alternative-flow-form",
+			wantLine: 23,
+			wantText: "- 2a.",
+		},
+		{
+			name: "alternative flow that names no step",
+			src: func(t *testing.T) string {
+				return replace(t, "- 2a. Payment is declined", "- Payment is declined")
+			},
+			wantRule: "alternative-flow-form",
+			wantLine: 23,
+		},
 		{
 			name: "no front matter",
 			src: func(t *testing.T) string {

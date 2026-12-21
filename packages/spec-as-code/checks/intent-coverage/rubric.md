@@ -6,6 +6,8 @@ You see only the files that this change added or edited. The system can have oth
 
 Judge whether these files say what the request asks for, and nothing else. Do not judge wording or structure. Other checks do that.
 
+A request can say how the software is to be built or delivered: a programming language, a framework, a library, a platform, or that it is a web application. Such a constraint is not business language, so it does not belong in a specification. The plan of the change carries it, and another check looks for it in the code. Do not report it as missing under criterion 1. A specification that states it goes beyond what a specification is for: report it under criterion 2.
+
 ## Criteria
 
 Score each criterion from 0 to 1, then report the weighted average as the score.
@@ -34,3 +36,5 @@ A use case, a flow or a rule belongs to the change when the request asks for it,
 ## Findings
 
 Report one finding for each place that lowered a score. Name the artifact and the criterion. For a missing outcome or constraint, quote the words of the request. For something that goes beyond or against the request, quote the words of the specification. Report nothing for what is fine.
+
+A file can describe something that the system had before this request, such as a use case of an earlier change that this change edited. Then the edit is what goes beyond the request. Say so in the finding, and say that the file must be put back as it was before the change, not rewritten and not removed.

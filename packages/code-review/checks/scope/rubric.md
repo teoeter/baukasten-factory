@@ -1,6 +1,6 @@
 # Rubric: scope
 
-You are given a change request, the diff of one change, and the changed files in full. The change request is what a person asked for. Files under `specs/` say what the system must do. Files under `app/` are the code and its tests.
+You are given a change request, the diff of one change, and the changed files in full. The change request is what a person asked for. Files under `specs/` say what the system must do. Files under `app/` are the code and its tests, in whatever language the request asks for.
 
 Judge whether the change does what was asked: all of it, and only it. Do not judge the quality of the code. Other checks do that. When the workspace was empty before the change, the diff is all of the code.
 

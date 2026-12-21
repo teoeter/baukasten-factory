@@ -18,7 +18,7 @@ openapi: 3.1.0
 info:
   title: Baukasten Factory web API
   version: 1.0.0
-  description: Serves one workspace of the factory to the web UI.
+  description: Serves the workspaces of the factory to the web UI.
 servers:
   - url: /api/v1
 
@@ -99,6 +99,15 @@ paths:
                     - $ref: "#/components/schemas/Intent"
                 from: { type: string, description: "Start at this step, as loop/step. Earlier steps are skipped." }
                 until: { type: string, description: "Stop after the gate of this step passed, as loop/step." }
+                run_workspace:
+                  type: boolean
+                  description: >-
+                    Give the run a run workspace: a worktree of the repository
+                    at the commit of the workspace, with its installed
+                    packages. The workspace stays as it is, and several such
+                    runs work at once, up to `max_runs` of the runner settings.
+                    As `factory produce --run-workspace`. Without it the run
+                    works in the workspace itself.
       responses:
         "201":
           description: The run started.
@@ -649,6 +658,317 @@ paths:
               examples:
                 fixture: { externalValue: testdata/findings.json }
         "409": { $ref: "#/components/responses/Conflict" }
+
+  /runs/{id}/workspace:
+    delete:
+      operationId: removeRunWorkspace
+      summary: Remove the run workspace of a run
+      description: >-
+        Removes the run workspace of a run that is not at work. The record of
+        the run and its decisions move to the workspace first, so the run
+        stays in the list. The branch of the run stays in the repository. A
+        run whose run workspace was removed cannot be continued. As `factory
+        workspaces remove`.
+      parameters:
+        - $ref: "#/components/parameters/RunID"
+        - name: discard
+          in: query
+          description: >-
+            Remove the run workspace also when it holds changes that are not
+            committed. They are lost. Without it such a run workspace is kept.
+          schema: { type: boolean }
+      responses:
+        "200":
+          description: The run workspace is gone.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, branch]
+                properties:
+                  id: { type: string }
+                  branch: { type: string, description: The branch of the run, which stays. Empty when the run made none. }
+        "401": { $ref: "#/components/responses/NoPerson" }
+        "404":
+          description: The workspace has no run with this id.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /workspaces:
+    get:
+      operationId: listWorkspaces
+      summary: The workspaces that the web API serves
+      description: >-
+        Every workspace of the list: first the ones that the operator named,
+        in their order, then the ones that a person opened. Every path of
+        this file is also served below `/workspaces/{id}`, for the workspace
+        with that id. A path without it means the first workspace. A
+        workspace that is not in the list is not found (BR-0709). With an
+        empty list only this path, `/me` and `/folders` answer (ADR-0069).
+        An example of the answer is testdata/workspaces.json.
+      responses:
+        "200":
+          description: The workspaces.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [workspaces]
+                properties:
+                  workspaces:
+                    type: array
+                    items: { $ref: "#/components/schemas/Place" }
+    post:
+      operationId: openWorkspace
+      summary: Open a folder as a workspace
+      description: >-
+        Adds a folder to the list, so that the web API serves it as a
+        workspace, and keeps it for the next start. The folder must be the
+        root of the file view or below it, after every link of the file
+        system is followed (BR-0710). A folder whose factory is not valid is
+        served too: `/factory` of the workspace says why. A folder that is
+        served already gives its workspace.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [path]
+              properties:
+                path: { type: string, description: The whole path of the folder, as `/folders` gives it. }
+      responses:
+        "200":
+          description: The folder is served already. Its workspace.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Place" }
+        "201":
+          description: The workspace that the folder is served as now.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Place" }
+        "401": { $ref: "#/components/responses/NoPerson" }
+        "403":
+          description: The folder is not below the root of the file view.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: The path names no folder.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /workspaces/{workspace}:
+    delete:
+      operationId: closeWorkspace
+      summary: Close a workspace that a person opened
+      description: >-
+        Takes a workspace out of the list. The web API stops serving it and
+        removes no file of its folder. A workspace with a run at work is not
+        closed, and a workspace that the operator named is not closed
+        (BR-0711).
+      parameters:
+        - name: workspace
+          in: path
+          required: true
+          description: The id of the workspace.
+          schema: { type: string }
+      responses:
+        "200":
+          description: The workspace is no longer served.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id]
+                properties:
+                  id: { type: string }
+        "401": { $ref: "#/components/responses/NoPerson" }
+        "404":
+          description: The web API serves no workspace with this id.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /folders:
+    get:
+      operationId: listFolders
+      summary: The folders of one folder, for the file view
+      description: >-
+        The file view: the folders of one folder, by name. It lists no file
+        and gives no content. It reaches only the root of the file view and
+        the folders below it (BR-0710). The operator names the root with
+        `--browse`. On the local machine it is the home folder of the user
+        when none is named. A file, a link and a folder whose name starts
+        with a dot are left out. An example of the answer is
+        testdata/folders.json.
+      parameters:
+        - name: path
+          in: query
+          description: >-
+            The whole path of the folder. Without it the file view starts at
+            the folder the program started in, when that is below the root,
+            else at the root.
+          schema: { type: string }
+      responses:
+        "200":
+          description: The folder and the folders in it.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Folders" }
+        "403":
+          description: The folder is not below the root of the file view.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: The path names no folder that can be read.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: The file view is off, because the web API has no root.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+    post:
+      operationId: makeFolder
+      summary: Make a folder in the file view
+      description: >-
+        Makes one folder in a folder that the file view reaches, for a named
+        person (BR-0702, BR-0710, ADR-0070). The name is one name of a
+        folder: no path, and no dot at its start. The file view removes,
+        moves and renames nothing.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [path, name]
+              properties:
+                path: { type: string, description: The whole path of the folder that the new folder is made in. }
+                name: { type: string, description: The name of the new folder. }
+      responses:
+        "201":
+          description: The folder that was made.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Folder" }
+        "401":
+          description: Nobody is named for the request.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: The folder is not below the root of the file view.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: The path names no folder that can be read.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: A folder of that name is there, the file system refused, or the file view is off.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "422":
+          description: The name is not the name of one folder.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /setup:
+    get:
+      operationId: getSetup
+      summary: What the workspace has of what a factory needs
+      description: >-
+        Says whether the workspace is a repository, whether it holds
+        `apm.yml`, which packages that file names, and one state (UC-0710,
+        ADR-0070). `empty`: `apm.yml` is not there or names no package.
+        `not_installed`: it names packages, and the lock file or the folder
+        of the installed packages is not there. `not_valid`: the packages
+        are installed and the factory is not valid. `ready`: the factory is
+        valid. In the state `empty` it lists each other workspace of the
+        web API whose `apm.yml` names packages: the workspace can take
+        those. An example of the answer is testdata/setup.json.
+      responses:
+        "200":
+          description: What the workspace has, and its state.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Setup" }
+    post:
+      operationId: setUp
+      summary: Set up the factory of the workspace
+      description: >-
+        Sets the workspace up for a named person, as the guide to start a
+        new factory does at a terminal (UC-0710, ADR-0070). The engine
+        makes a repository when the workspace is in none, and has version
+        control ignore the run store. The package manager writes `apm.yml`
+        when it is not there, as `apm init -y --target claude`, and installs
+        the packages, as `apm install`. With `like` these are the packages
+        that the `apm.yml` of that served workspace names, each named as
+        this workspace reaches it (BR-0712). Without `like` they are the
+        packages that the `apm.yml` of this workspace names. Then the
+        factory is validated and the engine commits what was written, also
+        when the factory is not valid (BR-0707, ADR-0050). The request
+        waits for the package manager, which can take minutes.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                like:
+                  type: string
+                  description: >-
+                    The id of the served workspace whose packages this
+                    workspace takes. Only for a workspace in the state
+                    `empty`.
+      responses:
+        "200":
+          description: The set up is done. The answer says whether the factory is valid.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PackagesChanged" }
+        "401":
+          description: Nobody is named for the request.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: The web API serves no other workspace with the id of `like`.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: >-
+            The factory is valid, a run is at work, or `like` is given for a
+            workspace whose `apm.yml` names packages.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "422":
+          description: The workspace names no package and the request names no workspace, or that workspace names none.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "502":
+          description: The package manager or version control failed.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
 
   /runs/{id}/leave:
     post:
@@ -1263,6 +1583,77 @@ components:
             fixture: { externalValue: testdata/error-tool-failed.json }
 
   schemas:
+    Place:
+      type: object
+      description: One workspace that the web API serves.
+      required: [id, name, path, named, current, at_work, waiting, max_runs]
+      properties:
+        id: { type: string, description: The name of the folder and a short hash of its path. }
+        name: { type: string, description: The name of the folder. }
+        path: { type: string, description: The folder of the workspace. }
+        named: { type: boolean, description: The operator named the workspace when starting the web API. Such a workspace is not closed. }
+        current: { type: boolean, description: The workspace that the path of this request means. }
+        at_work: { type: integer, description: How many runs are at work in the workspace and its run workspaces. }
+        waiting: { type: integer, description: How many runs wait for a person there. }
+        max_runs: { type: integer, description: The limit of the runs at once. }
+
+    Folder:
+      type: object
+      description: One folder of the file view.
+      required: [name, path, repository, packages, workspace]
+      properties:
+        name: { type: string }
+        path: { type: string, description: The whole path of the folder. }
+        repository: { type: boolean, description: The folder is the root of a repository. }
+        packages: { type: boolean, description: The folder holds `apm.yml`, the file of the package manager. }
+        workspace: { type: string, description: The id of the workspace that the web API serves from this folder. Empty when it serves none. }
+
+    Folders:
+      description: A folder and the folders in it.
+      allOf:
+        - $ref: "#/components/schemas/Folder"
+        - type: object
+          required: [parent, root, folders]
+          properties:
+            parent: { type: string, description: The folder above. Empty at the root of the file view. }
+            root: { type: string, description: The root of the file view. }
+            folders:
+              type: array
+              items: { $ref: "#/components/schemas/Folder" }
+
+    Setup:
+      description: What a workspace has of what a factory needs.
+      type: object
+      required: [state, repository, manifest, packages, errors, like]
+      properties:
+        state:
+          type: string
+          enum: [empty, not_installed, not_valid, ready]
+        repository: { type: boolean, description: The workspace is under version control. }
+        manifest: { type: boolean, description: The workspace holds apm.yml. }
+        packages:
+          type: array
+          description: The packages that apm.yml names, as it writes them.
+          items: { type: string }
+        errors:
+          type: array
+          description: The errors of the factory. Empty when it is valid.
+          items: { type: string }
+        like:
+          type: array
+          description: The other served workspaces whose packages this workspace can take. Empty unless the state is `empty`.
+          items:
+            type: object
+            required: [workspace, name, path, packages]
+            properties:
+              workspace: { type: string, description: The id of the workspace, which a set up names in `like`. }
+              name: { type: string }
+              path: { type: string, description: The folder of the workspace. }
+              packages:
+                type: array
+                description: The short names of the packages that would be taken.
+                items: { type: string }
+
     Person:
       type: object
       required: [name, source]
@@ -1332,7 +1723,7 @@ components:
 
     RunSummary:
       type: object
-      required: [id, title, status, reason, started_at, updated_at, cost_usd, limit_usd, steps_passed, steps_total]
+      required: [id, title, status, reason, started_at, updated_at, cost_usd, limit_usd, steps_passed, steps_total, run_workspace, at_work, interrupted]
       properties:
         id: { type: string }
         title: { type: string, description: The first line of the request. }
@@ -1344,6 +1735,9 @@ components:
         limit_usd: { type: number, description: The cost limit of the run. Zero means no limit. }
         steps_passed: { type: integer }
         steps_total: { type: integer }
+        run_workspace: { type: boolean, description: "The run works in a run workspace: a worktree that the factory made for it. False again when that run workspace was removed." }
+        at_work: { type: boolean, description: A program holds the run now. }
+        interrupted: { type: boolean, description: "The record says running and no program holds the run: the program that ran it ended." }
 
     Run:
       allOf:

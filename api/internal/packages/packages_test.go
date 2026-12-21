@@ -35,6 +35,14 @@ func git(t *testing.T, ws string, args ...string) string {
 	return strings.TrimRight(string(out), "\n")
 }
 
+// gitOut runs git and gives what it printed, also when it failed.
+func gitOut(ws string, args ...string) (string, error) {
+	cmd := exec.Command("git", args...)
+	cmd.Dir = ws
+	out, err := cmd.Output()
+	return string(out), err
+}
+
 func TestMarketplacesAndBrowseReadWhatThePackageManagerPrints(t *testing.T) {
 	d, _, _ := desk(t)
 	list, err := d.Marketplaces(ctx)

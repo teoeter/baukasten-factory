@@ -10,6 +10,10 @@ components:
   spec-as-code:
     type: skill
     description: How to write use cases, business rules and actors as files.
+    # The agent can see what the change did to the specs, and put a file
+    # that was there before the change back as it was. It cannot do that by
+    # hand: it does not see the committed file.
+    tools: ["Bash(git status *)", "Bash(git diff *)", "Bash(git restore specs/*)"]
 
   use-case-template:
     type: validator
@@ -25,13 +29,18 @@ components:
     run:
       exec: [go, run, ./checks/rule-references]
 
+  # A change answers for the wording of the specs that it wrote or edited.
+  # What an earlier change wrote is not this change's to repair: a finding
+  # there would send every later run back for nothing.
   business-wording:
     type: judge
-    description: Specs are written in business language, free of implementation terms.
+    description: The specs that the change wrote or edited are in business language, free of implementation terms.
     artifacts: ["specs/**/*.md"]
+    only: changed
     judge:
       rubric: checks/business-wording/rubric.md
       threshold: 0.8
+      model: opus
 
   actor-consistency:
     type: judge
@@ -40,6 +49,7 @@ components:
     judge:
       rubric: checks/actor-consistency/rubric.md
       threshold: 0.8
+      model: opus
 
   # The request is the word of a person. This judge reads it beside the specs
   # that the change wrote, at the one step where a gap is still cheap.
@@ -52,6 +62,7 @@ components:
     judge:
       rubric: checks/intent-coverage/rubric.md
       threshold: 0.8
+      model: opus
 
 # Which steps this package extends, and with which components.
 extends:

@@ -10,21 +10,27 @@ Every path is below `/api/v1`. A request and an answer are JSON. `Phase` is the 
 |---|---|---|---|
 | `GET /me` | The name of the person of this request, and where it came from: the header or version control. | UC-0701 | 1 |
 | `GET /factory` | The factory of the workspace: its loops and steps as a tree, whether it is valid, every error and warning, and for each step the packages that extend it, their components by type and the checks of its gate. | UC-0702, UC-0605 | 1 |
+| `GET /workspaces` | The workspaces of the list: first the ones that the operator named, then the ones that a person opened. Each with its id, its name, its folder, whether the operator named it, the runs at work, what waits for a person and the limit of the runs at once. Every route of this view is also served below `/workspaces/{id}`. A path without it means the first workspace, and an id of no served workspace is not found (ADR-0066). With an empty list only this route, `GET /me`, `GET /folders` and `POST /workspaces` answer (ADR-0069). | UC-0707, UC-0709 | after 7 |
+| `GET /folders?path=` | The file view: the folders of one folder below the root, by name, each with whether it holds a repository, whether it holds `apm.yml`, and the id of its workspace when it is served. No file is listed. Without `path` it starts at the folder the program started in. A folder that is not below the root is refused, and without a root the file view is off (BR-0710). | UC-0709 | after 7 |
+| `POST /folders` | Makes one folder in a folder below the root, for a named person, and gives it as the file view lists it. The name is one name of a folder: no path, and no name that starts with a dot. A name that is taken is refused. It removes, moves and renames nothing (BR-0710). | UC-0709 | after 7 |
+| `POST /workspaces` | Opens a folder below the root as a workspace, for a named person, and keeps it in the list of the data folder. A folder that is served already gives its workspace. | UC-0709 | after 7 |
+| `DELETE /workspaces/{workspace}` | Closes a workspace that a person opened: the web API stops serving it and removes no file. Refused while a run is at work there, and for a workspace that the operator named (BR-0711). | UC-0709 | after 7 |
 
 ## Runs
 
 | Route | What it gives or does | Use case | Phase |
 |---|---|---|---|
-| `GET /runs` | Every run of the workspace, the newest first: its request, its state, its steps passed, its cost and its limit. | UC-0702 | 1 |
+| `GET /runs` | Every run of the workspace, the newest first: its request, its state, its steps passed, its cost and its limit. | UC-0702, UC-0708 | 1 |
 | `GET /runs/{id}` | One run: the state of each step, its attempts, the passes of its loop, the checks of its gate with their last result, the task of the inner loop, cost and time, and the newest events. `latest` names the newest run. | UC-0702 | 1 |
 | `GET /runs/{id}/events` | The events of the run as server-sent events. See [Events](#events). | UC-0702, UC-0306 | 1 |
-| `POST /runs` | Starts a run from an intent or a sentence, with the step to start at and the step to stop after. With `new_intent` it saves the intent first, and saves nothing when the run cannot start (ADR-0049). One run of the web API works in the workspace at a time. | UC-0702, UC-0301 | 2 |
+| `POST /runs` | Starts a run from an intent or a sentence, with the step to start at and the step to stop after. With `new_intent` it saves the intent first, and saves nothing when the run cannot start (ADR-0049). With `run_workspace` the run gets a run workspace, and several such runs work at once, up to `max_runs` of the runner settings. Without it the run works in the workspace, which holds one run at work (ADR-0063). | UC-0702, UC-0301 | 2 |
 | `GET /runs/{id}/attempts/{seq}` | One attempt: its session with cost, turns, model and refused tool calls, its brief, its task, its report and the verdict of its gate. | UC-0306 | 2 |
 | `GET /runs/{id}/attempts/{seq}/console` | The console of the session: one line for each tool call that ended, with its output, and one for each prompt of a person and for what the agent said first after it. `prompts` says whether the session takes a prompt now. `after` gives only the lines after a line. | UC-0306, UC-0309 | 2, the prompts in 7 |
 | `POST /runs/{id}/commands` | Runs a factory command on the run and gives what it prints at a terminal: `status`, `findings`, `gate`, `stop`, `resume`. | UC-0306 | 2 |
 | `POST /runs/{id}/stop` | Asks the run to stop: after its current step, or now. | UC-0310 | 2 |
 | `POST /runs/{id}/continue` | Continues a run that is not completed: with its gate, or with its work. A run whose record says that it is at work is refused. | UC-0304, UC-0307 | 2, with the work in 3 |
 | `POST /runs/{id}/leave` | Leaves a run that failed or stopped at its limit, so that it no longer waits. | UC-0307, UC-0308 | 3 |
+| `DELETE /runs/{id}/workspace` | Removes the run workspace of a run that is not at work. The record and the decisions of the run move to the workspace first, and the branch of the run stays. With `discard` it removes a run workspace that holds changes that are not committed (ADR-0067). | UC-0313, UC-0707 | after 7 |
 | `POST /runs/{id}/attempts/{seq}/prompts` | Gives a prompt of the person to the session of the attempt, which must be at work. The answer says which attempt was asked. The prompt and the answer of the agent show as lines of the console (ADR-0045). | UC-0309 | 7 |
 
 ## Intents
@@ -74,6 +80,8 @@ The routes that change the packages start the package manager `apm` (ADR-0042). 
 | `POST /marketplaces` | Has the package manager register a marketplace by its address. An address of a marketplace that is connected already is a conflict. | UC-0606 | 5 |
 | `GET /marketplaces/{name}/packages` | The packages of a marketplace: the name, the description and the version of each, and whether a package of that name is in the factory. A marketplace gives nothing of the contract of a package, so the steps of a package come only with `GET /packages`. | UC-0606 | 5 |
 | `POST /packages` | Has the package manager install the packages that the request names, each by its name in its marketplace. | UC-0606, UC-0004 | 5 |
+| `GET /setup` | What the workspace has of what a factory needs: a repository, `apm.yml`, the packages that it names, and one state, `empty`, `not_installed`, `not_valid` or `ready`. With it the errors of the factory, and each other served workspace whose `apm.yml` names packages, with those packages. | UC-0710 | after 7 |
+| `POST /setup` | Sets the workspace up, for a named person: a repository when it is in none, `apm.yml` when it is not there, and the packages installed. `like` names the served workspace whose packages it takes (BR-0712). Without it the package manager installs what `apm.yml` names. The factory is validated and the change committed, as for every change of the packages (BR-0707). Refused while a run is at work, and for a workspace whose factory is valid. | UC-0710 | after 7 |
 | `GET /skills` | The skills of the workspace that no installed package ships: each folder with a `SKILL.md` below `.claude/skills`. | UC-0605 | 5 |
 | `POST /components` | Packs a skill onto a step as guidance: the engine writes it into the package of the workspace, and the package manager installs that package (ADR-0043). With `preview` it writes nothing and gives the entry of the contract that it would write. It packs no judge. | UC-0605 | 5 |
 

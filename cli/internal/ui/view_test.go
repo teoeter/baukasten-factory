@@ -271,7 +271,10 @@ func TestTheDigestSaysWhatFollowsTheGate(t *testing.T) {
 	end := m.Notice(progress.GateFinished{Addr: build, Result: result, Attempt: 3, MaxAttempts: 3, Next: progress.NextEnd}, 100, Plain())
 	pass := m.Notice(progress.GateFinished{Addr: build, Result: passed(build, "built")}, 100, Plain())
 
+	back := m.Notice(progress.GateFinished{Addr: review, Result: failed(review, "wording"), Attempt: 1, MaxAttempts: 3, Next: progress.NextBack, Back: specify}, 100, Plain())
+
 	wantLines(t, loop, "✗ gate outer/build failed · pass 1 of 3 · the inner loop runs again", "specs/a.md", "3: not good")
+	wantLines(t, back, "✗ gate outer/review failed · attempt 1 of 3 · the run goes back to step outer/specify")
 	wantLines(t, end, "✗ gate outer/build failed · pass 3 of 3")
 	if pass != "" {
 		t.Errorf("a passed gate has a notice:\n%s", pass)

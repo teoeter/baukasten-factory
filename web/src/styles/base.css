@@ -591,3 +591,68 @@ a.bell[aria-current] { background: var(--soft); }
   .full { height: auto; min-height: 100vh; overflow: visible; }
   .full .header { background: var(--card); border-bottom: 1px solid var(--line); }
 }
+
+/* The row of the runs at work above the map (UC-0708): the label of a run and the tabs of the header. */
+.run-switch { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.run-switch .views { border-radius: 24px; background: var(--card); border: 1px solid var(--line); max-width: 100%; box-sizing: border-box; }
+.run-switch .vw { white-space: nowrap; max-width: 100%; box-sizing: border-box; }
+.run-switch .run-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.run-switch .mu { font-weight: 400; font-variant-numeric: tabular-nums; }
+.run-switch .vo .mu { color: inherit; }
+.run-switch .vo .key { border-color: currentColor; }
+@media (max-width: 600px) {
+  .run-switch { flex-direction: column; align-items: flex-start; gap: 6px; }
+  .run-switch .vw { min-height: 44px; box-sizing: border-box; }
+}
+
+/* The view of the workspaces and its file view (UC-0709): panels, rows, chips and buttons of the artboards. */
+.place-tab { border: 1px solid var(--line); max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; }
+.place-tab[aria-current="page"] { background: var(--pri); color: var(--onpri); border-color: var(--pri); }
+.header-bare .logo { margin-right: auto; }
+/* The search field gives way to the name of the workspace, so that the header of 1440 px stays one line. */
+.header .find { min-width: 0; }
+.places { padding: 20px 24px; display: flex; flex-direction: column; gap: 12px; box-sizing: border-box; }
+.places h2 { margin: 0; font-size: 18px; }
+.place-list, .folder-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.place { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.place:last-child { border-bottom: 0; }
+.place-name { flex: 1 1 320px; min-width: 0; font-size: 17px; overflow-wrap: anywhere; }
+.place-name .mu { font-size: 14px; margin-left: 6px; }
+.place-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
+.folders { display: flex; flex-direction: column; gap: 12px; }
+.folders-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.crumbs { flex: 1 1 320px; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px; }
+.crumb { min-height: 44px; padding: 0 10px; border: 0; border-radius: 999px; background: none; color: var(--pri); font: 600 14px var(--font); cursor: pointer; overflow-wrap: anywhere; }
+.crumb:hover { background: var(--soft); }
+.crumb-step { display: inline-flex; align-items: center; gap: 2px; }
+.crumb[aria-current="location"] { color: var(--tx); }
+.folder { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-height: 44px; padding: 2px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+.folder:last-child { border-bottom: 0; }
+.folder-name { min-height: 40px; padding: 0 10px; margin-left: -10px; border: 0; border-radius: 10px; background: none; color: var(--pri); font: 600 15px var(--font); cursor: pointer; text-align: left; overflow-wrap: anywhere; }
+.folder-name:hover { background: var(--soft); }
+.folder.up .folder-name { font-weight: 400; color: var(--mu); }
+@media (max-width: 600px) {
+  .places { padding: 16px; }
+  .place-acts { margin-left: 0; }
+  .place-acts .b, .folders-head .b { min-height: 44px; }
+}
+
+/* The line that names a new folder in the file view (ADR-0070). */
+.folder-new { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--soft); }
+.folder-new label { flex: 1 1 100%; font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
+.folder-new .f { flex: 1 1 240px; min-width: 0; min-height: 44px; box-sizing: border-box; }
+/* The question that sets up a workspace without a factory (UC-0710). */
+.setup { display: flex; flex-direction: column; gap: 12px; }
+.setup h2, .setup p { margin: 0; }
+.setup-like { margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.setup-like legend { padding: 0; margin-bottom: 4px; font-size: 14px; font-weight: 700; }
+.setup-source { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; font-size: 15px; line-height: 1.5; cursor: pointer; overflow-wrap: anywhere; }
+.setup-source:has(input:checked) { border-color: var(--pri); background: var(--soft); }
+.setup-source input { margin-top: 5px; }
+.setup-source .mu { font-size: 14px; margin-left: 4px; }
+.setup-packages { display: block; font-size: 14px; color: var(--mu); }
+.setup-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.notice-bad p + p, .notice-bad ul + p { margin-top: 8px; }
+@media (max-width: 600px) {
+  .setup-acts .b, .folder-new .b { min-height: 44px; }
+}

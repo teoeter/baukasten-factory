@@ -199,7 +199,7 @@ components:
 
 `only: changed` keeps, of the selected files, those that differ from a base commit, and new files not yet committed (untracked, not ignored). `factory gate` and `factory run` take the current commit of the workspace as the base. `--base <commit>` on either command picks another one. A workspace without git, or without a commit, has no base: every file then counts as changed.
 
-`context: [request, diff]` hands the check the text of the change request and the diff of its files against that commit. A validator gets them as the JSON keys `request`, `base` and `changed`. Inside a run, a validator also gets the key `run` with the id and the directory of the run. `factory gate` and `factory run` send no `run`: they check a change, not one step of a run. A check that holds a step to its own part of the work, such as `scenario-form` of `go-acceptance`, does so only when `run` is set. A judge gets the sections `# Change request` and `# Diff` in its prompt. `factory gate` and `factory run` take the request with `--request-file <file>`, or `-` for stdin. A check that asks for the request is skipped when there is none. The gate looks at `only` and `on_empty` first, and skips for the missing request only after that.
+`context: [request, diff]` hands the check the text of the change request and the diff of its files against that commit. A validator gets them as the JSON keys `request`, `base` and `changed`. Inside a run, a validator also gets the key `run` with the id and the directory of the run. `factory gate` and `factory run` send no `run`: they check a change, not one step of a run. A check that holds a step to its own part of the work, such as `scenario-form` of `go-acceptance`, does so only when `run` is set. `run` also holds `rework: true` when the step runs again after its loop went back (see [When a gate keeps failing](#when-a-gate-keeps-failing)). The workspace then holds the work of the later steps of the earlier pass, so such a check leaves that rule out. A judge gets the sections `# Change request` and `# Diff` in its prompt. `factory gate` and `factory run` take the request with `--request-file <file>`, or `-` for stdin. A check that asks for the request is skipped when there is none. The gate looks at `only` and `on_empty` first, and skips for the missing request only after that.
 
 Inside a task (see [Work through the plan task by task](#work-through-the-plan-task-by-task)), a validator and an action also get the key `task`: `id`, `title`, `covers`, `files`, `needs`, `index` and `total` of the task, `base`, the snapshot of the workspace when the task started, `changed`, the files of the check's artifacts that differ from that snapshot, and `due` and `pending`, the use cases whose tests must pass now and those that later tasks cover. Without git, `base` and `changed` are empty. The keys `base` and `changed` at the top keep their meaning: the whole change. A judge gets nothing of the task.
 
@@ -215,9 +215,11 @@ The engine runs each gate in the order of the plan and stops after the first gat
 
 A judge gives a score from 0 to 1. The check passes when the score is not less than the threshold in the contract. The score of a judge can change between two runs on the same files.
 
+A judge runs on the model that its contract names with `judge.model`. The judges of the packages of this repository name `opus`. A judge that names no model runs on the default model of your Claude CLI.
+
 ## Let the factory do the work
 
-`factory produce` sends one change request through the factory. For each step, it starts an agent with `claude -p`, gives the agent the brief of the step, and runs the gate of the step. If the gate fails, the agent gets the findings and does the work again.
+`factory produce` sends one change request through the factory. For each step, it starts an agent with `claude -p`, gives the agent the brief of the step, and runs the gate of the step. If the gate fails, the agent gets the findings and does the work again. If that does not repair it, the run goes back to an earlier step before it asks you: see [When a gate keeps failing](#when-a-gate-keeps-failing).
 
 The example workspace `examples/shop/` is a project that uses the factory. It contains one file that you write, `apm.yml`, which names the eight packages. The factory definition and the settings of the runner come from the `go-factory` package.
 
@@ -439,8 +441,33 @@ The command chooses the live view when its output is a terminal, `--json` is not
 5. **It runs the actions of the step.** An action is a program of a package, such as `git-release/commit-change`. The actions run after the agent and the comparison of the protected paths, and before the gate, in the order of the contract. A failed action goes back to the agent like a failed gate: the agent gets its findings and does the work again. At a step without an agent, a failed action fails the run. An action is not given the files that the step protects, so `go-tdd/gofmt-fix` does not format the scenarios in `app/acceptance/` in a step that writes code. The guard compares the protected paths after an action, as it does after an agent.
 6. **It runs the gate.** A gate that passes lets the run go to the next step.
 7. **A gate that fails sends its findings back to the work.** The work is done again, up to `max_attempts`. For a step that runs a loop, the work is the loop: if `outer/build` fails, the inner loop runs again and its agents get the findings of `outer/build`.
+8. **A gate that its step cannot repair sends the run back.** See the next section.
 
-At `outer/scenarios`, a separate agent writes the acceptance scenarios from the specs and the plan, before any code of the change exists. A scenario is a Go test in `app/acceptance/`, named `TestUC<nnn>_Main` or `TestUC<nnn>_Alt<id>` for a flow of a use case. In the steps that write code, `app/acceptance/` is protected, so the agents that write and review the code cannot change the scenarios. The check `go-tdd/go-test` runs them at every gate from `inner/verify` on. When a scenario is wrong, the code cannot pass it. The run then fails with the reason `gate` after the attempts of the inner loop are used up. The person repairs the scenario by hand and runs `factory produce --resume latest`.
+### When a gate keeps failing
+
+Sometimes the agent of a step cannot repair what its gate finds, because the cause is in the work of an earlier step. The code cannot pass the review when the plan left a part out. A judge of the specs fails at the review, and the agent of the review must not change the specs. Without help, such a run fails after `max_attempts` and waits for you.
+
+With `max_returns` in `runner.yaml`, the run repairs itself first. A loop goes back to an earlier step in two cases:
+
+- **A check names the step that repairs it.** `back_to` in the settings of a step names an earlier step of the same loop for single checks of its gate. When such a check fails, the run goes back to that step at once. No attempt is spent at a step whose agent cannot repair the finding. In this factory, the two judges of the specs at `outer/review` send the run back to `outer/specify`.
+- **The step cannot repair its findings.** The gate still fails after the last attempt, or it fails at a step without an agent. The loop then runs again from its first step: `outer/specify` for the outer loop, `inner/implement` for the inner loop.
+
+The steps from the earlier step up to the failed gate start over, each with a new count of attempts. The files stay as they are. Each agent gets the findings of the gate that failed, and does the part of the repair that belongs to its step. An agent with no part in it changes nothing and says so. `outer/build` does not work through the tasks again: it runs the inner loop once without a task, with the findings.
+
+So a review that finds a fault in the specs runs like this:
+
+```text
+gate outer/review: FAIL
+  fail    spec-as-code/business-wording (judge, block) score 0.52
+loop outer: goes back to step outer/specify, sent back by gate outer/review
+step outer/specify: agent started, attempt 1 of 3
+```
+
+A loop goes back at most `max_returns` times in one run, and in each task for the inner loop. The cost limit of the run holds as before. When no return is left, the run fails at the gate, and the message says how often the loop went back. Then it waits for you: see [Stop, continue and look at a run](#stop-continue-and-look-at-a-run). `run.json` keeps each return under `returns`: the step it left, the step it went back to, and why.
+
+A return does not help when no step may repair the finding. A judge that reads files that the change did not touch can find faults in them, and no agent of this change should repair those. Give such a check `only: changed` in its contract, or the run uses up its returns.
+
+At `outer/scenarios`, a separate agent writes the acceptance scenarios from the specs and the plan, before any code of the change exists. A scenario is a Go test in `app/acceptance/`, named `TestUC<nnn>_Main` or `TestUC<nnn>_Alt<id>` for a flow of a use case. In the steps that write code, `app/acceptance/` is protected, so the agents that write and review the code cannot change the scenarios. The check `go-tdd/go-test` runs them at every gate from `inner/verify` on. When a scenario is wrong, the code cannot pass it. The run then fails with the reason `gate` after the attempts and the returns of the inner loop are used up. The person repairs the scenario by hand and runs `factory produce --resume latest`.
 
 At `outer/build`, the check `go-tdd/mutation` tests the tests. It makes mutants of the code: copies of a file with one small wrong change, such as `<` that becomes `<=`, a negated condition, or a removed statement. It runs the build and the tests on each mutant in a copy of `app/`, so the files of the workspace never change. Before the first mutant, the tests must pass in the copy, so they must read nothing outside `app/`. A mutant is killed when the tests fail or time out, and survives when they pass. The check reads only the Go files that the change touched, and not the tests, the scenarios in `app/acceptance/` or the body of `func main`. It tries at most 40 mutants, gives each 30 seconds, and starts no new one after 10 minutes. When at least 5 mutants were tried and fewer than 70 percent of them are killed, the gate fails. With fewer than 5 tried mutants the check passes, because one survivor of three would already be a score of 0.67. Each surviving mutant is then reported with its file, its line and the change, and the agents of the inner loop get these findings: a test is missing that fails for that code.
 
@@ -586,6 +613,53 @@ To see what an agent did, run `factory console`, or open the run in the web UI. 
 
 To tell an agent something while it works, run `factory prompt "<text>"`, or use `Prompt the agent` in the web UI. The prompt reaches the session whatever program runs it, within a second. A prompt that comes while the agent calls tools reaches the agent after those calls. The agent answers and goes on with its task. The console of the attempt keeps the prompt under your name and what the agent said first after it. A prompt lifts nothing: the session keeps the tools and the protected files of its step, its gate decides as after every session, and what the answer costs counts against the limits of the step. A session takes a prompt only while its agent works: when the agent has answered its task, the session ends. A prompt that came too late stays in the console as a line that says so. The next attempt at the step starts fresh, without the prompts of the one before.
 
+### Several runs at once
+
+A workspace holds one run at work. A second run in the same workspace is refused, and the message names the run at work. This also holds for two programs: `factory` in two terminals, or `factory` beside the web API. The runner holds a lock in `.factory/` while a run is at work, and the lock ends with the program.
+
+To work on several requests at the same time, give each run a run workspace:
+
+```sh
+factory produce --intent intents/cancel-an-order/intent.md --run-workspace
+factory produce "Customers can change an order." --run-workspace
+```
+
+A run workspace is a worktree of your repository at the commit that your workspace is on. The factory makes it in a folder beside the root of the repository, named after the repository with `-runs` at its end, and `--runs-folder <dir>` names another folder. The folder of a run workspace has the id of its run as its name. The factory copies the installed packages of your workspace into it, because git ignores them and a fresh worktree has none. Your workspace stays as it is: its branch, its files, and your changes that are not committed. The release commits the change of each run on the branch `factory/<run id>` of the same repository.
+
+How many runs may be at work at once is `max_runs` in `runner.yaml`. It is 1 without the setting, so set it before you start a second run:
+
+```yaml
+max_runs: 3
+```
+
+A run over the limit is refused, and nothing waits in a queue. A run that waits for a person, that failed or that stopped is not at work and does not count.
+
+| Command | Does |
+|---|---|
+| `factory produce "<request>" --run-workspace` | Starts a run in a run workspace of its own |
+| `factory status --all` | Lists every run of the workspace and of its run workspaces, the newest first. It says which run is at work, and which was interrupted because its program ended |
+| `factory status <run-id>`, `factory produce --resume <run-id>`, `factory approve --run <run-id>`, `factory stop <run-id>` | Work on a run of a run workspace from your workspace. Every command that names a run finds it |
+| `factory waiting`, `factory costs`, `factory stats`, `factory decisions` | Count the runs of the run workspaces too |
+| `factory workspaces` | Lists the run workspaces, each with its run and whether it holds changes that are not committed |
+| `factory workspaces remove <run-id>` | Removes a run workspace. The record of the run moves to your workspace first, and the branch of the run stays |
+
+What to know:
+
+- The packages must be committed. When `apm.yml` or `apm.lock.yaml` of your workspace differs from the commit, the factory makes no run workspace and says so: commit the change of the packages first.
+- Remove a run workspace with `factory workspaces remove`, not with `git worktree remove`. Git removes the record of the run with the folder, and `factory stats` and `factory costs` lose the run.
+- A run workspace whose run did not release holds changes that no commit has. The factory keeps it. `--discard` removes it with these changes.
+- A run whose run workspace was removed cannot be continued: its files are gone.
+- Two runs that change the same files give two branches. The merge request of the second shows the conflict. The factory merges nothing.
+- A run without `--run-workspace` works in the workspace it is started in, whatever `max_runs` says. A job of a pipeline runs one run in its checkout this way, and nothing changes for it.
+- A worktree is not a sandbox. It gives a run its own files and keeps no agent inside them.
+- On Windows the factory has no such lock, and lets every run through.
+
+One web API can serve several workspaces: name each with `--workspace`, or name none and open them in the web UI. Every route is then also below `/api/v1/workspaces/<id>`, `GET /api/v1/workspaces` lists the ids, and a path without an id means the first workspace. A run starts in a run workspace when the request holds `"run_workspace": true`. In the web UI, the sheet that starts a run has the choice "Give the run a run workspace", and the choice is set when the sheet opens: a new run of the web UI works in a new folder unless you take the tick away. The web UI does not show the removal of a run workspace yet.
+
+Without `--workspace` the web API names no workspace. The web UI then opens on the view of the workspaces, with a file view: move to the folder of a project and choose `Open this folder as a workspace`. The file view lists folders only, below one folder: your home folder on the local machine, or the folder that you name with `--browse`. On an address that other machines reach, the file view is off until you name that folder. The web API keeps the workspaces that people opened in `workspaces.json` of its data folder and serves them again at the next start. `Close` in the view takes a workspace out of the list and removes no file. A `factory-api` that was started without `--workspace` to serve the folder it starts in needs `--workspace .` now.
+
+The file view also makes a folder: `New folder` makes one in the folder that it shows. A workspace that has no factory yet asks to be set up. The web UI lists each workspace that is served and names packages, and `Set up this workspace` gives the new workspace the same packages: the web API runs `git init` when the folder is in no repository, `apm init`, `apm install` with those packages, and commits the result. These are the steps of [Start a new factory](start-a-new-factory.md). A workspace whose `apm.yml` names packages that are not installed asks to install them. The first factory of a machine still starts at a terminal, because the set up takes its packages from a workspace that is served.
+
 ### See a run in a browser
 
 The web UI shows the factory and a run as one map. You start a run, read each agent session down to one tool call, and stop or continue the run. The inbox lists every run that waits for a person, and you decide it there. The costs show what the runs spent, and you set the cost limits there. The design shows the packages on each step, and you add or remove a package and pack a skill there. The bell and a bar under the header tell you when a run waits for you. Build the web API and the web UI once, then start the web API in the workspace:
@@ -594,12 +668,14 @@ The web UI shows the factory and a run as one map. You start a run, read each ag
 make build-api                     # in the repository of the engine, writes bin/factory-api
 npm ci && npm run build            # in web/, writes web/dist
 factory-api --workspace . --web <engine repository>/web/dist
+factory-api --web <engine repository>/web/dist       # or: no workspace, and you open the folders in the web UI
 ```
 
 It prints its address, `http://127.0.0.1:8321`. The page shows the newest run and follows it, also while `factory produce` works in the same workspace. `/runs/<run-id>` shows another run.
 
 | In the web UI | Does |
 |---|---|
+| The name of the workspace in the header | Opens the view of the workspaces: every workspace that the web API serves, with its runs at work and what waits there, `Open`, `New run` and `Close`, and the file view that opens one more folder as a workspace. The address of the web UI names the workspace, as `/w/<id>/inbox` |
 | `New run` | Opens the sheet to start a run: write an intent, draft it from a ticket, answer questions, or give one sentence. The sheet checks the intent against the rules while you write. As `factory produce` |
 | A step on the map | Shows the step in the panel: where it stands, what it cost, the tool calls of its newest session and the checks of its gate |
 | `The session` in the panel | Opens the sheet of that session: its console, what the agent was given, its report and the result of its gate |
@@ -669,6 +745,9 @@ budget_usd: 10
 # What each task of a plan adds to that limit, in US dollars.
 budget_usd_per_task: 8
 
+# How often one run of a loop may go back to an earlier step.
+max_returns: 2
+
 # No agent gets these, also when a package asks for them.
 deny_tools:
   - "Bash(go install *)"
@@ -697,12 +776,14 @@ steps:
   inner/refine:
     protect: [specs/, plans/, app/acceptance/]
   outer/review:
-    protect: [plans/, app/acceptance/]
+    protect: [specs/, plans/, app/acceptance/]
+    back_to:
+      specify: [spec-as-code/business-wording, spec-as-code/actor-consistency]
 ```
 
 The agent of a step cannot install programs with `go install`, and it cannot change the Go settings of your user with `go env -w`. These settings are outside the workspace, and the checks of the gates run with them. The second form of each rule is for a flag before the command, as in `go -C app install`.
 
-The gate of `outer/review` also has the two judges of the specs. Only the agent of that step can repair what these judges find, so `specs/` is not protected there.
+The gate of `outer/review` also has the two judges of the specs. The agent of the review cannot change the specs, so what these judges find goes back to `outer/specify`, whose agent writes them.
 
 The file does not give a shell to a step. The agents of `inner/implement`, `inner/verify` and `outer/review` get `Bash(go *)` and `Bash(gofmt *)` because the instructions of `go-tdd` and `code-review` declare these tools in their contracts. If you add a package, you do not change `runner.yaml`.
 
@@ -710,6 +791,7 @@ The file does not give a shell to a step. The agents of `inner/implement`, `inne
 |---|---|
 | `budget_usd` at the top | Upper limit for one run. The run fails before it starts a session when the limit is reached |
 | `budget_usd_per_task` | What each task of a plan adds to the limit of a run. With 3 tasks, `budget_usd: 10` and `budget_usd_per_task: 8`, the limit is $34 |
+| `max_returns` | How often one run of a loop may go back to an earlier step, before the run fails at a gate and waits for a person. It counts anew for each task and for each continued run. Without it, a run never goes back |
 | `deny_tools` | Permission rules that no agent gets. A rule here wins over a tool in `tools` and over a tool that a package asks for. It also wins over a wider rule: with `Bash(go *)` allowed and `Bash(go install *)` denied, the agent cannot run `go install`. The runner shows a message when it denies a tool that a package asks for |
 | `defaults` | Settings for each step that does not set its own |
 | `steps.<loop>/<step>` | Settings for one step. A field that is set replaces the default. A step that the factory does not have is an error |
@@ -718,6 +800,7 @@ The file does not give a shell to a step. The agents of `inner/implement`, `inne
 | `budget_usd` in a step | Upper limit for one agent session |
 | `timeout_minutes` | Time limit for one agent session |
 | `protect` | Paths of the workspace that the agent of the step must not change. A `/` at the end is for a directory and all files in it. The agent gets no tool to edit these paths. If one of them is different after the session, the run fails, as for the protected paths of the factory. Use it for a rule that an instruction gives, for example "do not change the specs" |
+| `back_to` | For one step, not for `defaults`. Each key is an earlier step of the same loop, and its value lists checks of the gate of this step as `<package>/<check>`. When such a check fails, the run goes back to that step at once. Use it for a check that sits at a later gate than the step that writes what it reads. Needs `max_returns` above 0 |
 
 To see which tools a package asks for, run `factory plan` before you run `factory produce`.
 

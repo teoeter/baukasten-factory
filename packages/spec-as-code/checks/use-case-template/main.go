@@ -17,6 +17,10 @@ import (
 var (
 	idPattern   = regexp.MustCompile(`^UC-\d{3}$`)
 	stepPattern = regexp.MustCompile(`^\s*\d+[.)]\s+\S`)
+	// flowPattern is the first line of an alternative flow: a list item that
+	// starts with the step it branches from and a letter. The checks that
+	// count the flows of a use case read this form.
+	flowPattern = regexp.MustCompile(`^- \d+[a-z]\. \S`)
 
 	// requiredSections lists the level-2 headings every use case must have,
 	// in the order they must appear.
@@ -142,6 +146,24 @@ func checkSections(doc *specdoc.Doc, add func(line int, rule, format string, arg
 
 	if lines, start, ok := doc.Section(mainFlow); ok && !hasNumberedStep(doc, lines, start) {
 		add(start, "main-flow-empty", "The main flow needs at least one numbered step, for example \"1. The customer confirms the basket.\"")
+	}
+	if lines, start, ok := doc.Section(alternativeFlows); ok {
+		checkAlternativeFlows(doc, lines, start, add)
+	}
+}
+
+// checkAlternativeFlows reports each line of the section that starts
+// something else than an alternative flow. An indented line goes on with the
+// flow above it.
+func checkAlternativeFlows(doc *specdoc.Doc, lines []string, start int, add func(line int, rule, format string, args ...any)) {
+	for i, line := range lines {
+		if doc.Fenced(start+i) || strings.TrimSpace(line) == "" {
+			continue
+		}
+		if line[0] == ' ' || line[0] == '\t' || flowPattern.MatchString(line) {
+			continue
+		}
+		add(start+i, "alternative-flow-form", "Write each alternative flow as one list item that starts with the step it branches from and a letter, for example \"- 2a. Payment is declined: the shop asks for another payment method.\"")
 	}
 }
 

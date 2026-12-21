@@ -36,6 +36,9 @@ type validatorRequest struct {
 type wireRun struct {
 	ID  string `json:"id"`
 	Dir string `json:"dir"`
+	// Rework is set when the step runs again after a later gate sent the
+	// run back: the files of later steps are then in the workspace.
+	Rework bool `json:"rework,omitempty"`
 }
 
 // validatorVerdict uses a pointer for Pass so that a reply without the field
@@ -69,7 +72,7 @@ func (ValidatorRunner) Run(ctx context.Context, req Request) Outcome {
 		Task:      req.Task.Wire(),
 	}
 	if req.Run != nil {
-		wire.Run = &wireRun{ID: req.Run.ID, Dir: req.Run.Dir}
+		wire.Run = &wireRun{ID: req.Run.ID, Dir: req.Run.Dir, Rework: req.Run.Rework}
 	}
 	input, err := json.Marshal(wire)
 	if err != nil {

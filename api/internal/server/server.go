@@ -62,6 +62,17 @@ type Server struct {
 	// Every is how often the record of a run is read while a browser
 	// follows it. Zero means once a second.
 	Every time.Duration
+
+	// Named says the operator named the workspace when starting the web
+	// API. A person does not close such a workspace (BR-0711).
+	Named bool
+	// Stop ends what the program runs for the workspace, when a person
+	// closes it. Nil means nothing runs for it.
+	Stop func()
+
+	// site is every workspace of the address, when there is more than
+	// this one.
+	site *Site
 }
 
 // Error is the body of an answer that is not a success.
@@ -112,12 +123,25 @@ func Routes() []string {
 // Handler gives the handler of the server.
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
+	// A server without a workspace answers for a site whose list is empty:
+	// only the routes that need no workspace (ADR-0069).
+	lobby := s.Workspace.Dir == ""
 	for _, r := range routes {
+		if lobby && !siteRoutes[r.method+" "+r.path] {
+			continue
+		}
 		mux.HandleFunc(r.method+" "+Prefix+r.path, func(w http.ResponseWriter, req *http.Request) {
 			r.handle(s, w, req)
 		})
 	}
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, req *http.Request) {
+		if noWorkspace(w, req.URL.Path) {
+			return
+		}
+		if lobby {
+			fail(w, http.StatusNotFound, KindNotFound, "The web API serves no workspace yet. Open a folder as a workspace in the web UI, at /workspaces, or name one with --workspace when starting factory-api.")
+			return
+		}
 		fail(w, http.StatusNotFound, KindNotFound, fmt.Sprintf("The web API has no route %s %s. The file api/openapi.yaml lists every route.", req.Method, req.URL.Path))
 	})
 	mux.HandleFunc("/", s.web)
@@ -161,6 +185,21 @@ func localHost(host string) bool {
 // for. It answers and reports false when the environment of the operator
 // names nobody (BR-0702), or when the server only reads.
 func (s *Server) by(w http.ResponseWriter, req *http.Request) (string, bool) {
+	name, ok := s.named(w, req)
+	if !ok {
+		return "", false
+	}
+	if s.Runs == nil {
+		fail(w, http.StatusConflict, KindConflict, "This web API only reads.")
+		return "", false
+	}
+	return name, true
+}
+
+// named gives the name of the person of a request that changes the list of
+// the workspaces. It answers and reports false when nobody is named
+// (BR-0702).
+func (s *Server) named(w http.ResponseWriter, req *http.Request) (string, bool) {
 	who := s.Person.Of(req)
 	if who.Name == "" {
 		message := "Nobody is named for this request, so nothing was changed. Set user.name in git for this workspace."
@@ -168,10 +207,6 @@ func (s *Server) by(w http.ResponseWriter, req *http.Request) (string, bool) {
 			message = fmt.Sprintf("Nobody is named for this request, so nothing was changed. The sign-in proxy must set the header %s.", s.Person.Header)
 		}
 		fail(w, http.StatusUnauthorized, KindNoPerson, message)
-		return "", false
-	}
-	if s.Runs == nil {
-		fail(w, http.StatusConflict, KindConflict, "This web API only reads.")
 		return "", false
 	}
 	return who.Name, true
@@ -231,16 +266,17 @@ func (s *Server) start(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 	var body struct {
-		Intent    string          `json:"intent"`
-		Request   string          `json:"request"`
-		NewIntent *intents.Intent `json:"new_intent"`
-		From      string          `json:"from"`
-		Until     string          `json:"until"`
+		Intent       string          `json:"intent"`
+		RunWorkspace bool            `json:"run_workspace"`
+		Request      string          `json:"request"`
+		NewIntent    *intents.Intent `json:"new_intent"`
+		From         string          `json:"from"`
+		Until        string          `json:"until"`
 	}
 	if !decode(w, req, &body) {
 		return
 	}
-	start := runs.Request{Intent: body.Intent, Request: body.Request, From: body.From, Until: body.Until}
+	start := runs.Request{Intent: body.Intent, Request: body.Request, From: body.From, Until: body.Until, RunWorkspace: body.RunWorkspace}
 	if body.NewIntent != nil {
 		text, err := intents.Text(*body.NewIntent)
 		if err != nil {

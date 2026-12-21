@@ -69,7 +69,7 @@ func CostOf(run *journal.Run) RunCost {
 
 // Costs sums every run of the workspace, the newest first.
 func Costs(workspace string) (Totals, error) {
-	runs, err := journal.All(workspace)
+	runs, err := AllRuns(workspace)
 	if err != nil {
 		return Totals{}, err
 	}

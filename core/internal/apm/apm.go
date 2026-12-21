@@ -250,3 +250,32 @@ func shipped(dir, rel string) bool {
 	info, err := os.Stat(filepath.Join(dir, rel))
 	return err == nil && info.Mode().IsRegular()
 }
+
+// ModulesDir is the folder of the installed packages at the root of a
+// workspace.
+const ModulesDir = modulesDir
+
+// Named reads the packages that the apm.yml of a workspace names, as it
+// writes them: a path from the workspace, or a reference of the package
+// manager. there is false when the workspace has no apm.yml. An entry that
+// is not one word, or a file that cannot be read as YAML, names nothing.
+func Named(workspace string) (names []string, there bool) {
+	raw, err := os.ReadFile(filepath.Join(workspace, manifestName))
+	if err != nil {
+		return nil, false
+	}
+	var manifest struct {
+		Dependencies struct {
+			APM []yaml.Node `yaml:"apm"`
+		} `yaml:"dependencies"`
+	}
+	if yaml.Unmarshal(raw, &manifest) != nil {
+		return nil, true
+	}
+	for _, entry := range manifest.Dependencies.APM {
+		if entry.Kind == yaml.ScalarNode && entry.Value != "" {
+			names = append(names, entry.Value)
+		}
+	}
+	return names, true
+}

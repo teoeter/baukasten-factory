@@ -17,6 +17,7 @@ The engine without a terminal: it assembles the factory, runs the gates, runs a 
 - No package prints or reads flags. The runner reports through events (ADR-0025).
 - Make a package public only when another module needs it. A new package goes under `internal/` first.
 - A new package is added to the component view in the same change: `docs/docs_test.go` checks it.
+- A workspace holds one run at work (Article 10). The runner takes the lock of `journal` through `Runner.Admit`, which `ops` gives it. A run may work in a run workspace: `ops.RunWorkspace` makes one, `ops.LoadRun` finds a run in it from its home workspace, and `ops.WorkspaceOf` names the workspace of a run. Read the runs of a workspace with `ops.AllRuns` or `ops.Runs`, not with `journal.All`, unless only that one folder is meant.
 - No agent changes what judges it (Article 6). A change near `gate`, `guard` or the snapshot needs its tests first.
 
 ## Commands

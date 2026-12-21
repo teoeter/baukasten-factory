@@ -22,6 +22,7 @@ classDiagram
     +Attempts []Attempt
     +Working Attempt
     +Acts []Act
+    +Returns []Return
     +Dir() string
     +Save() error
     +Step(addr Address) Step
@@ -39,6 +40,14 @@ classDiagram
     +At Time
     +Step string
     +Work bool
+  }
+  class Return {
+    +Seq int
+    +From string
+    +To string
+    +Why string
+    +Task string
+    +At Time
   }
   class ConsoleLine {
     +N int
@@ -138,6 +147,7 @@ classDiagram
   Run "1" *-- "*" Attempt : everything that happened, oldest first
   Run o-- Attempt : the attempt whose session runs now
   Run "1" *-- "*" Act : who started, stopped, continued and left the run
+  Run "1" *-- "*" Return : each time a failed gate sent the run back
   Attempt "1" *-- "*" ConsoleLine : the console of its session, in a file
   Run o-- StopRequest : a request to stop, in a file
   Attempt "1" *-- "*" PromptRequest : the prompts that people asked of its session, in a file
@@ -147,9 +157,11 @@ classDiagram
   SummaryInput --> Run : the run to sum up
 ```
 
-Packages: `core/journal` holds Run, Origin, Ledger, LedgerTask, Step, Attempt, AgentRecord, ActionRecord, Act, ConsoleLine, StopRequest and PromptRequest. `core/gate` holds Result. `core/report` holds SummaryInput. `Run.Save` writes `run.json` under `.factory/runs/<run id>/`. Each attempt has a directory of its own there, with `system.md`, `task.md`, `report.md` and `gate.json`, and with `console.jsonl` when an agent session ran: one line for each tool call (ADR-0038), and one for each prompt of a person and for what the agent said first after it. A line without a `Kind` is a tool call. A prompt that a person asks of a session is a line of `prompts.jsonl` in the directory of the attempt, which the program that runs the session reads (ADR-0045). A request to stop the run is the file `stop.json` beside `run.json`, until the run acted on it (ADR-0039). The run also keeps `summary.md` and, in task mode, `tasks.yaml` and one `handoff.md` per task.
+Packages: `core/journal` holds Run, Origin, Ledger, LedgerTask, Step, Attempt, AgentRecord, ActionRecord, Act, Return, ConsoleLine, StopRequest and PromptRequest. `core/gate` holds Result. `core/report` holds SummaryInput. `Run.Save` writes `run.json` under `.factory/runs/<run id>/`. Each attempt has a directory of its own there, with `system.md`, `task.md`, `report.md` and `gate.json`, and with `console.jsonl` when an agent session ran: one line for each tool call (ADR-0038), and one for each prompt of a person and for what the agent said first after it. A line without a `Kind` is a tool call. A prompt that a person asks of a session is a line of `prompts.jsonl` in the directory of the attempt, which the program that runs the session reads (ADR-0045). A request to stop the run is the file `stop.json` beside `run.json`, until the run acted on it (ADR-0039). The run also keeps `summary.md` and, in task mode, `tasks.yaml` and one `handoff.md` per task.
 
 An Act says what a person did to the run: `started`, `stopped`, `continued` or `left`. `Work` is set on a continuation that started with the work of the step the run failed at, and not with its gate (ADR-0040). A run whose newest act is `left` no longer waits for a person: `ops.WaitOf` reads that (BR-0216).
+
+A Return says a failed gate sent the run back to an earlier step of its loop (ADR-0061). `Seq` is the attempt whose gate failed. `From` is the step of that gate and `To` the step the run went back to. `Why` is `check`, when a check failed that the runner settings name a step for, or `attempts`, when the step could not repair its findings. The steps from `To` up to `From` then start over: their state in `Steps` is reset, and what happened before stays in `Attempts`.
 
 The decisions of a person are not part of the record of a run. They are below `.factory/approvals/`: one file for each approval check of a gate, which the gate reads (ADR-0014), and the log `decisions.jsonl`, which gets one line for each decision and is only read by people (ADR-0041). `core/check` holds Approval, ApprovedFile and Decided.
 
@@ -314,6 +326,9 @@ This sequence shows [UC-0304](../../requirements/use-cases/UC-0304-stop-and-cont
 |---|---|---|
 | Run | struct, `core/journal` | The record of one change going through the factory: the request, the status and why, the cost, the origin, the ledger, the state of every step and every attempt. `Create`, `Load`, `Latest` and `All` make or read it. |
 | Origin | struct, `core/journal` | What the run started from: the commit, whether the workspace had other changes, the hash of `apm.lock.yaml` and the version of the engine. |
+| Lock | file `.factory/lock`, `core/journal/lock.go` | Held by the runner from the start of a run until it ends, stops or waits. It holds the id of the run. The operating system frees it when the program ends, so a record that says `running` and has no holder is a run that was interrupted. `Acquire`, `AtWork` and `Gate` take it, ask for it and guard the count of the runs at once: ADR-0065. |
+| Home | file `.factory/home.json`, `core/ops/runworkspace.go` | In the run store of a run workspace: the path of its home workspace and when it was made. A workspace without the file is its own home: ADR-0064. |
+| WorkspaceRemoved | field of Run, `workspace_removed` | When the run workspace of the run was removed and its record moved to the home workspace. Such a run cannot be continued: ADR-0067. |
 | Ledger | struct, `core/journal` | The task file a step works through and where each task stands. |
 | LedgerTask | struct, `core/journal` | Where one task stands: `todo`, `running`, `passed` or `failed`, with its base and its head. |
 | Step | struct, `core/journal` | Where one step stands: its status, its attempts since it last started over, whether its work was done, and the report that passed its gate. |

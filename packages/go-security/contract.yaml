@@ -36,6 +36,7 @@ components:
     judge:
       rubric: checks/security-review/rubric.md
       threshold: 0.8
+      model: opus
 
 extends:
   # The agent that writes the code reads the rules before it starts.

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { ApiError, followRun, getApprovals, getAttempt, getConsole, getFactory, getFile, getFindings, getLimits, getMe, getRun, getNotificationRules, getPackage, getWorkspace, listCosts, listDecisions, listMarkets, listNotifications, listPackages, listSkills, listWaiting, search } from "./client";
-import type { Approvals, Attempt, ConsoleLine, Costs, DecisionLog, Factory, FileView, Findings, Found, Limits, Market, NotificationRules, Notifications, OnePackage, Packages, Person, Run, Skills, Wait, Working, Workspace } from "./types";
+import { ApiError, followRun, getApprovals, getAttempt, getConsole, getFactory, getFile, getFindings, getLimits, getMe, getNotificationRules, getPackage, getRun, getSetup, getWorkspace, listCosts, listDecisions, listMarkets, listNotifications, listPackages, listRuns, listSkills, listFolders, listWaiting, listWorkspaces, search } from "./client";
+import type { Approvals, Attempt, ConsoleLine, Costs, DecisionLog, Factory, FileView, Findings, Found, Limits, Market, NotificationRules, Notifications, OnePackage, Packages, Person, Run, RunSummary, Skills, Wait, Working, Folders, Place, Setup, Workspace } from "./types";
 
 /** What a view knows about something it asked the web API for. */
 export type Loaded<T> =
@@ -150,6 +150,23 @@ export function useWaiting(again = 0): Loaded<Wait[]> {
   return useLoaded(listWaiting, `${again} ${tick}`);
 }
 
+// How often the web UI asks which runs are at work.
+const askRunsEvery = 5000;
+
+/**
+ * The runs that a program holds now, asked for again every few seconds.
+ * Empty until the web API answered, and when it did not.
+ */
+export function useRunsAtWork(): RunSummary[] {
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => setTick((n) => n + 1), askRunsEvery);
+    return () => clearInterval(timer);
+  }, []);
+  const runs = useLoaded(listRuns, String(tick));
+  return runs.state === "ready" ? runs.value.filter((run) => run.at_work) : [];
+}
+
 /** What a person decides at the gate that a run waits at. again says when to ask again. */
 export function useApprovals(run: string, again: string): Loaded<Approvals> {
   return useLoaded(() => (run ? getApprovals(run) : new Promise<Approvals>(() => {})), `${run} ${again}`);
@@ -287,4 +304,19 @@ export function useConsole(run: string, seq: number, stamp: string, grown: numbe
   }, [run, seq, grown, have, ready]);
 
   return console;
+}
+
+/** The workspaces that the web API serves, asked for again when again changes: opening or closing one changes the list. */
+export function useWorkspaces(again = 0): Loaded<Place[]> {
+  return useLoaded(listWorkspaces, String(again));
+}
+
+/** The file view at one folder. An empty path means the folder where the web API started. */
+export function useFolders(path: string, again = 0): Loaded<Folders> {
+  return useLoaded(() => listFolders(path), `${path} ${again}`);
+}
+
+/** What the workspace has of what a factory needs, asked for again when again changes: a set up changes it. */
+export function useSetup(again = 0): Loaded<Setup> {
+  return useLoaded(getSetup, String(again));
 }

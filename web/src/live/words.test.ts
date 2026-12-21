@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
-import { copyOfFactory, copyOfRun, exampleConsolePrompted, exampleFactory, exampleRun } from "../api/examples";
+import { copyOfFactory, copyOfRun, exampleConsolePrompted, exampleFactory, exampleRun, runAtWork } from "../api/examples";
 import type { FactoryStep, RunEvent } from "../api/types";
-import { attemptsOf, colourOf, eventOf, labelOf, lineOf, nowOf, passesOf, resultOf, stateOf, statusOf, whatOf } from "./words";
+import { attemptsOf, colourOf, eventOf, labelOf, lineOf, nowOf, passesOf, resultOf, stateOf, statusOf, tabsOf, whatOf } from "./words";
 import { walk } from "../api/types";
 
 const [specify, build, review] = exampleFactory.steps;
@@ -133,4 +133,41 @@ test("a prompt of a person and the answer of the agent as lines of the console",
 
   const late = lineOf({ ...exampleConsolePrompted.lines[3], by: "", failed: true });
   expect(late).toMatchObject({ kind: "A person", text: "Explain what you did so far  (the session ended before it took this prompt)" });
+});
+
+const cancel = runAtWork("20261219-123000-a1b2", "Cancel an order", "2026-12-19T12:30:00Z");
+const refund = runAtWork("20261219-124100-b2c3", "Refund an order", "2026-12-19T12:41:00Z", 1);
+
+test("a tab names its run and counts its steps, in the order in which the runs started", () => {
+  expect(tabsOf([refund, cancel], "UTC")).toEqual([
+    { id: cancel.id, name: "Cancel an order", started: "", passed: "2 of 5", label: "Cancel an order, 2 of 5 steps passed", to: "/runs/20261219-123000-a1b2" },
+    { id: refund.id, name: "Refund an order", started: "", passed: "1 of 5", label: "Refund an order, 1 of 5 steps passed", to: "/runs/20261219-124100-b2c3" },
+  ]);
+});
+
+test("two runs with the same name show when each started", () => {
+  const again = runAtWork("20261219-123500-e5f6", "Cancel an order", "2026-12-19T12:35:00Z", 1);
+
+  const tabs = tabsOf([again, cancel, refund], "UTC");
+
+  expect(tabs.map((t) => [t.name, t.started, t.label])).toEqual([
+    ["Cancel an order", "12:30", "Cancel an order, started at 12:30, 2 of 5 steps passed"],
+    ["Cancel an order", "12:35", "Cancel an order, started at 12:35, 1 of 5 steps passed"],
+    ["Refund an order", "", "Refund an order, 1 of 5 steps passed"],
+  ]);
+});
+
+test("a run without a name is named by its id", () => {
+  const bare = runAtWork("20261219-125000-c3d4", "", "2026-12-19T12:50:00Z");
+
+  expect(tabsOf([bare], "UTC")[0]).toMatchObject({ name: "20261219-125000-c3d4", label: "20261219-125000-c3d4, 2 of 5 steps passed" });
+});
+
+test("a long name is cut on the tab and whole in the label", () => {
+  const long = runAtWork("20261219-125000-c3d4", "Let a customer cancel an order that was not dispatched yet", "2026-12-19T12:50:00Z");
+
+  const [tab] = tabsOf([long], "UTC");
+
+  expect(tab.name).toBe("Let a customer cancel an order that was…");
+  expect(tab.label).toBe("Let a customer cancel an order that was not dispatched yet, 2 of 5 steps passed");
 });

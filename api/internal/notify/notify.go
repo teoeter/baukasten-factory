@@ -14,6 +14,7 @@ import (
 	"github.com/teoeter/baukasten-factory/api/internal/store"
 	"github.com/teoeter/baukasten-factory/api/internal/view"
 	"github.com/teoeter/baukasten-factory/core/journal"
+	"github.com/teoeter/baukasten-factory/core/ops"
 )
 
 // day is how far back the list of what happened goes.
@@ -76,7 +77,7 @@ var eventOf = map[string]string{view.WaitApproval: GateWaits, view.WaitGate: Run
 // nobody in particular: first what needs a person, in the order of the
 // inbox, then what happened in the last day, the newest first.
 func Facts(ws view.Workspace, rules Rules, now time.Time) ([]Notification, error) {
-	records, err := journal.All(ws.Dir)
+	records, err := ops.AllRuns(ws.Dir)
 	if err != nil {
 		return nil, err
 	}

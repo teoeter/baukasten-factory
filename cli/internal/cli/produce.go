@@ -28,7 +28,7 @@ const latest = ops.Latest
 
 func (a App) produceCmd(opts *options) *cobra.Command {
 	var requestFile, resume, from, until, mode, intent, by string
-	var allowDirty, work bool
+	var allowDirty, work, runWorkspace bool
 	cmd := &cobra.Command{
 		Use:   "produce [request]",
 		Short: "Run a change through the factory: an agent does the work of each step and the step's gate checks it",
@@ -36,6 +36,10 @@ func (a App) produceCmd(opts *options) *cobra.Command {
 			"does the work; then the step's gate runs. A failed gate sends its findings back to the agent.\n\n" +
 			"In a terminal the run is shown as a live view of the factory. A pipe, a CI job and --json get one\n" +
 			"line per event; --progress chooses between the two.\n\n" +
+			"A workspace holds one run at work. With --run-workspace the run gets a run workspace: a worktree of\n" +
+			"the repository at the commit of this workspace, with its installed packages. This workspace stays as\n" +
+			"it is, and several such runs work at once, up to max_runs of the runner settings. Without the flag\n" +
+			"the run works in this workspace, which is how a job of a pipeline runs it.\n\n" +
 			"Exit codes: 0 completed or stopped as asked, 1 failed, 2 configuration error, 3 waiting for approval.",
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -49,6 +53,44 @@ func (a App) produceCmd(opts *options) *cobra.Command {
 				return err
 			}
 			a.warn(s)
+
+			// The run works in the workspace that the flags name, unless a
+			// run workspace is asked for (BR-0224). A continued run works
+			// where its record is.
+			var run *journal.Run
+			var own *ops.Session
+			switch {
+			case runWorkspace && resume != "":
+				return errors.New("--run-workspace starts a new run: a continued run works where it is, so give --resume without it")
+			case runWorkspace:
+				home := s
+				if own, err = home.RunWorkspace(opts.runsFolder, time.Now()); err != nil {
+					return err
+				}
+				// A run workspace whose run does not start goes again.
+				defer func() {
+					if run == nil {
+						_ = ops.DropRunWorkspace(own)
+					}
+				}()
+				s = own
+				if intent, err = own.CarryIntent(home, intent); err != nil {
+					return err
+				}
+				if requestFile != "" && requestFile != "-" {
+					if requestFile, err = carryFile(home, own, requestFile); err != nil {
+						return err
+					}
+				}
+			case resume != "":
+				if found, err := ops.LoadRun(s.Workspace, resume); err == nil {
+					resume = found.ID
+					if s, err = at(opts, s, found); err != nil {
+						return err
+					}
+				}
+			}
+
 			r, err := s.Runner(a.engine(opts), opts.runnerFile, nil)
 			if err != nil {
 				return err
@@ -69,7 +111,6 @@ func (a App) produceCmd(opts *options) *cobra.Command {
 				return errors.New("--work continues a run that failed at a gate: give it with --resume")
 			}
 
-			var run *journal.Run
 			if intent != "" {
 				if run, err = s.StartIntent(intent, allowDirty, time.Now()); err != nil {
 					return err
@@ -83,6 +124,9 @@ func (a App) produceCmd(opts *options) *cobra.Command {
 				}
 				if !ops.Resumable(run) {
 					return fmt.Errorf("run %s is completed: there is nothing to resume", run.ID)
+				}
+				if err := ops.Continuable(run); err != nil {
+					return err
 				}
 				if _, _, failed := ops.FailedGate(run); work && !failed {
 					return fmt.Errorf("--work gives the findings of a failed gate to the work again, and run %s did not fail at a gate: resume it without --work", run.ID)
@@ -100,6 +144,9 @@ func (a App) produceCmd(opts *options) *cobra.Command {
 				progress = a.Stderr
 			}
 
+			if own != nil {
+				fmt.Fprintf(progress, "run workspace %s\n", own.Workspace)
+			}
 			r.Events = report.Lines{W: progress}
 			ctx, stop := signal.NotifyContext(cmd.Context(), os.Interrupt)
 			defer stop()
@@ -133,6 +180,9 @@ func (a App) produceCmd(opts *options) *cobra.Command {
 				fmt.Fprintln(a.Stdout)
 				report.Run(a.Stdout, run)
 			}
+			if own != nil && !opts.json {
+				fmt.Fprintf(a.Stdout, "\nthe run worked in its run workspace: %s\nremove it with: factory workspaces remove %s\n", own.Workspace, run.ID)
+			}
 			switch run.Status {
 			case journal.Failed:
 				return errGateFailed
@@ -144,7 +194,8 @@ func (a App) produceCmd(opts *options) *cobra.Command {
 	}
 	cmd.Flags().StringVar(&requestFile, "request-file", "", "read the change request from this file, such as an intent (see `factory intent`); a dash reads stdin")
 	cmd.Flags().StringVar(&intent, "intent", "", "the change request as one value: the path of an intent file, or the request as text")
-	cmd.Flags().StringVar(&resume, "resume", "", "continue the run with this id, or `latest`")
+	cmd.Flags().StringVar(&resume, "resume", "", "continue the run with this id, or `latest`; a run of a run workspace is found from its home workspace")
+	cmd.Flags().BoolVar(&runWorkspace, "run-workspace", false, "give the run a run workspace: a worktree at the commit of this workspace, so that this workspace stays as it is and several runs work at once")
 	cmd.Flags().BoolVar(&work, "work", false, "with --resume, for a run that failed at a gate: start with the work of that step and give it the findings of the last gate, in place of running the gate first")
 	cmd.Flags().StringVar(&from, "from", "", "start at this step, as loop/step; earlier steps are skipped")
 	cmd.Flags().StringVar(&until, "until", "", "stop after the gate of this step passed, as loop/step")
@@ -156,7 +207,7 @@ func (a App) produceCmd(opts *options) *cobra.Command {
 
 func (a App) approveCmd(opts *options) *cobra.Command {
 	var addr factory.Address
-	var only, reason, by string
+	var only, reason, by, forID string
 	var reject bool
 	cmd := &cobra.Command{
 		Use:   "approve",
@@ -174,12 +225,23 @@ func (a App) approveCmd(opts *options) *cobra.Command {
 				return errors.New("--reject needs a --reason: it is what the step's agent is told to repair")
 			}
 
+			// The newest run, or the one that --run names, may work in a
+			// run workspace: the decision is recorded there, for its files.
 			var waiting *journal.Run
-			switch {
-			case addr.Loop == "" && addr.Step == "":
-				if waiting, err = journal.Latest(s.Workspace); err != nil {
+			if forID != "" || (addr.Loop == "" && addr.Step == "") {
+				id := forID
+				if id == "" {
+					id = latest
+				}
+				if waiting, err = ops.LoadRun(s.Workspace, id); err != nil {
 					return err
 				}
+				if s, err = at(opts, s, waiting); err != nil {
+					return err
+				}
+			}
+			switch {
+			case addr.Loop == "" && addr.Step == "":
 				var found bool
 				if addr, found = ops.Waiting(waiting); !found {
 					return fmt.Errorf("run %s does not wait for an approval: name the gate with --loop and --step", waiting.ID)
@@ -201,7 +263,7 @@ func (a App) approveCmd(opts *options) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			if waiting != nil {
+			if waiting != nil && forRun != "" {
 				fmt.Fprintf(a.Stdout, "continue with: factory produce --resume %s\n", waiting.ID)
 			}
 			return nil
@@ -213,11 +275,12 @@ func (a App) approveCmd(opts *options) *cobra.Command {
 	cmd.Flags().BoolVar(&reject, "reject", false, "record a rejection instead of an approval")
 	cmd.Flags().StringVar(&reason, "reason", "", "why; required with --reject")
 	cmd.Flags().StringVar(&by, "by", person(), "who decides")
+	cmd.Flags().StringVar(&forID, "run", "", "decide for this run and not for the latest; a run of a run workspace is found from its home workspace")
 	return cmd
 }
 
 func (a App) statusCmd(opts *options) *cobra.Command {
-	var findings bool
+	var findings, all bool
 	var gateFlag string
 	cmd := &cobra.Command{
 		Use:   "status [run-id]",
@@ -227,6 +290,12 @@ func (a App) statusCmd(opts *options) *cobra.Command {
 			"findings; --gate names the gate whose newest result is printed.",
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(_ *cobra.Command, args []string) error {
+			if all {
+				if len(args) > 0 || findings || gateFlag != "" {
+					return errors.New("--all lists every run: give it without a run id, --findings and --gate")
+				}
+				return a.allRuns(opts)
+			}
 			workspace, err := filepath.Abs(opts.workspace)
 			if err != nil {
 				return err
@@ -282,6 +351,7 @@ func (a App) statusCmd(opts *options) *cobra.Command {
 			return nil
 		},
 	}
+	cmd.Flags().BoolVar(&all, "all", false, "list every run of the workspace and of its run workspaces, the newest first, one line each")
 	cmd.Flags().BoolVar(&findings, "findings", false, "print in full the newest gate result of the run that has findings")
 	cmd.Flags().StringVar(&gateFlag, "gate", "", "print in full the newest result of this gate, as loop/step")
 	return cmd
@@ -308,6 +378,9 @@ func (a App) summaryCmd(opts *options) *cobra.Command {
 			if err != nil {
 				return err
 			}
+			if s, err = at(opts, s, run); err != nil {
+				return err
+			}
 			in, err := s.Summary(run)
 			if err != nil {
 				return err
@@ -331,7 +404,7 @@ func (a App) statsCmd(opts *options) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			runs, err := journal.All(workspace)
+			runs, err := ops.AllRuns(workspace)
 			if err != nil {
 				return err
 			}

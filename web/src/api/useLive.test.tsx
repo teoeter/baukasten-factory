@@ -1,7 +1,8 @@
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
-import { exampleFactory, exampleMe, exampleNotFound, exampleRun } from "./examples";
-import { useFactory, usePerson, useRun } from "./useLive";
+import { exampleFactory, exampleMe, exampleNotFound, exampleRun, runAtWork } from "./examples";
+import type { RunSummary } from "./types";
+import { useFactory, usePerson, useRun, useRunsAtWork } from "./useLive";
 
 afterEach(() => {
   cleanup();
@@ -105,4 +106,31 @@ test("a web API that does not answer gives a message that says so", async () => 
 
   await waitFor(() => expect(result.current.state).toBe("failed"));
   expect(result.current).toMatchObject({ message: expect.stringContaining("did not answer") });
+});
+
+test("the runs at work are asked for again every five seconds", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  const cancel = runAtWork("20261219-123000-a1b2", "Cancel an order", "2026-12-19T12:30:00Z");
+  const done: RunSummary = { ...runAtWork("20261218-090000-c3d4", "Refund an order", "2026-12-18T09:00:00Z", 5), status: "completed", at_work: false };
+  let runs = [cancel, done];
+  const fetched = vi.fn(async () => new Response(JSON.stringify({ runs })));
+  vi.stubGlobal("fetch", fetched);
+
+  const { result } = renderHook(() => useRunsAtWork());
+  await waitFor(() => expect(result.current.map((r) => r.id)).toEqual([cancel.id]));
+  expect(fetched).toHaveBeenCalledWith("/api/v1/runs", expect.anything());
+
+  const next = runAtWork("20261219-124100-b2c3", "Export the orders", "2026-12-19T12:41:00Z", 1);
+  runs = [next, cancel, done];
+  await act(() => vi.advanceTimersByTimeAsync(5000));
+
+  await waitFor(() => expect(result.current.map((r) => r.id)).toEqual([next.id, cancel.id]));
+});
+
+test("no run is at work for the web UI while the web API does not answer", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
+
+  const { result } = renderHook(() => useRunsAtWork());
+
+  await waitFor(() => expect(result.current).toEqual([]));
 });

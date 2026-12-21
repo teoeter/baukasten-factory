@@ -1,6 +1,6 @@
 # Start a new factory
 
-This guide starts a factory in an empty directory. You get the engine, install the seven example packages with their contracts, check the factory, and start the first run. The whole guide takes about five minutes.
+This guide starts a factory in an empty directory, at a terminal. When the web UI already serves a workspace with a factory, it can set up a new one with the same packages: see [Run the factory](run-the-factory.md). You get the engine, install the seven example packages with their contracts, check the factory, and start the first run. The whole guide takes about five minutes.
 
 ## What you need
 

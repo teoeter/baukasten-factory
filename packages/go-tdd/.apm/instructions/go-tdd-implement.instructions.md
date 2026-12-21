@@ -33,3 +33,4 @@ Run Go commands from the workspace root with `-C app`, as shown. Do not use `cd`
 
 - Do not change anything under `specs/` or `plans/`. If the plan cannot be implemented as written, implement the nearest thing that satisfies the specs and say what you changed in your report.
 - Write only what the plan and the specs ask for.
+- Leave code of an earlier change as it is, unless the plan names it. When a finding says that this change edited code that the request does not concern, put that file back as it was with `git restore app/<file>`, and do not rewrite it by hand. `git status --short app/` lists what the change added and edited. Never restore a file under `app/acceptance/`.

@@ -8,7 +8,7 @@ The factory builds a change one task at a time. For each task it runs the steps 
 
 ## What to write
 
-One file beside your plan, with the same name and the ending `.tasks.yaml`: `plans/PLAN-<nnn>-<slug>.tasks.yaml` for `plans/PLAN-<nnn>-<slug>.md`. Write it in exactly this form:
+One file beside your plan, with the same name and the ending `.tasks.yaml`: `plans/PLAN-<nnn>-<slug>.tasks.yaml` for `plans/PLAN-<nnn>-<slug>.md`. A change has one task file. When you repair a plan that this change wrote before, edit its task file in place and write no second one. Write it in exactly this form:
 
 ```yaml
 apiVersion: fgc/v1alpha1

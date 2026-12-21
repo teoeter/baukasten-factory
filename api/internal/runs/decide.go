@@ -55,7 +55,8 @@ func (m *Manager) Decide(id, by string, d Decision) (*Decided, error) {
 	if d.Reject && strings.TrimSpace(d.Reason) == "" {
 		return nil, &NotValidError{Message: "A rejection needs a reason. Nothing was recorded."}
 	}
-	sess, err := ops.Open(m.Workspace, "")
+	// The decision covers the files of the workspace that the run works in.
+	sess, err := ops.Open(ops.WorkspaceOf(run), "")
 	if err != nil {
 		return nil, &NotValidError{Message: err.Error()}
 	}

@@ -135,6 +135,11 @@ function NotValid({ factory, packages }: { factory: Factory; packages: Packages 
           <li key={e}>{e}</li>
         ))}
       </ul>
+      {packages.packages.length === 0 && (
+        <p>
+          No package is installed. <Link to="/">The live view asks to set the workspace up</Link>, or <Link to="/design/marketplace">add packages of a marketplace</Link>.
+        </p>
+      )}
       {packages.packages.length > 0 && (
         <p>
           Its modules:{" "}

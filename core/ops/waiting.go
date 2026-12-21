@@ -68,7 +68,7 @@ func WaitOf(run *journal.Run) (Wait, bool) {
 // Waits lists the runs of the workspace that wait for a person, the oldest
 // run first.
 func Waits(workspace string) ([]Wait, error) {
-	runs, err := journal.All(workspace)
+	runs, err := AllRuns(workspace)
 	if err != nil {
 		return nil, err
 	}

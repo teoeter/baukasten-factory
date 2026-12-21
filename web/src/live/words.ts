@@ -1,10 +1,10 @@
 // The words that the live view puts on a run and its steps. They are the
 // words of the artboard "Live: the factory as one map". No rule of the
 // factory is here: each word says what the web API gave.
-import type { Attempt, ConsoleLine, FactoryStep, Run, RunEvent, RunStep, SessionLimits, StepState } from "../api/types";
+import type { Attempt, ConsoleLine, FactoryStep, Run, RunEvent, RunStep, RunSummary, SessionLimits, StepState } from "../api/types";
 import { keyOf } from "../api/types";
 import type { Tone } from "../ui/Chip";
-import { cut, listOf } from "../ui/format";
+import { clock, cut, listOf } from "../ui/format";
 
 export interface Word {
   text: string;
@@ -362,4 +362,44 @@ export function resultOf(status: string, state: StepState | undefined): { text: 
     return { text: status, tone: "fail" };
   }
   return { text: status, tone: "wait" };
+}
+
+/** One tab of the row of the runs at work. */
+export interface RunTab {
+  id: string;
+  /** The name of the run, cut to the room of a tab. */
+  name: string;
+  /** The time at which the run started. Empty unless another tab has the same name. */
+  started: string;
+  /** How many steps passed, as "2 of 5". */
+  passed: string;
+  /** What a screen reader calls the tab: the whole name. */
+  label: string;
+  to: string;
+}
+
+// How many characters of a name a tab shows.
+const nameFits = 40;
+
+/**
+ * The tabs of the runs at work, in the order in which the runs started, so
+ * that a tab keeps its place. A run is named by the first line of its
+ * request, or by its id when it has none. timeZone is for the tests.
+ */
+export function tabsOf(runs: RunSummary[], timeZone?: string): RunTab[] {
+  const inOrder = [...runs].sort((a, b) => Date.parse(a.started_at) - Date.parse(b.started_at) || a.id.localeCompare(b.id));
+  const names = inOrder.map((run) => run.title || run.id);
+  return inOrder.map((run, i) => {
+    const shared = names.filter((name) => name === names[i]).length > 1;
+    const started = shared ? clock(run.started_at, timeZone) : "";
+    const passed = `${run.steps_passed} of ${run.steps_total}`;
+    return {
+      id: run.id,
+      name: cut(names[i], nameFits),
+      started,
+      passed,
+      label: `${names[i]}${started ? `, started at ${started}` : ""}, ${passed} steps passed`,
+      to: `/runs/${encodeURIComponent(run.id)}`,
+    };
+  });
 }

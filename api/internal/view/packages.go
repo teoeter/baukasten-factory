@@ -4,7 +4,6 @@ import (
 	"errors"
 	"slices"
 
-	"github.com/teoeter/baukasten-factory/core/journal"
 	"github.com/teoeter/baukasten-factory/core/ops"
 	"github.com/teoeter/baukasten-factory/fgc/factory"
 )
@@ -154,7 +153,7 @@ func (w Workspace) Package(name string) (OnePackage, error) {
 		return OnePackage{}, ErrNoPackage
 	}
 	out := OnePackage{InstalledPackage: installed(list[at]), Checks: []PackageCheck{}, Findings: []PackageFinding{}}
-	runs, err := journal.All(w.Dir)
+	runs, err := ops.AllRuns(w.Dir)
 	if err != nil {
 		return out, err
 	}

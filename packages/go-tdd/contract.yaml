@@ -21,7 +21,9 @@ components:
     description: How to implement a plan in app/, tests first.
     # The instruction tells the agent to run the Go toolchain. The factory
     # gives these tools to the agent of each step that loads the instruction.
-    tools: ["Bash(go *)", "Bash(gofmt *)"]
+    # With git the agent sees what the change did to the code, and puts a
+    # file of an earlier change back as it was.
+    tools: ["Bash(go *)", "Bash(gofmt *)", "Bash(git status *)", "Bash(git diff *)", "Bash(git restore app/*)"]
 
   go-tdd-verify:
     type: instruction

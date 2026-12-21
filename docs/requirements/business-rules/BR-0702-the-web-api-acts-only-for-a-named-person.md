@@ -18,3 +18,5 @@ A decision is recorded with a name (BR-0213, BR-0402). The factory has no login:
 ## Applies to
 - UC-0406
 - UC-0701
+- UC-0709
+- UC-0710

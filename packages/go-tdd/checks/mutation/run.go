@@ -150,7 +150,8 @@ func copyModule(src, dst string) error {
 			}
 			return os.MkdirAll(target, 0o755)
 		}
-		if !d.Type().IsRegular() {
+		// The .git of a worktree is a file that points at its repository.
+		if !d.Type().IsRegular() || d.Name() == ".git" {
 			return nil
 		}
 		b, err := os.ReadFile(p)

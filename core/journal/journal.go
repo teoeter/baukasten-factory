@@ -72,6 +72,10 @@ type Run struct {
 	StartedAt time.Time `json:"started_at"`
 	UpdatedAt time.Time `json:"updated_at"`
 	CostUSD   float64   `json:"cost_usd"`
+	// WorkspaceRemoved is when the run workspace of the run was removed
+	// and its record moved to the home workspace (ADR-0067). The files of
+	// the run are gone then, so it cannot be continued.
+	WorkspaceRemoved *time.Time `json:"workspace_removed,omitempty"`
 	// Origin says what the run started from. A run that was recorded before
 	// the factory kept it has none.
 	Origin *Origin `json:"origin,omitempty"`
@@ -90,8 +94,35 @@ type Run struct {
 	// first (BR-0213). A run that was recorded before the factory kept them has
 	// none.
 	Acts []Act `json:"acts,omitempty"`
+	// Returns names each time a failed gate sent the run back to an earlier
+	// step of its loop, oldest first (ADR-0061).
+	Returns []Return `json:"returns,omitempty"`
 
 	dir string
+}
+
+// Why a failed gate sent the run back.
+const (
+	ReturnCheck    = "check"    // a check failed that the settings name an earlier step for
+	ReturnAttempts = "attempts" // the step could not repair its findings: no attempt left, or no agent
+)
+
+// Return says a failed gate sent the run back to an earlier step of its
+// loop. The steps from To up to From started over, with the findings of
+// that gate.
+type Return struct {
+	// Seq is the number of the attempt whose gate failed.
+	Seq int `json:"seq"`
+	// From is the step whose gate failed, and To the step the run went back
+	// to, each as loop/step.
+	From string `json:"from"`
+	To   string `json:"to"`
+	// Why is ReturnCheck or ReturnAttempts.
+	Why string `json:"why"`
+	// Task is the id of the task whose pass of the loop went back. Empty
+	// outside a task.
+	Task string    `json:"task,omitempty"`
+	At   time.Time `json:"at"`
 }
 
 // Origin says what a run started from, so that a person can tell later
@@ -262,12 +293,35 @@ func (l *Ledger) Done() bool {
 // The id is the start time followed by four random hex digits, so ids sort
 // by age.
 func Create(workspace, request string, walk []factory.Address, now time.Time) (*Run, error) {
-	suffix := make([]byte, 2)
-	if _, err := rand.Read(suffix); err != nil {
+	id, err := NewID(now)
+	if err != nil {
 		return nil, err
 	}
+	return CreateAs(workspace, id, request, walk, now)
+}
+
+// NewID draws the id of a run that starts now: the start time followed by
+// four random hex digits.
+func NewID(now time.Time) (string, error) {
+	suffix := make([]byte, 2)
+	if _, err := rand.Read(suffix); err != nil {
+		return "", err
+	}
+	return now.UTC().Format("20060102-150405") + "-" + hex.EncodeToString(suffix), nil
+}
+
+// CreateAs starts the record of a new run under an id that was drawn
+// before, as for a run workspace, whose folder has the id of its run
+// (ADR-0064). An id that has a record already is refused.
+func CreateAs(workspace, id, request string, walk []factory.Address, now time.Time) (*Run, error) {
+	if id == "" || !filepath.IsLocal(id) || filepath.Base(id) != id {
+		return nil, fmt.Errorf("%q is not a run id", id)
+	}
+	if _, err := os.Stat(filepath.Join(workspace, runsDir, id)); err == nil {
+		return nil, fmt.Errorf("run %s has a record already", id)
+	}
 	run := &Run{
-		ID:        now.UTC().Format("20060102-150405") + "-" + hex.EncodeToString(suffix),
+		ID:        id,
 		Request:   request,
 		Status:    Running,
 		StartedAt: now.UTC(),

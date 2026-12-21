@@ -77,7 +77,12 @@ func (w Workspace) Waiting() ([]Wait, error) {
 	sess, _ := ops.Open(w.Dir, "")
 	out := []Wait{}
 	for _, wait := range waits {
-		out = append(out, waitOf(wait, f, lim, sess))
+		// The files of a run are in the workspace that it works in.
+		in := sess
+		if at := ops.WorkspaceOf(wait.Run); !ops.SameWorkspace(at, w.Dir) {
+			in, _ = ops.Open(at, "")
+		}
+		out = append(out, waitOf(wait, f, lim, in))
 	}
 	slices.SortStableFunc(out, func(a, b Wait) int {
 		return cmp.Or(cmp.Compare(order[a.Kind], order[b.Kind]), a.Since.Compare(b.Since))

@@ -112,6 +112,18 @@ test("a factory that is not valid shows its errors and its modules, and no map",
   expect(screen.queryByRole("complementary")).toBeNull();
 });
 
+test("a workspace without packages leads to the set up and to the marketplace", async () => {
+  const errors = ["apm.lock.yaml not found in /home/ana/work/todo: run `apm install`"];
+  const broken = { ...copyOf(exampleFactory), valid: false, errors, steps: [] };
+  standIn({ "GET /api/v1/factory": { status: 200, body: broken }, "GET /api/v1/packages": { status: 200, body: { ...copyOf(examplePackages), valid: false, errors, packages: [] } } });
+  render(<Design />);
+
+  const alert = await screen.findByRole("alert");
+  expect(text(alert)).toContain("No package is installed.");
+  expect(within(alert).getByRole("link", { name: "The live view asks to set the workspace up" }).getAttribute("href")).toBe("/");
+  expect(within(alert).getByRole("link", { name: "add packages of a marketplace" }).getAttribute("href")).toBe("/design/marketplace");
+});
+
 test("the address of a module shows that module, and the address of the marketplace the sheet", async () => {
   standIn();
   const { unmount } = render(<Design pkg="demo" />);

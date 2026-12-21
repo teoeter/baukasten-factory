@@ -26,3 +26,5 @@ The factory is the same at a terminal, in a pipeline and in a browser: ADR-0017,
 - UC-0701
 - UC-0702
 - UC-0705
+- UC-0707
+- UC-0708

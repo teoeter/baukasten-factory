@@ -64,7 +64,7 @@ Each decision is one file in [adr/](adr/), written from the template in [templat
 | [ADR-0034](adr/ADR-0034-the-web-api-is-a-third-face-of-the-one-layer-of-operations.md) | The web API is a third face of the one layer of operations | accepted | user |
 | [ADR-0035](adr/ADR-0035-the-interface-is-http-with-json-and-events-in-one-openapi-file.md) | The interface of the web API is HTTP with JSON and server-sent events, written down in one OpenAPI file | accepted | design |
 | [ADR-0036](adr/ADR-0036-the-environment-of-the-operator-signs-the-person-in.md) | The environment of the operator signs the person in | accepted | user |
-| [ADR-0037](adr/ADR-0037-the-web-api-serves-one-workspace-and-keeps-its-own-state-outside-the-run-store.md) | The web API serves one workspace and keeps its own state outside the run store | accepted | design |
+| [ADR-0037](adr/ADR-0037-the-web-api-serves-one-workspace-and-keeps-its-own-state-outside-the-run-store.md) | The web API serves one workspace and keeps its own state outside the run store | superseded by ADR-0066 | design |
 | [ADR-0038](adr/ADR-0038-the-record-of-an-attempt-keeps-the-console-of-its-session.md) | The record of an attempt keeps the console of its session | accepted | design |
 | [ADR-0039](adr/ADR-0039-a-run-is-stopped-through-a-request-in-its-record.md) | A run is stopped through a request in its record | accepted | design |
 | [ADR-0040](adr/ADR-0040-a-failed-run-continues-with-its-gate-or-with-its-work-or-is-left.md) | A failed run continues with its gate or with its work, or is left, as a person chooses | accepted | design |
@@ -88,6 +88,16 @@ Each decision is one file in [adr/](adr/), written from the template in [templat
 | [ADR-0058](adr/ADR-0058-the-extension-reaches-the-web-api-as-a-program-of-the-person.md) | The extension reaches the web API as a program of the person | accepted | design |
 | [ADR-0059](adr/ADR-0059-the-extension-is-plain-typescript-on-manifest-v3.md) | The extension is plain TypeScript on Manifest V3, with the tokens of the UX specification | accepted | design |
 | [ADR-0060](adr/ADR-0060-the-extension-reports-a-run-in-one-comment-of-the-ticket.md) | The extension reports the state of a run in one comment of the ticket | accepted | user |
+| [ADR-0061](adr/ADR-0061-a-failed-gate-can-send-its-loop-back-to-an-earlier-step.md) | A failed gate can send its loop back to an earlier step, before a person is asked | accepted | design |
+| [ADR-0062](adr/ADR-0062-the-judges-of-the-review-score-the-change-and-not-the-workspace.md) | The judges of the review score the change, and not the workspace | accepted | design |
+| [ADR-0063](adr/ADR-0063-several-runs-work-at-once-each-in-a-workspace-of-its-own.md) | Several runs work at once, each in a workspace of its own | accepted | user |
+| [ADR-0064](adr/ADR-0064-a-run-workspace-is-a-worktree-with-the-packages-of-its-home-workspace.md) | A run workspace is a worktree that the engine makes, with the packages of its home workspace | accepted | design |
+| [ADR-0065](adr/ADR-0065-a-lock-says-that-a-run-is-at-work-and-the-runner-settings-limit-the-runs-at-once.md) | A lock in the workspace says that a run is at work, and the runner settings limit the runs at once | accepted | design |
+| [ADR-0066](adr/ADR-0066-the-web-api-serves-the-workspaces-that-the-operator-names.md) | The web API serves the workspaces that the operator names | accepted | design |
+| [ADR-0067](adr/ADR-0067-the-records-of-a-run-workspace-move-to-its-home-workspace-when-it-is-removed.md) | The records of a run workspace move to its home workspace when it is removed | accepted | design |
+| [ADR-0068](adr/ADR-0068-the-live-view-switches-between-the-runs-at-work-with-a-row-of-tabs.md) | The live view switches between the runs at work with a row of tabs | accepted | user |
+| [ADR-0069](adr/ADR-0069-a-person-opens-a-workspace-in-the-web-ui-below-the-folder-that-the-operator-lets-it-browse.md) | A person opens a workspace in the web UI, below the folder that the operator lets it browse | accepted | user |
+| [ADR-0070](adr/ADR-0070-a-person-sets-up-the-factory-of-a-workspace-in-the-web-ui-and-makes-a-folder-in-the-file-view.md) | A person sets up the factory of a workspace in the web UI, and makes a folder in the file view | accepted | user |
 | [ADR-0071](adr/ADR-0071-the-repository-is-on-gitlab-too-and-a-gitlab-pipeline-runs-its-checks.md) | The repository is on GitLab too, and a GitLab pipeline runs its checks | accepted | user |
 
 ## Open items

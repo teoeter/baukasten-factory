@@ -10,7 +10,10 @@
       "cost_usd": 0.64,
       "limit_usd": 34,
       "steps_passed": 2,
-      "steps_total": 5
+      "steps_total": 5,
+      "run_workspace": false,
+      "at_work": true,
+      "interrupted": false
     },
     {
       "id": "20261218-090000-c3d4",
@@ -22,7 +25,10 @@
       "cost_usd": 2.4,
       "limit_usd": 10,
       "steps_passed": 5,
-      "steps_total": 5
+      "steps_total": 5,
+      "run_workspace": false,
+      "at_work": false,
+      "interrupted": false
     }
   ]
 }

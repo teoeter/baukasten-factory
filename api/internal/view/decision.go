@@ -143,7 +143,8 @@ func (w Workspace) approval(id string) (*journal.Run, *ops.Session, factory.Addr
 	if !ok || wait.Kind != WaitApproval {
 		return nil, nil, factory.Address{}, ErrNotWaiting
 	}
-	sess, err := ops.Open(w.Dir, "")
+	// The files of the run are in the workspace that it works in.
+	sess, err := ops.Open(ops.WorkspaceOf(rec), "")
 	if err != nil {
 		return nil, nil, factory.Address{}, err
 	}
@@ -540,7 +541,7 @@ func (w Workspace) Decisions() (*DecisionLog, error) {
 	if err != nil {
 		return nil, err
 	}
-	records, err := journal.All(w.Dir)
+	records, err := ops.AllRuns(w.Dir)
 	if err != nil {
 		return nil, err
 	}
@@ -590,7 +591,7 @@ func (w Workspace) asksAgain(rec *journal.Run, d check.Decided) bool {
 	if !ok || wait.Kind != WaitApproval || wait.Addr.Loop != d.Loop || wait.Addr.Step != d.Step {
 		return false
 	}
-	sess, err := ops.Open(w.Dir, "")
+	sess, err := ops.Open(ops.WorkspaceOf(rec), "")
 	if err != nil {
 		return false
 	}

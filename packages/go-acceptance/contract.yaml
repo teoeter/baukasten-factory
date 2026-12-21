@@ -37,9 +37,11 @@ components:
     type: judge
     description: A scenario checks what its flow says, would fail for wrong code, and checks nothing the specs leave open.
     artifacts: ["specs/use-cases/*.md", "specs/business-rules/*.md", "plans/*.md", "app/acceptance/*_test.go"]
+    context: [diff]
     judge:
       rubric: checks/scenario-fidelity/rubric.md
       threshold: 0.8
+      model: opus
 
 extends:
   # The scenarios step comes after the plan and before the code. A workspace

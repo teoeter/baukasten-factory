@@ -1,0 +1,33 @@
+{
+  "state": "empty",
+  "repository": false,
+  "manifest": false,
+  "packages": [],
+  "errors": [
+    "apm.lock.yaml not found in /home/ana/work/todo: run `apm install`"
+  ],
+  "like": [
+    {
+      "workspace": "orders-1f0c9a2b",
+      "name": "orders",
+      "path": "/home/ana/work/orders",
+      "packages": [
+        "go-factory",
+        "spec-as-code",
+        "go-tdd",
+        "code-review",
+        "sign-off"
+      ]
+    },
+    {
+      "workspace": "shop-77d0e4c1",
+      "name": "shop",
+      "path": "/home/ana/work/shop",
+      "packages": [
+        "go-factory",
+        "spec-as-code",
+        "go-tdd"
+      ]
+    }
+  ]
+}

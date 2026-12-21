@@ -6,6 +6,10 @@
 // back to the work of its step, and the work is repeated up to the step's
 // attempt limit. The work of a plain step is one agent session and then the
 // step's actions. The work of a step that runs a loop is that loop.
+//
+// Where the runner settings allow it, a failed gate can also send its loop
+// back to an earlier step, before the run fails and waits for a person
+// (ADR-0061): see back.go.
 package runner
 
 import (
@@ -61,6 +65,12 @@ type Runner struct {
 	// now (ADR-0039), and for a prompt of a person for the session that
 	// runs (ADR-0045). Zero means once a second.
 	StopEvery time.Duration
+	// Admit is asked before a run starts or continues. It takes the lock of
+	// the workspace for the run, or says why the run cannot work now: a run
+	// is at work there, or the limit of the runs at once is reached
+	// (ADR-0065). The runner calls release when the run ends, stops or
+	// waits. Nil takes no lock.
+	Admit func(runID string) (release func(), err error)
 }
 
 // Options narrow a run to a part of the factory.
@@ -109,10 +119,32 @@ func FailedGate(run *journal.Run) (addr factory.Address, result *gate.Result, ok
 // work was already done starts with its gate, because a person may have
 // given an approval or repaired a file in the meantime.
 func (r *Runner) Run(ctx context.Context, run *journal.Run, opts Options) error {
+	if run.WorkspaceRemoved != nil {
+		return fmt.Errorf("the run workspace of run %s was removed, so the files of the run are gone: start a new run from its request", run.ID)
+	}
+	// A run works in the workspace that holds its record. A run of a run
+	// workspace must not be taken through the factory in another one.
+	if held := filepath.Dir(filepath.Dir(filepath.Dir(run.Dir()))); !sameFolder(held, r.Workspace) {
+		return fmt.Errorf("run %s works in %s, and this runner works in %s: continue the run in its own workspace", run.ID, held, r.Workspace)
+	}
+	if r.Admit != nil {
+		release, err := r.Admit(run.ID)
+		if err != nil {
+			return err
+		}
+		defer release()
+	}
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	e := &execution{Runner: r, ctx: ctx, run: run, until: opts.Until, by: opts.By}
+	e := &execution{Runner: r, ctx: ctx, run: run, until: opts.Until, by: opts.By, returns: map[string]int{}}
 	resumed := len(run.Attempts) > 0
+	// A run that stopped after its loop went back goes on with the findings
+	// that sent it back. A run that failed starts with its gate instead: a
+	// person may have repaired the result.
+	rework := ""
+	if resumed && run.Status != journal.Failed {
+		rework = e.reworkOf(r.Factory.Entry)
+	}
 	if opts.Work {
 		addr, result, ok := FailedGate(run)
 		if !ok {
@@ -168,7 +200,7 @@ func (r *Runner) Run(ctx context.Context, run *journal.Run, opts Options) error 
 		Resumed:   resumed,
 	})
 
-	done, err := e.loop(r.Factory.Entry, "")
+	done, err := e.loop(r.Factory.Entry, rework)
 	if err != nil {
 		return err
 	}
@@ -198,6 +230,12 @@ type execution struct {
 	// again is the step whose work a person asked to do again. Nil when the
 	// run continues with its gates, and once that step was reached.
 	again *again
+	// back is the return that the gate of a step asked for, until the loop
+	// of that step takes it. Nil otherwise.
+	back *back
+	// returns counts how often each loop went back, in each task, in this
+	// call of Run.
+	returns map[string]int
 }
 
 // again is a step whose work is done again before its gate runs, with the
@@ -367,10 +405,27 @@ func asAsked(by string) string {
 // loop runs the steps of a loop in order. rework is the report of the gate
 // that sent the loop back to work, or empty on its first pass. It reports
 // whether every step passed; when not, the run's status says why.
+//
+// When the gate of a step sends the loop back, the loop goes on at the
+// earlier step, with the report of that gate as the rework.
 func (e *execution) loop(loopID, rework string) (bool, error) {
-	for _, def := range e.Factory.Loops[loopID].Steps {
-		ok, err := e.step(factory.Address{Loop: loopID, Step: def.ID}, def, rework)
-		if err != nil || !ok {
+	steps := e.Factory.Loops[loopID].Steps
+	for i := 0; i < len(steps); i++ {
+		ok, err := e.step(factory.Address{Loop: loopID, Step: steps[i].ID}, steps[i], rework)
+		if err != nil {
+			return false, err
+		}
+		if ok {
+			continue
+		}
+		b := e.back
+		if b == nil {
+			return false, nil
+		}
+		e.back = nil
+		i = e.goBack(loopID, steps[:i+1], b.to) - 1
+		rework = b.findings
+		if err := e.save(); err != nil {
 			return false, err
 		}
 	}
@@ -390,7 +445,7 @@ func (e *execution) step(addr factory.Address, def factory.Step, rework string) 
 
 	settings := e.Config.For(addr)
 	plan := gate.Resolve(addr, e.Packages)
-	plan.Run = &check.RunInfo{ID: e.run.ID, Dir: e.run.Dir()}
+	plan.Run = &check.RunInfo{ID: e.run.ID, Dir: e.run.Dir(), Rework: e.reworked(addr)}
 	findings := "" // why the previous attempt did not pass
 	hasWork := true
 	// A person asked for the work of this step again: it starts with the
@@ -414,7 +469,7 @@ func (e *execution) step(addr factory.Address, def factory.Step, rework string) 
 				// The work was done, only not well enough. A resumed run
 				// starts with the gate, in case a person repaired the result.
 				st.WorkDone = true
-				return false, e.fail(st, journal.ReasonGate, fmt.Sprintf("step %s did not pass its gate in %d attempt(s)", addr, settings.MaxAttempts))
+				return false, e.fail(st, journal.ReasonGate, fmt.Sprintf("step %s did not pass its gate in %d attempt(s)", addr, settings.MaxAttempts)+e.wentBack(addr.Loop))
 			}
 
 			if def.Loop != "" {
@@ -500,16 +555,28 @@ func (e *execution) step(addr factory.Address, def factory.Step, rework string) 
 		}
 		e.record(attempt)
 
+		// The work of the step is spent when no further attempt at it can
+		// repair what the gate found.
+		spent := !hasWork || st.Attempts >= settings.MaxAttempts
+		var to factory.Address
+		var why string
+		goesBack := false
+		if result.Status == gate.StatusFail {
+			to, why, goesBack = e.backFrom(addr, settings, result, spent)
+		}
+
 		next := progress.NextRetry
 		switch {
 		case result.Status == gate.StatusPass:
 			next = progress.NextStep
-		case result.Status == gate.StatusPending, !hasWork, st.Attempts >= settings.MaxAttempts:
+		case goesBack:
+			next = progress.NextBack
+		case result.Status == gate.StatusPending, spent:
 			next = progress.NextEnd
 		case def.Loop != "":
 			next = progress.NextLoop
 		}
-		e.emit(progress.GateFinished{Addr: addr, Result: result, Attempt: st.Attempts, MaxAttempts: settings.MaxAttempts, Next: next})
+		e.emit(progress.GateFinished{Addr: addr, Result: result, Attempt: st.Attempts, MaxAttempts: settings.MaxAttempts, Next: next, Back: to})
 
 		switch result.Status {
 		case gate.StatusPass:
@@ -534,9 +601,19 @@ func (e *execution) step(addr factory.Address, def factory.Step, rework string) 
 			return false, e.save()
 		}
 
-		// The gate failed: the findings go back to the work.
+		// The gate failed. Where the settings allow it, the loop goes back
+		// to an earlier step first (ADR-0061).
+		if goesBack {
+			e.returns[e.pass(addr.Loop)]++
+			e.run.Returns = append(e.run.Returns, journal.Return{
+				Seq: attempt.Seq, From: addr.String(), To: to.String(), Why: why, Task: e.taskID(), At: time.Now().UTC(),
+			})
+			e.back = &back{to: to, findings: text.String()}
+			return false, e.save()
+		}
+		// Else the findings go back to the work.
 		if !hasWork {
-			return false, e.fail(st, journal.ReasonGate, fmt.Sprintf("gate %s failed and no installed package gives guidance to this step, so no agent can repair it", addr))
+			return false, e.fail(st, journal.ReasonGate, fmt.Sprintf("gate %s failed and no installed package gives guidance to this step, so no agent can repair it", addr)+e.wentBack(addr.Loop))
 		}
 		st.WorkDone, st.Report = false, ""
 		findings = text.String()
@@ -1066,4 +1143,22 @@ func (c checkEvents) CheckStarted(index int) {
 
 func (c checkEvents) CheckFinished(index int, result gate.CheckResult) {
 	c.e.emit(progress.CheckFinished{Addr: c.addr, Index: index, Result: result})
+}
+
+// sameFolder reports whether two paths name one folder, also when one of
+// them goes through a link.
+func sameFolder(a, b string) bool {
+	if ra, err := filepath.EvalSymlinks(a); err == nil {
+		a = ra
+	}
+	if rb, err := filepath.EvalSymlinks(b); err == nil {
+		b = rb
+	}
+	if abs, err := filepath.Abs(a); err == nil {
+		a = abs
+	}
+	if abs, err := filepath.Abs(b); err == nil {
+		b = abs
+	}
+	return filepath.Clean(a) == filepath.Clean(b)
 }

@@ -228,27 +228,37 @@ func (d Desk) change(by, subject string, folders []string, do func() (string, er
 		if err != nil {
 			return refusal(err)
 		}
-		out.Warnings = warnings(printed)
-		if _, err := ops.Open(d.Workspace, ""); err != nil {
-			out.Errors = lines(err)
-		} else {
-			out.Valid = true
-		}
-		saved, err := ops.CommitPackages(d.Workspace, by, subject, folders...)
-		if err != nil {
-			return refusal(err)
-		}
-		out.Commit = saved.Commit
-		out.Files = append(out.Files, saved.Files...)
-		return nil
+		return d.settle(&out, printed, by, subject, folders)
 	}
-	var err error
-	if d.Idle == nil {
-		err = run()
+	return out, d.idle(run)
+}
+
+// settle ends a change after the package manager ran: it puts what the
+// package manager warned of into out, opens the workspace again and puts
+// every error there (BR-0707), and has the engine commit what was written,
+// also when the factory is not valid (ADR-0050).
+func (d Desk) settle(out *Changed, printed, by, subject string, folders []string) error {
+	out.Warnings = warnings(printed)
+	if _, err := ops.Open(d.Workspace, ""); err != nil {
+		out.Errors = lines(err)
 	} else {
-		err = d.Idle(run)
+		out.Valid = true
 	}
-	return out, err
+	saved, err := ops.CommitPackages(d.Workspace, by, subject, folders...)
+	if err != nil {
+		return refusal(err)
+	}
+	out.Commit = saved.Commit
+	out.Files = append(out.Files, saved.Files...)
+	return nil
+}
+
+// idle runs a change while no run of this program is at work.
+func (d Desk) idle(run func() error) error {
+	if d.Idle == nil {
+		return run()
+	}
+	return d.Idle(run)
 }
 
 // refusal turns an error of the engine into the error that a route answers

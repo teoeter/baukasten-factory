@@ -183,6 +183,9 @@ func (a App) changesCmd(opts *options) *cobra.Command {
 			if err != nil {
 				return err
 			}
+			if s, err = at(opts, s, run); err != nil {
+				return err
+			}
 			change, err := s.FileChange(run, file)
 			if err != nil {
 				return err

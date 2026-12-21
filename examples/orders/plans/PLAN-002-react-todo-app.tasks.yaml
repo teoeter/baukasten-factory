@@ -1,0 +1,18 @@
+apiVersion: fgc/v1alpha1
+kind: Tasks
+tasks:
+  - id: T1
+    title: Restore the Go planner of PLAN-001
+    covers: [UC-004]
+    files: [app/tasks.go, app/tasks_test.go, app/acceptance/uc004_plan_tasks_of_the_day_test.go]
+    needs: []
+  - id: T2
+    title: React project and todo logic
+    covers: [UC-005, UC-006, UC-007]
+    files: [app/web/package.json, app/web/vite.config.js, app/web/index.html, app/web/src/todos.js, app/web/src/todos.test.js]
+    needs: [T1]
+  - id: T3
+    title: React todo screen
+    covers: [UC-005, UC-006, UC-007, UC-008]
+    files: [app/web/src/main.jsx, app/web/src/App.jsx, app/web/src/App.test.jsx]
+    needs: [T2]

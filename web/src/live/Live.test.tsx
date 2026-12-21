@@ -1,7 +1,7 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
-import { copyOfRun, exampleFactory, exampleNotFound, exampleOf, exampleRun } from "../api/examples";
-import type { Factory, Run } from "../api/types";
+import { copyOfRun, exampleFactory, exampleNotFound, exampleOf, exampleRun, exampleRuns, exampleSetup, runAtWork } from "../api/examples";
+import type { Factory, Run, Setup } from "../api/types";
 import { screenIs, text } from "../ui/testing";
 import { Live } from "./Live";
 
@@ -12,7 +12,7 @@ afterEach(() => {
 
 // webApi stands in for the web API. It gives the factory and the run, or a
 // 404 for the run when run is undefined, and lets a test send a new state.
-function webApi(factory: Factory | undefined, run: Run | undefined) {
+function webApi(factory: Factory | undefined, run: Run | undefined, setup: Setup = exampleSetup) {
   let send: (run: Run) => void = () => {};
   const asked: string[] = [];
   vi.stubGlobal(
@@ -24,6 +24,9 @@ function webApi(factory: Factory | undefined, run: Run | undefined) {
           throw new TypeError("Failed to fetch");
         }
         return new Response(JSON.stringify(factory));
+      }
+      if (path === "/api/v1/setup") {
+        return new Response(JSON.stringify(setup));
       }
       if (/^\/api\/v1\/runs\/[^/]+$/.test(path)) {
         return run
@@ -131,7 +134,8 @@ test("a run by its id that is not there says so", async () => {
 });
 
 test("a factory that is not valid shows every error and no map", async () => {
-  webApi({ ...exampleFactory, valid: false, errors: ["factory.yaml: entry names no loop", "demo: contract.yaml is missing"], steps: [] }, exampleRun);
+  const errors = ["factory.yaml: entry names no loop", "demo: contract.yaml is missing"];
+  webApi({ ...exampleFactory, valid: false, errors, steps: [] }, exampleRun, { ...exampleSetup, state: "not_valid", manifest: true, packages: ["./packages/demo"], errors, like: [] });
 
   render(<Live runId="latest" />);
 
@@ -139,6 +143,22 @@ test("a factory that is not valid shows every error and no map", async () => {
   expect(alert.textContent).toContain("The factory of this workspace is not valid");
   expect(alert.textContent).toContain("factory.yaml: entry names no loop");
   expect(alert.textContent).toContain("demo: contract.yaml is missing");
+  expect(screen.queryByRole("img")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Set up this workspace" })).toBeNull();
+});
+
+test("a workspace without a factory asks to be set up", async () => {
+  const { asked } = webApi({ ...exampleFactory, valid: false, errors: exampleSetup.errors, steps: [] }, undefined);
+
+  render(<Live runId="latest" person="ana" />);
+
+  expect(await screen.findByRole("heading", { level: 2, name: "This workspace has no factory yet" })).toBeDefined();
+  const choice = screen.getByRole("group", { name: "Take the packages of" });
+  expect(within(choice).getAllByRole("radio")).toHaveLength(exampleSetup.like.length);
+  expect(choice.textContent).toContain("orders");
+  expect(choice.textContent).toContain("go-factory, spec-as-code, go-tdd, code-review, sign-off");
+  expect(screen.getByRole("button", { name: "Set up this workspace" })).toBeDefined();
+  expect(asked).toContain("/api/v1/setup");
   expect(screen.queryByRole("img")).toBeNull();
 });
 
@@ -209,4 +229,35 @@ test("on a narrow screen the steps are one line from top to bottom, and the step
   fireEvent.click(screen.getByRole("button", { name: "specify, passed" }));
 
   expect(screen.getByRole("complementary", { name: "The step specify" })).toBeDefined();
+});
+
+test("the row of the runs at work stands above the run, and a narrow screen has it too", async () => {
+  webApi(exampleFactory, exampleRun);
+  const refund = runAtWork("20261219-124100-b2c3", "Refund an order", "2026-12-19T12:41:00Z", 1);
+  const atWork = [refund, exampleRuns.runs[0]];
+
+  const { unmount } = render(<Live runId="latest" atWork={atWork} />);
+
+  await screen.findByRole("heading", { level: 1, name: "Cancel an order" });
+  const row = screen.getByRole("navigation", { name: "Runs at work" });
+  expect(within(row).getByRole("link", { name: "Cancel an order, 2 of 5 steps passed" }).getAttribute("aria-current")).toBe("page");
+  expect(within(row).getByRole("link", { name: "Refund an order, 1 of 5 steps passed" }).getAttribute("aria-current")).toBeNull();
+  // The row comes before the name of the run.
+  const title = screen.getByRole("heading", { level: 1, name: "Cancel an order" });
+  expect(row.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  unmount();
+
+  screenIs(true);
+  render(<Live runId="latest" atWork={atWork} />);
+  await screen.findByRole("heading", { level: 1, name: "Cancel an order" });
+  expect(screen.getByRole("navigation", { name: "Runs at work" })).toBeDefined();
+});
+
+test("without a list of the runs at work the live view shows no row", async () => {
+  webApi(exampleFactory, exampleRun);
+
+  render(<Live runId="latest" />);
+
+  await screen.findByRole("heading", { level: 1, name: "Cancel an order" });
+  expect(screen.queryByRole("navigation", { name: "Runs at work" })).toBeNull();
 });

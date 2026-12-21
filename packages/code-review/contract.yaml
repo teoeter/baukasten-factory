@@ -13,28 +13,38 @@ components:
   code-review:
     type: instruction
     description: How to review a change against its specification and repair what the review finds.
-    # The reviewer runs the tests after each repair.
-    tools: ["Bash(go *)", "Bash(gofmt *)"]
+    # The reviewer runs the tests after each repair. It can see what the
+    # change did to the code, and put a file that was there before the
+    # change back as it was.
+    tools: ["Bash(go *)", "Bash(gofmt *)", "Bash(git status *)", "Bash(git diff *)", "Bash(git restore app/*)"]
 
+  # The judge reads every use case and all of the code, so that it can
+  # follow a flow through the code. It scores only what the diff of the
+  # change touched: the rest is not this change's to repair.
   code-quality:
     type: judge
-    description: The code does what the use cases say, and a person can read it.
+    description: The code of the change does what the use cases say, and a person can read it.
     artifacts: ["specs/use-cases/*.md", "specs/business-rules/*.md", "app/**/*.go"]
+    context: [diff]
     judge:
       rubric: checks/code-quality/rubric.md
       threshold: 0.75
+      model: opus
 
   # The code-quality judge asks whether the code is good. This one asks
   # whether it is the code that was ordered.
   scope:
     type: judge
     description: "The change does what the request asks for: all of it, and only it."
-    artifacts: ["specs/**/*.md", "app/**/*.go"]
+    # Every changed file under app/, in whatever language: a request can ask
+    # for more than Go, and what the judge does not see it reports as missing.
+    artifacts: ["specs/**/*.md", "app/**/*"]
     only: changed
     context: [request, diff]
     judge:
       rubric: checks/scope/rubric.md
       threshold: 0.8
+      model: opus
 
 extends:
   # The review step reads the change as a whole. The judge scores the result

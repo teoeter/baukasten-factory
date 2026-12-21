@@ -19,7 +19,8 @@ const lockFile = "apm.lock.yaml"
 
 // Origin says what a new run starts from: the commit of the workspace, the
 // installed packages and the engine. changed lists the files of the
-// workspace that differ from the commit, as git names them. It is empty when
+// workspace that differ from the commit, named from the workspace. A folder
+// that is all new is named alone, with a slash at its end. It is empty when
 // the workspace is not in a git repository or the repository has no commit:
 // then there is nothing to compare with.
 func Origin(workspace string) (start journal.Origin, changed []string) {
@@ -34,13 +35,28 @@ func Origin(workspace string) (start journal.Origin, changed []string) {
 	}
 	start.Commit = strings.TrimSpace(head)
 	// The records of runs and approvals are not part of the work.
-	status, err := git(workspace, "status", "--porcelain", "--", ".", ":(exclude).factory")
+	// With -z git quotes no name and ends each entry with a zero byte.
+	status, err := git(workspace, "status", "--porcelain", "-z", "--", ".", ":(exclude).factory")
 	if err != nil {
 		return start, nil
 	}
-	for _, line := range strings.Split(strings.TrimRight(status, "\n"), "\n") {
-		if len(line) > 3 {
-			changed = append(changed, line[3:])
+	// Git names a file from the root of the repository. The workspace can
+	// be a folder below it.
+	prefix, _ := git(workspace, "rev-parse", "--show-prefix")
+	prefix = strings.TrimRight(prefix, "\n")
+	entries := strings.Split(status, "\x00")
+	for i := 0; i < len(entries); i++ {
+		entry := entries[i]
+		if len(entry) <= 3 {
+			continue
+		}
+		name := strings.TrimPrefix(entry[3:], prefix)
+		if name == "" {
+			name = "./" // the workspace itself is all new
+		}
+		changed = append(changed, name)
+		if strings.ContainsAny(entry[:2], "RC") {
+			i++ // the name before the move follows as an entry of its own
 		}
 	}
 	start.Dirty = len(changed) > 0

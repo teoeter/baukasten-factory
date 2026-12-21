@@ -105,6 +105,17 @@ func LogDecision(workspace string, d Decided) error {
 	return file.Close()
 }
 
+// AppendDecisions adds decisions to the log of a workspace, in the order
+// given: those of a run workspace when it is removed (ADR-0067).
+func AppendDecisions(workspace string, decided []Decided) error {
+	for _, d := range decided {
+		if err := LogDecision(workspace, d); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // Decisions reads the log of decisions, the oldest first. A workspace
 // without a log has none.
 func Decisions(workspace string) ([]Decided, error) {

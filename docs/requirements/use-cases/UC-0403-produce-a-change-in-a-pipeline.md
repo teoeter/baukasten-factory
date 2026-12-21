@@ -52,6 +52,7 @@ The pipeline runs the factory alone from a request, with no person in the run an
 
 ## Business rules
 - BR-0207
+- BR-0224
 - BR-0403
 - BR-0404
 - BR-0406

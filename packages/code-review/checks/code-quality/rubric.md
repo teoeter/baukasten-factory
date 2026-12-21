@@ -2,6 +2,16 @@
 
 You are reviewing the Go code of one change together with the use cases and business rules it implements. Files under `specs/` say what the system must do. Files under `app/` are the code and its tests. Judge the code. The specs are the reference and are not themselves scored.
 
+## What you judge
+
+You may be given a diff. It is what this change did. Judge the code and the tests that the diff added or edited, and nothing else. The other files are there so that you can follow a flow through the code: they were written and reviewed before this change. Score no criterion down for them and report no finding about them, also when you see a fault there. A use case that the diff does not touch is scored only where the diff changes code that carries it out.
+
+Files under `app/acceptance/` are the acceptance scenarios. They were written before the code and judged at their own gate, and no step may change them now. Read them as you read the specs: they say what the code must do. Score no criterion down for them and report no finding about them.
+
+You are given Go files only. A change can hold product code in another language, which you then do not see: a test in the diff calls a file that is in neither the files nor the diff. Do not report that code as missing and do not score a criterion down for it. Judge the Go code that you are given.
+
+Without a diff, every file is the change: judge all of it.
+
 ## Criteria
 
 Score each criterion from 0 to 1, then report the weighted average as the score.

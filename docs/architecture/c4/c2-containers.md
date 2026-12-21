@@ -118,8 +118,8 @@ flowchart TB
 | Element | Kind | What it does |
 |---|---|---|
 | Web UI | Container: React and TypeScript | The package `web/`. It runs in the browser of the person and talks only to the web API. It keeps one thing in the browser: the choice of the light or the dark theme. No Go module imports or builds it: ADR-0031. |
-| Web API | Container: Go, program `factory-api` | The module `api/`, built with the modules `core` and `fgc`: ADR-0033. It serves one workspace. Every action on the factory or on a run is an operation of `core/ops` that a command runs too: ADR-0034. It writes nothing below `.factory/` by itself. A run that it starts runs inside its process, with the same runner as a run of `factory`. |
-| Data folder of the web API | Container: files outside the workspace | Which notification a person read, what a person put aside and until when, and which notification went to which channel. Losing it loses no run and no decision: ADR-0037. |
+| Web API | Container: Go, program `factory-api` | The module `api/`, built with the modules `core` and `fgc`: ADR-0033. It serves the workspaces that the operator names, each below an id, and a path without an id means the first: ADR-0066. Every action on the factory or on a run is an operation of `core/ops` that a command runs too: ADR-0034. It writes nothing below `.factory/` by itself. A run that it starts runs inside its process, with the same runner as a run of `factory`. A person adds a workspace to its list in the web UI, below the folder that the operator lets it browse, and the list is kept in the data folder: ADR-0069. |
+| Data folder of the web API | Container: files outside the workspace | Which notification a person read, what a person put aside and until when, and which notification went to which channel. Beside the folders of the workspaces it holds `workspaces.json`, the list of the workspaces that people opened in the web UI: ADR-0069. Losing it loses no run and no decision: ADR-0037. |
 | Rules file | Container: file of the workspace | The rules of the notifications, under version control with the workspace. The operator lists it among the protected paths of the runner settings: ADR-0037, ADR-0044. |
 | Sign-in proxy | External system | Sets the header that names the person. Without it the web API listens on the local machine only: ADR-0036. |
 | Chat channel | External system | One address that takes a message as an HTTP request. The address is given to the program when it starts and is in no file of the workspace. |
@@ -161,6 +161,47 @@ flowchart TB
 | Service worker | Container: script of the extension | Makes every request to the forge, to the web API and to the comments of the ticket system, with the cookies of the browser: ADR-0056. An alarm wakes it once a minute while a run is at work: ADR-0060. |
 | Settings and runs | Container: local storage of the extension | The addresses, the projects and the choices of the person, and for each ticket its run with the last state. No secret: BR-0802. Losing it loses no run: the pipeline and the comment stay. |
 
+## Several runs at once
+
+The engine, the commands of `factory` and the web API have this part. The web UI, the workbench and the browser extension do not show it yet: the open items say what is left. A run works in one workspace, and a workspace holds one run at work. A second run at the same time works in a run workspace: a worktree of the same repository that the engine makes for that run. The workspace in which the run was asked for is its home workspace.
+
+```mermaid
+flowchart TB
+    requester["Requester<br/>[Person]"]
+
+    subgraph repository["One repository"]
+        home["Home workspace<br/>[Folder: the checkout of the person]"]
+        homestore[("Run store of the home workspace<br/>[.factory/]")]
+        rw1["Run workspace of run A<br/>[Folder: a worktree at the commit of the home workspace]"]
+        store1[("Run store of run A<br/>[.factory/ with the lock and the name of the home workspace]")]
+        rw2["Run workspace of run B<br/>[Folder: a worktree]"]
+        store2[("Run store of run B<br/>[.factory/]")]
+        git[("Repository<br/>[one object store, the branches of the runs]")]
+    end
+
+    faces["factory, or the web API<br/>[Program]"]
+
+    requester -->|starts a run and asks for a run workspace| faces
+    faces -->|the operations: read the limit, count the locks| homestore
+    faces -->|the operations: add a worktree, copy the installed packages| rw1
+    faces -->|a runner works in, and holds the lock of| store1
+    faces -->|a second runner works in, and holds the lock of| store2
+    rw1 -->|the release commit on factory/run A| git
+    rw2 -->|the release commit on factory/run B| git
+    home -->|shares| git
+    faces -->|when a run workspace is removed: moves the records to| homestore
+```
+
+| Element | Kind | What it does |
+|---|---|---|
+| Home workspace | Container: folder | The workspace in which a person asks for a run. Its runner settings hold `max_runs`, the limit of the runs at once, which is 1 without the value: ADR-0065. It can hold changes that are not committed while runs work in its run workspaces. |
+| Run workspace | Container: folder, a worktree | A workspace in full that the engine makes for one run: the files of the commit of the home workspace, and a copy of what the package manager installed there. It is in a folder beside the root of the repository. Every operation works in it as in any workspace: ADR-0064. |
+| Lock | Container: file of a run store | Held by the runner from the start of a run until it ends, stops or waits. The operating system frees it when the program dies. It says that a run is at work, and the engine counts the locks against the limit: ADR-0065. |
+| Run store of a run workspace | Container: files | The record of the run while its run workspace exists, and the name of its home workspace. When the run workspace is removed, the engine moves the records and the decisions to the run store of the home workspace first: ADR-0067. |
+| Web API | Container: Go, program `factory-api` | Serves each home workspace that the operator names, with its run workspaces, below an id of the workspace. A path without an id means the first: ADR-0066. |
+
+A job of the pipeline has one checkout and starts one run in it. It asks for no run workspace, so nothing here changes how a pipeline runs: BR-0224.
+
 ## Decisions
 
 - [ADR-0005](../adr/ADR-0005-the-engine-is-one-go-program.md): why the engine is one Go binary, and the programs of the packages are not part of it.
@@ -168,7 +209,12 @@ flowchart TB
 - [ADR-0031](../adr/ADR-0031-the-web-ui-is-a-package-of-its-own.md): why the web UI is a package that no Go module imports or builds.
 - [ADR-0033](../adr/ADR-0033-the-web-ui-reaches-the-engine-through-a-web-api-of-its-own.md): why the web API is a module and a program of its own.
 - [ADR-0034](../adr/ADR-0034-the-web-api-is-a-third-face-of-the-one-layer-of-operations.md): why the web API reaches the stores only through the operations.
-- [ADR-0037](../adr/ADR-0037-the-web-api-serves-one-workspace-and-keeps-its-own-state-outside-the-run-store.md): why the web API keeps its state outside the run store.
+- [ADR-0037](../adr/ADR-0037-the-web-api-serves-one-workspace-and-keeps-its-own-state-outside-the-run-store.md): why the web API keeps its state outside the run store. ADR-0066 supersedes it and keeps that half.
+- [ADR-0063](../adr/ADR-0063-several-runs-work-at-once-each-in-a-workspace-of-its-own.md): why several runs work at once only with a workspace each.
+- [ADR-0064](../adr/ADR-0064-a-run-workspace-is-a-worktree-with-the-packages-of-its-home-workspace.md): why a run workspace is a worktree that holds a workspace in full.
+- [ADR-0065](../adr/ADR-0065-a-lock-says-that-a-run-is-at-work-and-the-runner-settings-limit-the-runs-at-once.md): why a lock says that a run is at work.
+- [ADR-0066](../adr/ADR-0066-the-web-api-serves-the-workspaces-that-the-operator-names.md): why one web API serves several workspaces.
+- [ADR-0067](../adr/ADR-0067-the-records-of-a-run-workspace-move-to-its-home-workspace-when-it-is-removed.md): why the records move home when a run workspace is removed.
 - [ADR-0006](../adr/ADR-0006-packages-come-from-apm.md): why APM fills `apm_modules/`, `.claude/` and the lockfile.
 - [ADR-0008](../adr/ADR-0008-a-validator-speaks-json.md): why a check is a program that reads and prints JSON.
 - [ADR-0009](../adr/ADR-0009-agents-and-judges-run-on-claude-code.md): why the engine starts the Claude Code CLI for agents and judges.

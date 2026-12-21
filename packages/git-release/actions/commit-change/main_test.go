@@ -386,3 +386,32 @@ func TestOutsideARunTheActionRefuses(t *testing.T) {
 
 	refused(t, protocol.Request{Workspace: ws}, "commit-change works inside a run only.")
 }
+
+// A run workspace is a worktree with no branch. The release makes the
+// branch of the run there, and the checkout that the worktree came from
+// stays on its own branch (ADR-0064).
+func TestTheChangeIsCommittedOnABranchOfTheRunInAWorktree(t *testing.T) {
+	home := repo(t, true)
+	tree := filepath.Join(t.TempDir(), runID)
+	git(t, home, "worktree", "add", "--detach", "--quiet", tree, "HEAD")
+	req := request(t, tree, fullRun(t, tree))
+	change(t, tree)
+
+	done(t, req)
+
+	if got := git(t, tree, "branch", "--show-current"); got != "factory/"+runID {
+		t.Errorf("the worktree is on %q, want factory/%s", got, runID)
+	}
+	if got := git(t, tree, "status", "--porcelain"); got != "" {
+		t.Errorf("status of the worktree = %q, want a clean working copy", got)
+	}
+	if got := git(t, home, "branch", "--show-current"); got != "main" {
+		t.Errorf("the checkout is on %q, want it to stay on main", got)
+	}
+	if got := git(t, home, "show", "--name-only", "--format=", "factory/"+runID); got != "app.txt\nsearch.txt" {
+		t.Errorf("the commit of the branch, read from the checkout, holds %q; want app.txt and search.txt", got)
+	}
+	if got := git(t, home, "status", "--porcelain"); got != "" {
+		t.Errorf("the checkout has changes: %q", got)
+	}
+}

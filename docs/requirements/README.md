@@ -73,7 +73,7 @@ This directory says what Baukasten Factory does, reverse engineered from its doc
 | [BR-0204](business-rules/BR-0204-a-run-stops-at-its-cost-limit.md) | A run stops when it reaches its cost limit | 5 |
 | [BR-0205](business-rules/BR-0205-a-denied-tool-stays-denied.md) | A denied tool stays denied when a package asks for it | 3 |
 | [BR-0206](business-rules/BR-0206-a-run-continues-at-the-first-step-not-passed.md) | A run continues at the first step that is not done | 7 |
-| [BR-0207](business-rules/BR-0207-every-command-works-without-a-terminal.md) | Every command works without a terminal and reports with an exit code | 13 |
+| [BR-0207](business-rules/BR-0207-every-command-works-without-a-terminal.md) | Every command works without a terminal and reports with an exit code | 16 |
 | [BR-0208](business-rules/BR-0208-a-run-starts-from-a-clean-workspace.md) | A run starts from a workspace without uncommitted changes | 2 |
 | [BR-0209](business-rules/BR-0209-a-failed-action-is-a-failed-gate.md) | A failed action is treated as a failed gate | 2 |
 | [BR-0210](business-rules/BR-0210-the-runner-settings-come-from-one-file.md) | The runner settings of a run come from one file | 4 |
@@ -85,31 +85,44 @@ This directory says what Baukasten Factory does, reverse engineered from its doc
 | [BR-0216](business-rules/BR-0216-a-run-waits-for-a-person-until-a-person-decides-or-leaves-it.md) | A run waits for a person until a person decides it or leaves it | 3 |
 | [BR-0217](business-rules/BR-0217-a-settings-file-that-the-factory-writes-is-committed-alone.md) | A settings file that the factory writes for a person is committed alone | 4 |
 | [BR-0218](business-rules/BR-0218-a-change-of-the-packages-is-committed-as-one-commit.md) | A change of the packages that the factory commits is one commit of the files of the package manager | 3 |
+| [BR-0219](business-rules/BR-0219-a-failed-check-sends-the-run-back-to-the-step-that-its-settings-name.md) | A failed check sends the run back to the step that its settings name | 2 |
+| [BR-0220](business-rules/BR-0220-a-step-that-cannot-repair-its-findings-sends-its-loop-back.md) | A step that cannot repair its findings sends its loop back to its first step | 2 |
+| [BR-0221](business-rules/BR-0221-a-loop-goes-back-at-most-as-often-as-its-settings-allow.md) | A loop goes back at most as often as the runner settings allow | 2 |
+| [BR-0222](business-rules/BR-0222-a-workspace-holds-one-run-at-work.md) | A workspace holds one run at work | 5 |
+| [BR-0223](business-rules/BR-0223-the-runs-at-work-stay-within-the-limit-of-the-runner-settings.md) | The runs at work at once stay within the limit of the runner settings | 3 |
+| [BR-0224](business-rules/BR-0224-a-run-works-in-the-workspace-it-is-started-in-unless-a-run-workspace-is-asked-for.md) | A run works in the workspace it is started in unless a run workspace is asked for | 3 |
+| [BR-0225](business-rules/BR-0225-a-run-workspace-has-the-commit-and-the-packages-of-its-home-workspace.md) | A run workspace has the commit and the packages of its home workspace | 1 |
+| [BR-0226](business-rules/BR-0226-the-record-of-a-run-is-kept-when-its-run-workspace-is-removed.md) | The record of a run is kept when its run workspace is removed | 1 |
+| [BR-0227](business-rules/BR-0227-a-check-is-told-when-its-step-runs-again-after-a-return.md) | A check is told when its step runs again after a return | 1 |
 | [BR-0301](business-rules/BR-0301-no-agent-changes-what-judges-it.md) | No agent changes what judges it | 4 |
 | [BR-0302](business-rules/BR-0302-a-change-to-a-protected-file-ends-the-run.md) | A change to a protected file ends the run without a retry | 4 |
 | [BR-0303](business-rules/BR-0303-an-agent-cannot-change-what-its-step-protects.md) | An agent cannot change the files its step protects | 4 |
 | [BR-0304](business-rules/BR-0304-a-prompt-of-a-person-lifts-no-protection.md) | A prompt of a person lifts no protection of its step | 1 |
 | [BR-0401](business-rules/BR-0401-an-approval-holds-for-its-content-only.md) | An approval holds only for the content it was given for | 4 |
 | [BR-0402](business-rules/BR-0402-only-a-person-records-an-approval.md) | Only a person records an approval | 4 |
-| [BR-0403](business-rules/BR-0403-a-release-commits-on-a-branch-of-the-run.md) | A release commits the change on a branch of the run | 2 |
+| [BR-0403](business-rules/BR-0403-a-release-commits-on-a-branch-of-the-run.md) | A release commits the change on a branch of the run | 3 |
 | [BR-0404](business-rules/BR-0404-the-factory-does-not-push.md) | The factory does not push and opens no merge request | 3 |
 | [BR-0405](business-rules/BR-0405-an-approval-is-asked-for-after-the-checks-pass.md) | An approval is asked for only when no blocking check failed | 5 |
 | [BR-0406](business-rules/BR-0406-a-job-fetches-only-from-inputs.md) | A job of the pipeline fetches only from sources that an input names | 2 |
-| [BR-0407](business-rules/BR-0407-every-decision-of-a-person-is-kept.md) | Every decision of a person is kept | 2 |
+| [BR-0407](business-rules/BR-0407-every-decision-of-a-person-is-kept.md) | Every decision of a person is kept | 3 |
 | [BR-0501](business-rules/BR-0501-only-the-engine-records-task-status.md) | Only the engine records the status of a task | 1 |
 | [BR-0502](business-rules/BR-0502-tasks-run-one-after-another.md) | Tasks run one after another | 1 |
 | [BR-0601](business-rules/BR-0601-no-agent-changes-an-intent.md) | No agent changes an intent | 1 |
 | [BR-0602](business-rules/BR-0602-an-intent-is-saved-in-the-folder-of-the-intents.md) | An intent is saved only in the folder of the intents | 2 |
 | [BR-0603](business-rules/BR-0603-a-model-reviews-only-an-intent-that-meets-the-rules.md) | A model reviews an intent only when it meets the rules | 1 |
 | [BR-0604](business-rules/BR-0604-the-review-of-an-intent-passes-at-a-fixed-score.md) | The review of an intent passes at a fixed score | 1 |
-| [BR-0701](business-rules/BR-0701-the-web-api-offers-no-action-that-a-command-does-not-have.md) | The web API offers no action that a command does not have | 10 |
-| [BR-0702](business-rules/BR-0702-the-web-api-acts-only-for-a-named-person.md) | The web API acts only for a person whom the environment of the operator names | 2 |
+| [BR-0701](business-rules/BR-0701-the-web-api-offers-no-action-that-a-command-does-not-have.md) | The web API offers no action that a command does not have | 12 |
+| [BR-0702](business-rules/BR-0702-the-web-api-acts-only-for-a-named-person.md) | The web API acts only for a person whom the environment of the operator names | 4 |
 | [BR-0703](business-rules/BR-0703-the-web-api-listens-beyond-the-local-machine-only-with-a-sign-in-proxy.md) | The web API listens beyond the local machine only behind a sign-in proxy | 1 |
 | [BR-0704](business-rules/BR-0704-a-notification-only-tells.md) | A notification only tells | 3 |
 | [BR-0705](business-rules/BR-0705-a-decision-put-aside-keeps-waiting.md) | A decision that a person puts aside keeps waiting | 1 |
 | [BR-0706](business-rules/BR-0706-quiet-hours-hold-back-push-and-chat.md) | Quiet hours hold back push and chat, and nothing is lost | 3 |
-| [BR-0707](business-rules/BR-0707-a-change-of-the-packages-through-the-web-ui-is-validated.md) | A change of the packages through the web UI is validated before it is shown as done | 3 |
+| [BR-0707](business-rules/BR-0707-a-change-of-the-packages-through-the-web-ui-is-validated.md) | A change of the packages through the web UI is validated before it is shown as done | 4 |
 | [BR-0708](business-rules/BR-0708-the-web-api-refuses-a-request-of-another-site.md) | The web API refuses a request of another site | 1 |
+| [BR-0709](business-rules/BR-0709-the-web-api-serves-only-the-workspaces-of-its-list.md) | The web API serves only the workspaces of its list | 2 |
+| [BR-0710](business-rules/BR-0710-the-file-view-reaches-only-the-folders-below-the-root-of-the-operator.md) | The file view reaches only the folders below the root of the operator | 1 |
+| [BR-0711](business-rules/BR-0711-closing-a-workspace-removes-no-file-and-ends-no-run.md) | Closing a workspace removes no file and ends no run | 1 |
+| [BR-0712](business-rules/BR-0712-the-set-up-of-a-workspace-takes-its-packages-from-a-workspace-that-the-web-api-serves.md) | The set up of a workspace takes its packages from a workspace that the web API serves | 1 |
 | [BR-0801](business-rules/BR-0801-the-extension-reaches-only-the-addresses-that-the-person-allowed.md) | The extension reaches only the addresses that the person named and allowed | 4 |
 | [BR-0802](business-rules/BR-0802-the-extension-keeps-no-secret.md) | The extension keeps no secret | 2 |
 | [BR-0803](business-rules/BR-0803-a-ticket-is-sent-only-when-the-person-presses-the-button.md) | A ticket is sent only when the person presses the button | 1 |
@@ -127,7 +140,7 @@ This directory says what Baukasten Factory does, reverse engineered from its doc
 | [UC-0003](use-cases/UC-0003-see-what-each-package-adds-to-each-step.md) | See what each package adds to each step | factory-operator | implemented | 6 | 6 | 6 | `factory plan` |
 | [UC-0004](use-cases/UC-0004-add-or-remove-a-package.md) | Add or remove a package | factory-operator | implemented | 6 | 8 | 5 | `apm install` |
 | [UC-0005](use-cases/UC-0005-use-a-different-factory-definition.md) | Use a different factory definition | factory-operator | implemented | 4 | 10 | 9 | `apm install` |
-| [UC-0006](use-cases/UC-0006-set-the-limits-of-a-run.md) | Set the limits of a run | factory-operator | implemented | 9 | 13 | 12 | `factory produce --runner <file>` |
+| [UC-0006](use-cases/UC-0006-set-the-limits-of-a-run.md) | Set the limits of a run | factory-operator | implemented | 12 | 15 | 15 | `factory produce --runner <file>` |
 | [UC-0101](use-cases/UC-0101-get-the-brief-of-a-step.md) | Get the brief of a step | requester | implemented | 2 | 6 | 5 | `factory step --loop <loop> --step <step>` |
 | [UC-0102](use-cases/UC-0102-run-the-gate-of-a-step.md) | Run the gate of a step | requester | implemented | 14 | 18 | 17 | `factory gate --loop <loop> --step <step>` |
 | [UC-0103](use-cases/UC-0103-run-all-gates-in-order.md) | Run all gates in the order of the factory | requester | implemented | 10 | 8 | 5 | `factory run` |
@@ -136,7 +149,7 @@ This directory says what Baukasten Factory does, reverse engineered from its doc
 | [UC-0202](use-cases/UC-0202-check-an-intent.md) | Check an intent | requester | implemented | 3 | 13 | 10 | `factory intent lint <file>` |
 | [UC-0203](use-cases/UC-0203-draft-an-intent-from-a-ticket.md) | Draft an intent from a ticket | requester | implemented | 2 | 10 | 8 | `factory intent draft <file\|->` |
 | [UC-0204](use-cases/UC-0204-clarify-an-intent-by-interview.md) | Clarify an intent by interview | requester | implemented | 0 | 8 | 6 | `factory ui` |
-| [UC-0301](use-cases/UC-0301-produce-a-change-from-a-request.md) | Produce a change from a request | requester | implemented | 14 | 28 | 28 | `factory produce "<request>"` |
+| [UC-0301](use-cases/UC-0301-produce-a-change-from-a-request.md) | Produce a change from a request | requester | implemented | 19 | 32 | 32 | `factory produce "<request>"` |
 | [UC-0302](use-cases/UC-0302-build-a-change-task-by-task.md) | Build a change task by task | requester | implemented | 8 | 13 | 11 | `factory produce "<request>"` |
 | [UC-0303](use-cases/UC-0303-watch-a-run.md) | Watch a run | requester | implemented | 1 | 15 | 14 | `factory produce --progress auto\|live\|plain` |
 | [UC-0304](use-cases/UC-0304-stop-and-continue-a-run.md) | Stop and continue a run | requester | implemented | 2 | 11 | 11 | `factory produce "<request>" --until <loop/step>` |
@@ -146,9 +159,12 @@ This directory says what Baukasten Factory does, reverse engineered from its doc
 | [UC-0308](use-cases/UC-0308-raise-the-cost-limit-of-a-run-that-stopped-at-it.md) | Raise the cost limit of a run that stopped at it | factory-operator | implemented | 7 | 3 | 3 | `factory limits --run <usd>` |
 | [UC-0309](use-cases/UC-0309-prompt-a-running-agent.md) | Prompt a running agent | requester | implemented | 4 | 6 | 6 | `factory prompt` |
 | [UC-0310](use-cases/UC-0310-stop-a-run-after-its-current-step.md) | Stop a run after its current step | requester | implemented | 5 | 4 | 4 | `factory stop` |
+| [UC-0311](use-cases/UC-0311-produce-several-changes-at-once.md) | Produce several changes at once | requester | implemented | 6 | 8 | 8 | `factory produce --run-workspace` |
+| [UC-0312](use-cases/UC-0312-see-and-steer-the-runs-of-every-run-workspace.md) | See and steer the runs of every run workspace from the home workspace | requester | implemented | 2 | 7 | 7 | `factory status --all` |
+| [UC-0313](use-cases/UC-0313-remove-the-run-workspace-of-a-run.md) | Remove the run workspace of a run | requester | implemented | 4 | 6 | 6 | `factory workspaces remove <run-id>` |
 | [UC-0401](use-cases/UC-0401-approve-or-reject-a-change-at-a-gate.md) | Approve or reject a change at a gate | approver | implemented | 5 | 15 | 13 | `factory approve` |
 | [UC-0402](use-cases/UC-0402-release-a-change-as-one-commit.md) | Release a change as one commit | requester | implemented | 4 | 9 | 5 | `factory produce` |
-| [UC-0403](use-cases/UC-0403-produce-a-change-in-a-pipeline.md) | Produce a change in a pipeline | pipeline | implemented | 4 | 9 | 0 | `factory-produce` |
+| [UC-0403](use-cases/UC-0403-produce-a-change-in-a-pipeline.md) | Produce a change in a pipeline | pipeline | implemented | 5 | 9 | 0 | `factory-produce` |
 | [UC-0404](use-cases/UC-0404-hand-a-change-over-as-a-merge-request.md) | Hand a change over as a merge request | pipeline | implemented | 3 | 9 | 0 | `factory-gates` |
 | [UC-0405](use-cases/UC-0405-read-the-summary-of-a-run.md) | Read the summary of a run | reviewer | implemented | 0 | 7 | 3 | `factory summary` |
 | [UC-0406](use-cases/UC-0406-see-everything-that-waits-for-a-person.md) | See everything that waits for a person | approver | implemented | 7 | 8 | 8 | `factory waiting` |
@@ -170,6 +186,10 @@ This directory says what Baukasten Factory does, reverse engineered from its doc
 | [UC-0704](use-cases/UC-0704-set-who-is-told-and-how.md) | Set who is told, and how | factory-operator | implemented | 3 | 6 | 6 | `factory save` |
 | [UC-0705](use-cases/UC-0705-find-a-run-a-step-or-a-package-or-start-an-action.md) | Find a run, a step or a package, or start an action | requester | implemented | 1 | 3 | 3 | web UI only |
 | [UC-0706](use-cases/UC-0706-be-told-by-email-and-on-a-phone.md) | Be told by email and on a phone | approver | planned | 3 | 4 | 0 | none yet |
+| [UC-0707](use-cases/UC-0707-work-with-several-workspaces-in-one-web-ui.md) | Work with several workspaces in one web UI | requester | partial | 4 | 6 | 6 | `factory-api --workspace <dir> --workspace <dir>` |
+| [UC-0708](use-cases/UC-0708-switch-between-the-runs-at-work-by-name.md) | Switch between the runs at work by name | requester | implemented | 1 | 8 | 8 | web UI only |
+| [UC-0709](use-cases/UC-0709-choose-the-workspace-of-a-run-in-a-file-view.md) | Choose the workspace of a run in a file view | requester | implemented | 5 | 18 | 18 | `factory-api --web <dir>`, `--browse <dir>` |
+| [UC-0710](use-cases/UC-0710-set-up-the-factory-of-a-workspace-in-the-web-ui.md) | Set up the factory of a workspace in the web UI | factory-operator | implemented | 3 | 15 | 15 | `apm init`, `apm install` |
 | [UC-0801](use-cases/UC-0801-start-a-run-from-a-ticket.md) | Start a run from a ticket | requester | implemented | 4 | 9 | 9 | browser extension |
 | [UC-0802](use-cases/UC-0802-watch-the-run-of-a-ticket-as-a-graph.md) | Watch the run of a ticket as a graph | requester | implemented | 2 | 8 | 8 | browser extension |
 | [UC-0803](use-cases/UC-0803-set-where-the-extension-sends-a-ticket.md) | Set where the extension sends a ticket | requester | implemented | 2 | 4 | 4 | browser extension |

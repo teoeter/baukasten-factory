@@ -53,6 +53,9 @@ type options struct {
 	json         bool
 	judgeTimeout time.Duration
 	runnerFile   string
+	// runsFolder is where the run workspaces are made. Empty means beside
+	// the root of the repository.
+	runsFolder string
 }
 
 // Run executes the command line and returns the process exit code.
@@ -91,7 +94,9 @@ func (a App) Run(args []string) int {
 	root.AddCommand(a.validateCmd(opts), a.planCmd(opts), a.stepCmd(opts), a.gateCmd(opts), a.runCmd(opts))
 	root.AddCommand(a.produceCmd(opts), a.stopCmd(opts), a.approveCmd(opts), a.statusCmd(opts), a.consoleCmd(opts), a.promptCmd(opts), a.summaryCmd(opts), a.statsCmd(opts), a.intentCmd(opts), a.uiCmd(opts))
 	root.AddCommand(a.waitingCmd(opts), a.leaveCmd(opts), a.decisionsCmd(opts), a.changesCmd(opts))
-	root.AddCommand(a.costsCmd(opts), a.limitsCmd(opts))
+	flags.StringVar(&opts.runsFolder, "runs-folder", "", "where run workspaces are made (default: a folder beside the root of the repository, named after it with -runs at its end)")
+
+	root.AddCommand(a.costsCmd(opts), a.limitsCmd(opts), a.workspacesCmd(opts))
 	root.AddCommand(a.packagesCmd(opts), a.packCmd(opts), a.saveCmd(opts))
 
 	err := root.Execute()

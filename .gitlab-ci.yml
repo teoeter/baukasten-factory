@@ -18,9 +18,10 @@ default:
   interruptible: true
 
 # The Go of the go.mod files. The image sets GOTOOLCHAIN=local, so Go
-# downloads no other version.
+# downloads no other version. Debian 13 (trixie), because the program apm
+# needs glibc 2.38 or later.
 .go:
-  image: golang:1.26-bookworm
+  image: golang:1.26-trixie
 
 # The Node.js of the GitHub workflow.
 .node:

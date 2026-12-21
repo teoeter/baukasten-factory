@@ -70,7 +70,7 @@ flowchart TB
 | Claude Code CLI | External system | The program `claude`. The engine starts `claude -p` once per attempt of a step, as the coding agent, and once per judge with no tools, as the judge model. The intent commands and the interview of the workbench start it too, as the analyst model. |
 | Package manager | External system: APM CLI | `apm install` reads `apm.yml`, copies the packages and writes the lockfile. The engine never starts it. |
 | Go toolchain | External system: `go` | The shipped packages start their programs with `go run`, from the directory of the package. The checks `go-test` and `mutation` of `go-tdd` call `go test` on the workspace. |
-| Pipeline | External system: GitLab CI | Runs the jobs, by default in the image `golang:1.26-bookworm`. |
+| Pipeline | External system: GitLab CI | Runs the jobs, by default in the image `golang:1.26-trixie`. |
 | Forge | External system: GitLab | Receives the branch of the run and holds the merge request. |
 
 The check and action programs speak JSON: the engine writes a request on stdin, the program prints a verdict or a reply on stdout. The field `exec` of the contract names the program. The engine compares the hashes of the protected paths before and after each session of an agent. A change ends the run without a retry.

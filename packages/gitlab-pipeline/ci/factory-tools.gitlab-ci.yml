@@ -31,8 +31,8 @@ spec:
       default: ""
       description: GOPROXY for the build of the engine and for the Go tests of the gates. Empty keeps the setting of the image.
     image:
-      default: golang:1.26-bookworm
-      description: The image of the jobs. It needs Go 1.26 or later, git and curl, and may hold apm, factory and claude.
+      default: golang:1.26-trixie
+      description: The image of the jobs. It needs Go 1.26 or later, git and curl, and glibc 2.38 or later for apm, and may hold apm, factory and claude.
     runner-tags:
       type: array
       default: []

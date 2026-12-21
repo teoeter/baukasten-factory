@@ -48,7 +48,7 @@ spec:
       default: ""
       description: GOPROXY for the build of the engine and the Go tests of the gates. Empty keeps the setting of the image.
     image:
-      default: golang:1.26-bookworm
+      default: golang:1.26-trixie
       description: The image of the jobs.
     runner-tags:
       type: array

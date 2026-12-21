@@ -10,7 +10,7 @@ This guide shows how to run the factory alone in a GitLab job, and how a branch 
 |---|---|
 | GitLab 17.0 or later, Free or higher, GitLab.com or Self-Managed | The files take `inputs` with `include`, generally available since 17.0. The input `intent` in the form of a new pipeline needs 17.11, and in the pipelines API 18.1. An older instance starts a run with the variable `FACTORY_INTENT` |
 | A mirror of the factory on your instance | The jobs are included from it, and clone it to build the engine and to install the packages. It may be the public repository on GitLab.com |
-| A runner with Docker | The jobs use the image of the input `image`, `golang:1.26-bookworm` by default. The engine needs Go 1.26, and the image sets `GOTOOLCHAIN=local`, so Go downloads no other version |
+| A runner with Docker | The jobs use the image of the input `image`, `golang:1.26-trixie` by default. The engine needs Go 1.26, and the image sets `GOTOOLCHAIN=local`, so Go downloads no other version. The program `apm` of APM 0.27 needs glibc 2.38 or later: Debian 13 (trixie) has it, and Debian 12 (bookworm) has not |
 | A Claude account for the job | `factory produce` starts `claude`. The sandbox in which you run the factory injects the key and the tokens |
 | A repository with a factory | `apm.yml`, `apm.lock.yaml` and the packages, as in [Start a new factory](start-a-new-factory.md) |
 
@@ -118,7 +118,7 @@ Every source that a job fetches from is an input of `factory.gitlab-ci.yml` (ADR
 | `apm-installer` | `https://aka.ms/apm-unix` | The install script of APM |
 | `npm-registry` | empty, the setting of the image | The registry of the Claude Code CLI |
 | `goproxy` | empty, the setting of the image | `GOPROXY` for the build of the engine and the Go tests of the gates |
-| `image` | `golang:1.26-bookworm` | The image of the jobs |
+| `image` | `golang:1.26-trixie` | The image of the jobs |
 | `runner-tags` | none | The tags that choose the runners |
 
 Each input becomes a variable of the jobs, such as `FACTORY_VERSION` for `factory-version`. A CI/CD variable of the project with that name wins over the input.

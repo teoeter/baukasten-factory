@@ -39,7 +39,9 @@ factory-produce:
   extends: .factory-tools
   stage: build
   rules:
-    - if: $FACTORY_INTENT && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    # FACTORY_INTENT is always set, empty by default. Beside && an empty
+    # variable counts as true, so the rule asks for one character at least.
+    - if: $FACTORY_INTENT =~ /./ && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
   timeout: 2h
   # One run at a time: two runs would start from the same commit.
   resource_group: factory-produce

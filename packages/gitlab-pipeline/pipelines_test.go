@@ -332,8 +332,10 @@ func checkIntent(t *testing.T, produce, inputs map[string]any) {
 	}
 	job, _ := produce["factory-produce"].(map[string]any)
 	rules, _ := job["rules"].([]any)
-	if len(rules) == 0 || !strings.Contains(rules[0].(map[string]any)["if"].(string), "$FACTORY_INTENT &&") {
-		t.Errorf("factory-produce does not run only when FACTORY_INTENT is set: %v", rules)
+	// FACTORY_INTENT is always set, empty by default, and an empty variable
+	// beside && counts as true: the rule must ask for a character.
+	if len(rules) == 0 || !strings.HasPrefix(rules[0].(map[string]any)["if"].(string), "$FACTORY_INTENT =~ /./ &&") {
+		t.Errorf("factory-produce does not run only when FACTORY_INTENT is not empty: %v", rules)
 	}
 }
 

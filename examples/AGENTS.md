@@ -19,6 +19,6 @@ Each example has its own `apm.yml`, `apm.lock.yaml`, Go module under `app/`, and
 ## Commands
 
 ```sh
-make check-examples    # validate each example and run the gates that need no model
+make check-examples    # validate each example and run the gates that need no model. Needs Node.js: the tests of orders run its web page
 cd examples/orders && ../../bin/factory   # the workbench, after make build
 ```

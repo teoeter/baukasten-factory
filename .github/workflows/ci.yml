@@ -46,6 +46,11 @@ jobs:
         with:
           go-version-file: cli/go.mod
           cache-dependency-path: '**/go.sum'
+      # The acceptance tests of the example orders run the web page of its
+      # app with Node.js. make check-examples installs its dependencies.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
       # The version that docs/run-the-factory.md names as tested.
       - uses: microsoft/apm-action@v1
         with:

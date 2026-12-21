@@ -4,3 +4,6 @@ apm_modules/
 
 # Runs and approvals of the factory
 .factory/
+
+# The dependencies of the web page of the app: `npm ci` in app/web restores them
+app/web/node_modules/

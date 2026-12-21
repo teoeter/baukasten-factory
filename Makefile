@@ -59,6 +59,8 @@ check-packages:
 
 ## check-examples: validate each example and run the gates that need no model
 check-examples: build
+	@# The acceptance tests of orders run the web page of its app with Node.js.
+	cd examples/orders/app/web && { [ -d node_modules ] || npm ci; }
 	cd examples/orders && apm install && $(FACTORY) validate \
 		&& $(FACTORY) gate --loop outer --step specify \
 		&& $(FACTORY) gate --loop outer --step plan \

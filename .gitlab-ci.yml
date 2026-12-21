@@ -49,7 +49,11 @@ examples:
   variables:
     # The version that docs/run-the-factory.md names as tested.
     APM_VERSION: "0.27.0"
+    # The acceptance tests of the example orders run the web page of its app
+    # with Node.js. The version line of the GitHub workflow.
+    NODE_VERSION: "24.11.1"
   before_script:
+    - curl -fsSL "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-x64.tar.gz" | tar -xz -C /usr/local --strip-components=1
     # A job runs as root, and the installer asks root to name the place.
     - curl -sSL https://aka.ms/apm-unix | sh -s -- --prefix "$HOME/.local" "@v${APM_VERSION}"
     - export PATH="$HOME/.local/bin:$PATH"

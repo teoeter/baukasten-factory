@@ -1,0 +1,22 @@
+name: todo
+version: 1.0.0
+description: APM project for todo
+author: Teo
+# Which agent platforms to deploy to.
+# Resolution order: --target flag > this field > auto-detect from filesystem.
+# Accepted values: agent-skills, antigravity, claude, codex, copilot, cursor, gemini, kiro, opencode, windsurf
+targets:
+  - claude
+dependencies:
+  apm:
+    - ../../packages/go-factory
+    - ../../packages/spec-as-code
+    - ../../packages/go-tdd
+    - ../../packages/go-acceptance
+    - ../../packages/tasks
+    - ../../packages/go-security
+    - ../../packages/code-review
+    - ../../packages/sign-off
+  mcp: []
+includes: auto
+scripts: {}

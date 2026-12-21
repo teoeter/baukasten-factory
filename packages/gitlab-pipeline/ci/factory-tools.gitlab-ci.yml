@@ -82,7 +82,9 @@ variables:
       fi
     - |
       if ! command -v apm >/dev/null 2>&1; then
-        curl -sSL "${FACTORY_APM_INSTALLER}" | sh -s -- "@v${FACTORY_APM_VERSION}"
+        # A job often runs as root, and the installer asks root to name
+        # the place. The prefix puts apm into $HOME/.local/bin.
+        curl -sSL "${FACTORY_APM_INSTALLER}" | sh -s -- --prefix "$HOME/.local" "@v${FACTORY_APM_VERSION}"
       fi
     # The engine is three Go modules that find each other by path, so it is
     # built from the clone and not installed with go install (ADR-0029).

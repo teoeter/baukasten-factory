@@ -233,7 +233,7 @@ Nothing in the engine or in the other packages changes.
 
 These points of the GitLab files come from documentation and not from a run. Check them on the first run:
 
-1. The install command of APM: `curl -sSL <apm-installer> | sh -s -- @v<version>`.
+1. The install command of APM: `curl -sSL <apm-installer> | sh -s -- --prefix "$HOME/.local" @v<version>`. The prefix is there because a job runs as root, and the installer of APM installs for root only into a place that is named.
 2. Node.js from the package sources of the image for the Claude Code CLI (`apt-get install nodejs npm`, then `npm install --global @anthropic-ai/claude-code`).
 3. The calls of the merge request API in `factory-merge-request`: the list of open merge requests and the creation.
 4. The inputs: `include:project` with `inputs`, the local includes inside it, which resolve in the mirror, and an empty list for `runner-tags`.

@@ -49,7 +49,8 @@ examples:
     # The version that docs/run-the-factory.md names as tested.
     APM_VERSION: "0.27.0"
   before_script:
-    - curl -sSL https://aka.ms/apm-unix | sh -s -- "@v${APM_VERSION}"
+    # A job runs as root, and the installer asks root to name the place.
+    - curl -sSL https://aka.ms/apm-unix | sh -s -- --prefix "$HOME/.local" "@v${APM_VERSION}"
     - export PATH="$HOME/.local/bin:$PATH"
   script:
     - make check-examples

@@ -1,0 +1,9 @@
+{
+  "kind": "not-valid",
+  "message": "The intent does not meet the rules. Repair each finding and try again.",
+  "errors": [
+    "Give the intent a short title, as `# Intent: claims status self-service`.",
+    "\"tbd\" says nothing. What is different when this is done, said so that someone can observe it.",
+    "Nothing is written here yet. What must hold: rules, deadlines, and what must not change. Write \"None.\" if there are none."
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "id": "20261219-121100-aaaa",
+  "recorded": [
+    {
+      "check": "demo/sign",
+      "files": 4,
+      "digest": "sha256:a16b57f90d298d7bfab34c10b5af3de7777463276c128c31dec77c14e0e110e1"
+    }
+  ],
+  "continued": true,
+  "message": ""
+}

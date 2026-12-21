@@ -1,0 +1,74 @@
+{
+  "q": "review",
+  "actions": [
+    {
+      "kind": "decide",
+      "run": "20261219-121100-aaaa",
+      "title": "Cancel an order",
+      "loop": "outer",
+      "step": "review",
+      "wait": "approval"
+    },
+    {
+      "kind": "decide",
+      "run": "20261218-100000-bbbb",
+      "title": "Refund a cancelled order",
+      "loop": "outer",
+      "step": "review",
+      "wait": "gate"
+    }
+  ],
+  "runs": [
+    {
+      "id": "20261219-121100-aaaa",
+      "title": "Cancel an order",
+      "status": "awaiting-approval",
+      "reason": "",
+      "cost_usd": 0.58,
+      "limit_usd": 10,
+      "sessions": 4,
+      "loop": "outer",
+      "step": "review",
+      "wait": "approval"
+    },
+    {
+      "id": "20261219-090000-eeee",
+      "title": "Export the orders as CSV",
+      "status": "failed",
+      "reason": "gate",
+      "cost_usd": 0.59,
+      "limit_usd": 10,
+      "sessions": 4,
+      "loop": "outer",
+      "step": "review",
+      "wait": ""
+    },
+    {
+      "id": "20261218-100000-bbbb",
+      "title": "Refund a cancelled order",
+      "status": "failed",
+      "reason": "gate",
+      "cost_usd": 1.06,
+      "limit_usd": 10,
+      "sessions": 6,
+      "loop": "outer",
+      "step": "review",
+      "wait": "gate"
+    }
+  ],
+  "steps": [
+    {
+      "run": "20261219-121100-aaaa",
+      "loop": "outer",
+      "step": "review",
+      "state": "awaiting-approval",
+      "checks": 2
+    }
+  ],
+  "packages": [
+    {
+      "name": "strict",
+      "description": "The strict rules of the house for a review."
+    }
+  ]
+}

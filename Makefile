@@ -8,6 +8,8 @@ export GOWORK := off
 
 # The modules of the engine, and the tests of the repository.
 ENGINE := fgc core cli
+# The web API: a module of its own beside the engine (ADR-0033).
+API := api
 REPO := evals docs
 # Every package that ships Go code is a module of its own.
 PACKAGES := $(sort $(patsubst %/go.mod,%,$(wildcard packages/*/go.mod)))
@@ -16,8 +18,8 @@ EXAMPLES := examples/orders examples/shop
 
 FACTORY := $(CURDIR)/bin/factory
 
-.PHONY: all build check fmt check-engine check-repo check-packages check-examples check-web \
-	$(addprefix check-,$(ENGINE) $(REPO))
+.PHONY: all build build-api check fmt check-engine check-repo check-packages check-examples check-web check-extension \
+	$(addprefix check-,$(ENGINE) $(API) $(REPO))
 
 all: check
 
@@ -25,19 +27,23 @@ all: check
 build:
 	cd cli && go build -o $(FACTORY) ./cmd/factory
 
+## build-api: build the program factory-api into bin/factory-api
+build-api:
+	cd api && go build -o $(CURDIR)/bin/factory-api ./cmd/factory-api
+
 ## check: every check of every package
-check: fmt check-engine check-repo check-packages check-examples check-web
+check: fmt check-engine check-api check-repo check-packages check-examples check-web check-extension
 
 ## fmt: fail when gofmt would change a Go file
 fmt:
-	@unformatted="$$(gofmt -l $(ENGINE) $(REPO) packages)"; \
+	@unformatted="$$(gofmt -l $(ENGINE) $(API) $(REPO) packages)"; \
 	test -z "$$unformatted" || { echo "gofmt would change:"; echo "$$unformatted"; exit 1; }
 
 check-engine: $(addprefix check-,$(ENGINE))
 check-repo: $(addprefix check-,$(REPO))
 
-## check-fgc, check-core, check-cli, check-docs: vet and test one module
-$(addprefix check-,$(ENGINE) docs):
+## check-fgc, check-core, check-cli, check-api, check-docs: vet and test one module
+$(addprefix check-,$(ENGINE) $(API) docs):
 	cd $(patsubst check-%,%,$@) && go vet ./... && go test ./...
 
 ## check-evals: vet the evals. They run real models, so `go test` skips them
@@ -65,3 +71,8 @@ check-examples: build
 check-web:
 	@if [ -d web/node_modules ]; then cd web && npm run check; \
 	else echo "web: skipped, run npm ci in web/ first"; fi
+
+## check-extension: typecheck, test and build the browser extension, when its dependencies are installed
+check-extension:
+	@if [ -d extension/node_modules ]; then cd extension && npm run check; \
+	else echo "extension: skipped, run npm ci in extension/ first"; fi

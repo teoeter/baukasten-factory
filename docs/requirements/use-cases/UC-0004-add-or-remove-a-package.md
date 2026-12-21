@@ -143,6 +143,6 @@ Scenario: An extension of a step that the factory lacks never applies
 ```
 
 ## Traceability
-- Commands: `apm install`, `factory validate`, `factory plan`
-- Code: `core/internal/apm/apm.go` (`Installed`), `core/internal/assembly/assembly.go` (`requiredPackages`, `requiredAtSteps`), `core/step`, `core/gate/resolve.go`, `cli/internal/cli/cli.go`
+- Commands: `apm install`, `factory validate`, `factory plan`. `factory packages commit` keeps the change as one commit of the files of the package manager (ADR-0050). In the web UI: the marketplace adds a package and the view of one package removes it (UC-0606, UC-0607).
+- Code: `core/ops/packages.go` (`CommitPackages`), `api/internal/packages` (`Desk.Install`, `Desk.Remove`), with the tests `core/ops/packages_test.go::TestCommitPackagesCommitsTheFilesOfThePackageManagerAlone`, `api/internal/packages/packages_test.go::TestInstallAddsAPackageValidatesAndCommitsTheChangeAlone` and `api/internal/packages/packages_test.go::TestRemoveTakesAPackageAwayAndReportsAFactoryThatIsNotValid`. `core/internal/apm/apm.go` (`Installed`), `core/internal/assembly/assembly.go` (`requiredPackages`, `requiredAtSteps`), `core/step`, `core/gate/resolve.go`, `cli/internal/cli/cli.go`
 - Documents: [Add or remove a package](../../run-the-factory.md#add-or-remove-a-package), [After you change a package](../../run-the-factory.md#after-you-change-a-package)

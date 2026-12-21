@@ -1,14 +1,12 @@
 package cli
 
 import (
-	"cmp"
 	"errors"
 	"fmt"
 	"io"
 	"os"
 	"os/signal"
 	"path/filepath"
-	"slices"
 	"strings"
 	"time"
 
@@ -16,8 +14,6 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/teoeter/baukasten-factory/cli/internal/ui"
-	"github.com/teoeter/baukasten-factory/core/check"
-	"github.com/teoeter/baukasten-factory/core/gate"
 	"github.com/teoeter/baukasten-factory/core/journal"
 	"github.com/teoeter/baukasten-factory/core/ops"
 	"github.com/teoeter/baukasten-factory/core/progress"
@@ -31,8 +27,8 @@ import (
 const latest = ops.Latest
 
 func (a App) produceCmd(opts *options) *cobra.Command {
-	var requestFile, resume, from, until, mode, intent string
-	var allowDirty bool
+	var requestFile, resume, from, until, mode, intent, by string
+	var allowDirty, work bool
 	cmd := &cobra.Command{
 		Use:   "produce [request]",
 		Short: "Run a change through the factory: an agent does the work of each step and the step's gate checks it",
@@ -69,6 +65,9 @@ func (a App) produceCmd(opts *options) *cobra.Command {
 			if intent != "" && (len(args) > 0 || requestFile != "" || resume != "") {
 				return errors.New("--intent takes the place of the request: give one of them")
 			}
+			if work && resume == "" {
+				return errors.New("--work continues a run that failed at a gate: give it with --resume")
+			}
 
 			var run *journal.Run
 			if intent != "" {
@@ -84,6 +83,9 @@ func (a App) produceCmd(opts *options) *cobra.Command {
 				}
 				if !ops.Resumable(run) {
 					return fmt.Errorf("run %s is completed: there is nothing to resume", run.ID)
+				}
+				if _, _, failed := ops.FailedGate(run); work && !failed {
+					return fmt.Errorf("--work gives the findings of a failed gate to the work again, and run %s did not fail at a gate: resume it without --work", run.ID)
 				}
 			} else {
 				if run, err = a.start(s, args, requestFile, allowDirty); err != nil {
@@ -108,7 +110,7 @@ func (a App) produceCmd(opts *options) *cobra.Command {
 				view = ui.Start(ui.Options{Out: tty, Keys: isTerminalFile(os.Stdin), Stop: stop, Base: workingDir()})
 				r.Events = view
 			}
-			err = r.Run(ctx, run, runner.Options{From: fromAddr, Until: untilAddr})
+			err = r.Run(ctx, run, runner.Options{From: fromAddr, Until: untilAddr, By: by, Work: work})
 			if view != nil {
 				// The view gives the terminal back before anything else is
 				// printed. A view that broke does not fail a run: the
@@ -143,9 +145,11 @@ func (a App) produceCmd(opts *options) *cobra.Command {
 	cmd.Flags().StringVar(&requestFile, "request-file", "", "read the change request from this file, such as an intent (see `factory intent`); a dash reads stdin")
 	cmd.Flags().StringVar(&intent, "intent", "", "the change request as one value: the path of an intent file, or the request as text")
 	cmd.Flags().StringVar(&resume, "resume", "", "continue the run with this id, or `latest`")
+	cmd.Flags().BoolVar(&work, "work", false, "with --resume, for a run that failed at a gate: start with the work of that step and give it the findings of the last gate, in place of running the gate first")
 	cmd.Flags().StringVar(&from, "from", "", "start at this step, as loop/step; earlier steps are skipped")
 	cmd.Flags().StringVar(&until, "until", "", "stop after the gate of this step passed, as loop/step")
 	cmd.Flags().BoolVar(&allowDirty, "allow-dirty", false, "start a run also when files of the workspace have changes that are not committed")
+	cmd.Flags().StringVar(&by, "by", person(), "who starts or continues the run; the record of the run keeps the name")
 	cmd.Flags().StringVar(&mode, "progress", progressAuto, "how the run is shown: auto, live (a view that is repainted in the terminal) or plain (one line per event)")
 	return cmd
 }
@@ -183,12 +187,14 @@ func (a App) approveCmd(opts *options) *cobra.Command {
 			case addr.Loop == "" || addr.Step == "":
 				return errors.New("name the gate with both --loop and --step")
 			}
+			// The log of decisions names the run that waits at the gate.
+			forRun := waitingAt(s.Workspace, addr.Loop, addr.Step)
 
 			verb := "approved"
 			if reject {
 				verb = "rejected"
 			}
-			recorded, err := s.Approve(ops.Decision{Addr: addr, Only: only, Reject: reject, Reason: reason, By: by, At: time.Now()})
+			recorded, err := s.Approve(ops.Decision{Addr: addr, Only: only, Reject: reject, Reason: reason, By: by, At: time.Now(), Run: forRun})
 			for _, r := range recorded {
 				fmt.Fprintf(a.Stdout, "%s %s at gate %s for %s: %d file(s)\n", verb, r.Check, addr, by, r.Files)
 			}
@@ -206,7 +212,7 @@ func (a App) approveCmd(opts *options) *cobra.Command {
 	cmd.Flags().StringVar(&only, "check", "", "decide this check only, as package/check")
 	cmd.Flags().BoolVar(&reject, "reject", false, "record a rejection instead of an approval")
 	cmd.Flags().StringVar(&reason, "reason", "", "why; required with --reject")
-	cmd.Flags().StringVar(&by, "by", cmp.Or(os.Getenv("USER"), "unknown"), "who decides")
+	cmd.Flags().StringVar(&by, "by", person(), "who decides")
 	return cmd
 }
 
@@ -237,7 +243,7 @@ func (a App) statusCmd(opts *options) *cobra.Command {
 			pretty, _ := liveView(progressAuto, isTerminal, opts.json, os.Getenv)
 
 			if findings || gateFlag != "" {
-				result, err := gateResult(run, gateFlag)
+				result, err := ops.GateResult(run, gateFlag)
 				if err != nil {
 					return err
 				}
@@ -337,33 +343,6 @@ func (a App) statsCmd(opts *options) *cobra.Command {
 			return nil
 		},
 	}
-}
-
-// gateResult picks the gate result that `status --findings` prints: the
-// newest result of the gate named by flag, or without a flag the newest
-// result that has findings. It is nil when no gate of the run has any.
-func gateResult(run *journal.Run, flag string) (*gate.Result, error) {
-	for _, attempt := range slices.Backward(run.Attempts) {
-		if attempt.Gate == nil {
-			continue
-		}
-		if flag != "" {
-			if attempt.Loop+"/"+attempt.Step == flag {
-				return attempt.Gate, nil
-			}
-			continue
-		}
-		// What an approval check says while it waits is not a finding.
-		for _, c := range attempt.Gate.Checks {
-			if c.Status != check.StatusPending && (len(c.Findings) > 0 || c.Error != "") {
-				return attempt.Gate, nil
-			}
-		}
-	}
-	if flag != "" {
-		return nil, fmt.Errorf("run %s has no result of a gate %s; write it as loop/step", run.ID, flag)
-	}
-	return nil, nil
 }
 
 // start records a new run. Its request is the argument, the text of a file

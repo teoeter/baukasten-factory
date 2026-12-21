@@ -1,0 +1,91 @@
+{
+  "waiting": [
+    {
+      "id": "20261219-121100-aaaa",
+      "kind": "approval",
+      "title": "Cancel an order",
+      "loop": "outer",
+      "step": "review",
+      "since": "2026-12-19T12:17:00Z",
+      "cost_usd": 0.58,
+      "limit_usd": 10,
+      "steps_passed": 4,
+      "steps_total": 5,
+      "states": [
+        "passed",
+        "passed",
+        "passed",
+        "passed",
+        "awaiting-approval"
+      ],
+      "agent": true,
+      "attempts": 1,
+      "max_attempts": 3,
+      "sessions": 4,
+      "files": 4,
+      "asks_again": false,
+      "check": "",
+      "score": null,
+      "threshold": null,
+      "findings": 0
+    },
+    {
+      "id": "20261218-100000-bbbb",
+      "kind": "gate",
+      "title": "Refund a cancelled order",
+      "loop": "outer",
+      "step": "review",
+      "since": "2026-12-18T10:31:00Z",
+      "cost_usd": 1.06,
+      "limit_usd": 10,
+      "steps_passed": 4,
+      "steps_total": 5,
+      "states": [
+        "passed",
+        "passed",
+        "passed",
+        "passed",
+        "failed"
+      ],
+      "agent": true,
+      "attempts": 3,
+      "max_attempts": 3,
+      "sessions": 6,
+      "files": 0,
+      "asks_again": false,
+      "check": "demo/wording",
+      "score": 0.52,
+      "threshold": 0.8,
+      "findings": 8
+    },
+    {
+      "id": "20261218-135000-cccc",
+      "kind": "budget",
+      "title": "List all orders of a customer",
+      "loop": "inner",
+      "step": "verify",
+      "since": "2026-12-18T14:20:00Z",
+      "cost_usd": 10,
+      "limit_usd": 10,
+      "steps_passed": 2,
+      "steps_total": 5,
+      "states": [
+        "passed",
+        "passed",
+        "failed",
+        "todo",
+        "todo"
+      ],
+      "agent": true,
+      "attempts": 2,
+      "max_attempts": 3,
+      "sessions": 4,
+      "files": 0,
+      "asks_again": false,
+      "check": "",
+      "score": null,
+      "threshold": null,
+      "findings": 0
+    }
+  ]
+}

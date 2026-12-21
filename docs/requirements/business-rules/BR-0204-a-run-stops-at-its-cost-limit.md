@@ -19,3 +19,5 @@ Every attempt is a new session that reads the workspace again. The limits contai
 - UC-0006
 - UC-0301
 - UC-0302
+- UC-0308
+- UC-0504

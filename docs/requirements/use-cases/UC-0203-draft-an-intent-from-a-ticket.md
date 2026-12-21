@@ -164,6 +164,6 @@ Scenario: A ticket that says nothing about the outcome gives a draft with a gap
 ```
 
 ## Traceability
-- Commands: `factory intent draft <file|-> [--author <name>]`, `factory ui` (New run: From a ticket)
+- Commands: `factory intent draft <file|-> [--author <name>]`, `factory ui` (New run: From a ticket); the tab `From a ticket` of the sheet `Start a run` of the web UI, which drafts with `POST /intents/draft`
 - Code: `core/ops/intent.go` (`Engine.Draft`, `SaveIntent`), `core/intent/analyst.go` (`Analyst`, `Draft`), `core/intent/claudecli`, `cli/internal/cli/intent.go` (`intentDraftCmd`), `cli/internal/tui/intake.go` (`ticket`), `cli/internal/tui/compose.go`, `cli/internal/tui/call.go`
 - Documents: [Write the intent](../../run-the-factory.md#write-the-intent), [Give the intent in the workbench](../../run-the-factory.md#give-the-intent-in-the-workbench)

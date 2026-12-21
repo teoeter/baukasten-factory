@@ -1,0 +1,4 @@
+{
+  "command": "gate",
+  "output": "gate inner/verify: PASS\n  pass    demo/format (validator, block)"
+}

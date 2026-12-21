@@ -1,0 +1,12 @@
+{
+  "marketplaces": [
+    {
+      "name": "baukasten",
+      "source": "teoeter/baukasten"
+    },
+    {
+      "name": "factory-packages",
+      "source": "acme/factory-packages"
+    }
+  ]
+}

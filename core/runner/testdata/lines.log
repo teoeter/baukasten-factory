@@ -1,0 +1,28 @@
+run 20261219-101500-a1b2
+step outer/specify: agent started, attempt 1 of 3
+step outer/specify: agent finished: 3 turn(s), $0.50, 0s
+gate outer/specify: PASS
+  pass    demo/format (validator, block)
+task T1 (1 of 2): started: Add a task
+step inner/implement: agent started, attempt 1 of 3
+step inner/implement: agent finished: 3 turn(s), $0.50, 0s
+gate inner/implement: PASS
+  no checks attached
+step inner/verify: no guidance installed, no agent started
+gate inner/verify: PASS
+  pass    demo/tests (validator, block)
+task T1 (1 of 2): passed
+task T2 (2 of 2): started: Mark a task as done
+step inner/implement: agent started, attempt 1 of 3
+step inner/implement: agent finished: 3 turn(s), $0.50, 0s
+gate inner/implement: PASS
+  no checks attached
+step inner/verify: no guidance installed, no agent started
+gate inner/verify: PASS
+  pass    demo/tests (validator, block)
+task T2 (2 of 2): passed
+gate outer/build: PASS
+  pass    demo/built (validator, block)
+step outer/review: no guidance installed, no agent started
+gate outer/review: PASS
+  no checks attached

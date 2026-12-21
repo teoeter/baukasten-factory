@@ -75,11 +75,100 @@ flowchart TB
 
 The check and action programs speak JSON: the engine writes a request on stdin, the program prints a verdict or a reply on stdout. The field `exec` of the contract names the program. The engine compares the hashes of the protected paths before and after each session of an agent. A change ends the run without a retry.
 
+## The web UI and the web API
+
+The web UI and the web API are built as far as phase 7 of the roadmap, without email and push: they show the factory and the runs, the web API follows the record of a run for the browser, a person starts, stops and continues a run, reads the console of each session and prompts the agent of a session that runs, the inbox lists every run that waits for a person and records the decision, the costs show what the runs spent and save the cost limits, and the design shows the packages on each step, starts the package manager to add or remove a package, and packs a skill onto a step. The web API works out the notifications from the records, keeps what a person read and put aside in its data folder, and posts to a chat channel. The diagram shows the new containers and the containers above that they use.
+
+```mermaid
+flowchart TB
+    person["Requester, approver,<br/>factory operator, package author<br/>[Person]"]
+    proxy["Sign-in proxy<br/>[External system: of the operator]"]
+
+    subgraph boundary["Baukasten Factory"]
+        webui["Web UI<br/>[Container: React and TypeScript, runs in the browser]<br/>The map, the inbox, the design, the costs, the notifications"]
+        webapi["Web API<br/>[Container: Go, program factory-api]<br/>Routes, the name of the person, events, notifications.<br/>Built with the modules core and fgc"]
+        apidata["Data folder of the web API<br/>[Container: files outside the workspace]<br/>What a person read or put aside, what was sent"]
+        rules["Rules file<br/>[Container: file of the workspace]<br/>Who is told about which event, quiet hours"]
+        packages["Installed packages<br/>[Container: files under apm_modules]"]
+        workspace["Workspace files<br/>[Container: files of the repository]"]
+        runstore["Run store<br/>[Container: files under .factory]"]
+        repo["Git repository<br/>[Container: git]"]
+    end
+
+    claude["Claude Code CLI<br/>[External system]"]
+    apm["Package manager<br/>[External system: APM CLI]"]
+    chat["Chat channel<br/>[External system]"]
+
+    person -->|uses, in a browser| webui
+    webui -->|requests with JSON, events of a run, through| proxy
+    proxy -->|adds the name of the person| webapi
+    webapi -->|serves the built files of the web UI from a folder| webui
+    webapi -->|the operations of core/ops: reads the factory, the contracts and the briefs| packages
+    webapi -->|the operations: reads the files and the diff, writes an intent, the limits and a packed skill| workspace
+    webapi -->|the operations: starts, stops and continues a run, records a decision, reads the records| runstore
+    webapi -->|the operations: reads the base commit and the changes of a file| repo
+    webapi -->|a run it started starts the agents and the judges| claude
+    webapi -->|starts apm to list, add and browse a marketplace and to add or remove a package| apm
+    webapi -->|the operations: commits the files of the package manager and a packed skill| repo
+    webapi -->|keeps its own state| apidata
+    webapi -->|reads and writes| rules
+    webapi -->|posts a notification| chat
+```
+
+| Element | Kind | What it does |
+|---|---|---|
+| Web UI | Container: React and TypeScript | The package `web/`. It runs in the browser of the person and talks only to the web API. It keeps one thing in the browser: the choice of the light or the dark theme. No Go module imports or builds it: ADR-0031. |
+| Web API | Container: Go, program `factory-api` | The module `api/`, built with the modules `core` and `fgc`: ADR-0033. It serves one workspace. Every action on the factory or on a run is an operation of `core/ops` that a command runs too: ADR-0034. It writes nothing below `.factory/` by itself. A run that it starts runs inside its process, with the same runner as a run of `factory`. |
+| Data folder of the web API | Container: files outside the workspace | Which notification a person read, what a person put aside and until when, and which notification went to which channel. Losing it loses no run and no decision: ADR-0037. |
+| Rules file | Container: file of the workspace | The rules of the notifications, under version control with the workspace. The operator lists it among the protected paths of the runner settings: ADR-0037, ADR-0044. |
+| Sign-in proxy | External system | Sets the header that names the person. Without it the web API listens on the local machine only: ADR-0036. |
+| Chat channel | External system | One address that takes a message as an HTTP request. The address is given to the program when it starts and is in no file of the workspace. |
+
+The program `factory` and the web API are two programs with the same engine inside. They share nothing while they run but the files: the run store, the workspace and the repository. A run of one is seen by the other through its record, and a request to stop reaches a run of either through a file of its record: ADR-0039.
+
+## The browser extension
+
+The browser extension is a container of its own that runs in the browser of the requester. It reaches the factory only through what exists: a pipeline of the forge, or the web API. Its parts are in [the components of the extension](c3-extension-components.md).
+
+```mermaid
+flowchart TB
+    requester["Requester<br/>[Person]"]
+
+    subgraph browser["Browser of the requester"]
+        panel["Panel<br/>[Container: content script on a page of the ticket system]<br/>The button, the graph, the overlay"]
+        worker["Service worker<br/>[Container: script of the extension]<br/>Every call to the forge, the web API<br/>and the comments of the ticket system"]
+        settings["Settings and runs<br/>[Container: local storage of the extension]<br/>Addresses, projects, and the run of each ticket"]
+    end
+
+    tickets["Ticket system<br/>[External system: Jira Data Center]"]
+    forge["Forge<br/>[External system: GitLab]"]
+    jobs["Pipeline jobs<br/>[Container: GitLab CI YAML]"]
+    webapi["Web API<br/>[Container: Go, program factory-api]"]
+
+    requester -->|presses the button, reads the graph| panel
+    panel -->|reads the ticket, as a request of the page| tickets
+    panel -->|asks to start, asks for the state| worker
+    worker -->|reads and writes| settings
+    worker -->|starts a pipeline, reads jobs, the log and the merge request, with the session of the browser| forge
+    worker -->|writes the comment of a run, with the session of the browser| tickets
+    worker -->|or starts a run and reads it| webapi
+    forge -->|runs| jobs
+```
+
+| Element | Kind | What it does |
+|---|---|---|
+| Panel | Container: content script | Lives in a shadow root on the page of a ticket. Reads the ticket from inside the page, shows the button and the graph, and asks the service worker for everything else: ADR-0059. |
+| Service worker | Container: script of the extension | Makes every request to the forge, to the web API and to the comments of the ticket system, with the cookies of the browser: ADR-0056. An alarm wakes it once a minute while a run is at work: ADR-0060. |
+| Settings and runs | Container: local storage of the extension | The addresses, the projects and the choices of the person, and for each ticket its run with the last state. No secret: BR-0802. Losing it loses no run: the pipeline and the comment stay. |
+
 ## Decisions
 
 - [ADR-0005](../adr/ADR-0005-the-engine-is-one-go-program.md): why the engine is one Go binary, and the programs of the packages are not part of it.
 - [ADR-0029](../adr/ADR-0029-the-repository-is-a-monorepo-of-modules.md): why the engine is built from three Go modules.
-- [ADR-0031](../adr/ADR-0031-the-web-ui-is-a-package-of-its-own.md): why the web UI is not a container of the factory yet. It shows no data of a run.
+- [ADR-0031](../adr/ADR-0031-the-web-ui-is-a-package-of-its-own.md): why the web UI is a package that no Go module imports or builds.
+- [ADR-0033](../adr/ADR-0033-the-web-ui-reaches-the-engine-through-a-web-api-of-its-own.md): why the web API is a module and a program of its own.
+- [ADR-0034](../adr/ADR-0034-the-web-api-is-a-third-face-of-the-one-layer-of-operations.md): why the web API reaches the stores only through the operations.
+- [ADR-0037](../adr/ADR-0037-the-web-api-serves-one-workspace-and-keeps-its-own-state-outside-the-run-store.md): why the web API keeps its state outside the run store.
 - [ADR-0006](../adr/ADR-0006-packages-come-from-apm.md): why APM fills `apm_modules/`, `.claude/` and the lockfile.
 - [ADR-0008](../adr/ADR-0008-a-validator-speaks-json.md): why a check is a program that reads and prints JSON.
 - [ADR-0009](../adr/ADR-0009-agents-and-judges-run-on-claude-code.md): why the engine starts the Claude Code CLI for agents and judges.
@@ -93,4 +182,7 @@ The check and action programs speak JSON: the engine writes a request on stdin, 
 - [ADR-0021](../adr/ADR-0021-the-engine-owns-the-task-ledger.md): why the task snapshots are hidden refs.
 - [ADR-0026](../adr/ADR-0026-the-factory-definition-is-a-package.md): why the factory definition is in the installed packages.
 - [ADR-0027](../adr/ADR-0027-the-summary-is-an-engine-command.md): why the summary goes into the release commit and the merge request.
-- [ADR-0028](../adr/ADR-0028-each-attempt-is-a-fresh-session.md): why the agent of a step does not load `.claude/`.
+- [ADR-0054](../adr/ADR-0054-an-attempt-is-a-fresh-session-that-may-get-prompts-of-a-person.md): why the agent of a step does not load `.claude/`, and what a person may add to its session.
+- [ADR-0055](../adr/ADR-0055-a-browser-extension-starts-a-run-from-a-ticket.md): why the browser extension is a package of its own outside the factory.
+- [ADR-0056](../adr/ADR-0056-the-extension-acts-with-the-sessions-of-the-browser.md): why the extension keeps no token.
+- [ADR-0058](../adr/ADR-0058-the-extension-reaches-the-web-api-as-a-program-of-the-person.md): why the web API lets a request of the extension through.

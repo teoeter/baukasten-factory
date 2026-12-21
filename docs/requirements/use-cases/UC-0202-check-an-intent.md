@@ -195,6 +195,6 @@ Scenario: A review can be cancelled
 ```
 
 ## Traceability
-- Commands: `factory intent lint <file> [--review] [--json] [--judge-timeout <duration>]`, `factory ui` (the review of an intent: `e`, `r`)
+- Commands: `factory intent lint <file> [--review] [--json] [--judge-timeout <duration>]`, `factory ui` (the review of an intent: `e`, `r`); the sheet `Start a run` of the web UI, which checks with `POST /intents/check` while the person writes and reviews with `POST /intents/review`
 - Code: `core/intent/intent.go` (`Lint`, `Rubric`, `PassScore`), `core/intent/rubric.md`, `core/ops/intent.go` (`Engine.Review`), `core/check/claudecli`, `cli/internal/cli/intent.go` (`intentLintCmd`), `cli/internal/tui/review.go`, `cli/internal/tui/call.go`
 - Documents: [Write the intent](../../run-the-factory.md#write-the-intent), [Give the intent in the workbench](../../run-the-factory.md#give-the-intent-in-the-workbench), [Say what to build: the intent](../../../README.md#say-what-to-build-the-intent)

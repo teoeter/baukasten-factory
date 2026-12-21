@@ -20,3 +20,6 @@ The installed set is the allow-list. The package manager distributes, versions a
 - UC-0003
 - UC-0004
 - UC-0601
+- UC-0605
+- UC-0606
+- UC-0607

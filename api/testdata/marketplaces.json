@@ -1,0 +1,8 @@
+{
+  "marketplaces": [
+    {
+      "name": "baukasten",
+      "source": "teoeter/baukasten"
+    }
+  ]
+}

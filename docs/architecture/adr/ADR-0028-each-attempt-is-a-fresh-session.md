@@ -1,7 +1,7 @@
 ---
 id: ADR-0028
 title: Each attempt is a fresh agent session that sees only its brief
-status: accepted
+status: superseded by ADR-0054
 date: 2026-12-16
 source: design
 ---

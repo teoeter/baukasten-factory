@@ -1,0 +1,182 @@
+{
+  "id": "20261219-121100-aaaa",
+  "title": "Cancel an order",
+  "status": "awaiting-approval",
+  "reason": "",
+  "started_at": "2026-12-19T12:11:00Z",
+  "updated_at": "2026-12-19T12:17:00Z",
+  "cost_usd": 0.58,
+  "limit_usd": 10,
+  "steps_passed": 4,
+  "steps_total": 5,
+  "request": "# Intent: Cancel an order\nAuthor: ana. Status: draft.\n\n## Problem\nCustomers cannot cancel an order.\n\n## Proposed outcome\nA customer cancels an order that is not dispatched, and the shop refunds it.\n",
+  "request_file": "",
+  "message": "gate outer/review waits for approval: run `factory approve`, then `factory produce --resume 20261219-121100-aaaa`",
+  "duration_ms": 360000,
+  "task": null,
+  "stop": null,
+  "steps": [
+    {
+      "loop": "outer",
+      "step": "specify",
+      "state": "passed",
+      "attempts": 1,
+      "max_attempts": 3,
+      "passes": 0,
+      "cost_usd": 0.16,
+      "duration_ms": 31000,
+      "turns": 14,
+      "sessions": 1,
+      "last_attempt": 1,
+      "report": "I wrote two use cases.",
+      "refused": [],
+      "checks": []
+    },
+    {
+      "loop": "inner",
+      "step": "implement",
+      "state": "passed",
+      "attempts": 1,
+      "max_attempts": 3,
+      "passes": 1,
+      "cost_usd": 0.22,
+      "duration_ms": 60000,
+      "turns": 23,
+      "sessions": 1,
+      "last_attempt": 2,
+      "report": "I wrote the code.",
+      "refused": [],
+      "checks": []
+    },
+    {
+      "loop": "inner",
+      "step": "verify",
+      "state": "passed",
+      "attempts": 1,
+      "max_attempts": 3,
+      "passes": 1,
+      "cost_usd": 0.06,
+      "duration_ms": 36000,
+      "turns": 8,
+      "sessions": 1,
+      "last_attempt": 3,
+      "report": "The tests pass.",
+      "refused": [],
+      "checks": [
+        {
+          "package": "demo",
+          "check": "format",
+          "type": "validator",
+          "status": "pass"
+        }
+      ]
+    },
+    {
+      "loop": "outer",
+      "step": "build",
+      "state": "passed",
+      "attempts": 1,
+      "max_attempts": 3,
+      "passes": 1,
+      "cost_usd": 0,
+      "duration_ms": 97000,
+      "turns": 0,
+      "sessions": 0,
+      "last_attempt": 0,
+      "report": "",
+      "refused": [],
+      "checks": []
+    },
+    {
+      "loop": "outer",
+      "step": "review",
+      "state": "awaiting-approval",
+      "attempts": 1,
+      "max_attempts": 3,
+      "passes": 0,
+      "cost_usd": 0.14,
+      "duration_ms": 42000,
+      "turns": 11,
+      "sessions": 1,
+      "last_attempt": 5,
+      "report": "",
+      "refused": [],
+      "checks": [
+        {
+          "package": "demo",
+          "check": "wording",
+          "type": "judge",
+          "status": "pass"
+        },
+        {
+          "package": "demo",
+          "check": "sign",
+          "type": "approval",
+          "status": "pending"
+        }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "at": "2026-12-19T12:16:00Z",
+      "kind": "gate",
+      "loop": "outer",
+      "step": "review",
+      "attempt": 1,
+      "max_attempts": 3,
+      "status": "pending",
+      "detail": ""
+    },
+    {
+      "at": "2026-12-19T12:15:00Z",
+      "kind": "gate",
+      "loop": "outer",
+      "step": "build",
+      "attempt": 1,
+      "max_attempts": 3,
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "at": "2026-12-19T12:14:00Z",
+      "kind": "gate",
+      "loop": "inner",
+      "step": "verify",
+      "attempt": 1,
+      "max_attempts": 3,
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "at": "2026-12-19T12:13:00Z",
+      "kind": "gate",
+      "loop": "inner",
+      "step": "implement",
+      "attempt": 1,
+      "max_attempts": 3,
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "at": "2026-12-19T12:12:00Z",
+      "kind": "gate",
+      "loop": "outer",
+      "step": "specify",
+      "attempt": 1,
+      "max_attempts": 3,
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "at": "2026-12-19T12:11:00Z",
+      "kind": "started",
+      "loop": "",
+      "step": "",
+      "attempt": 0,
+      "max_attempts": 0,
+      "status": "",
+      "detail": "ben"
+    }
+  ]
+}

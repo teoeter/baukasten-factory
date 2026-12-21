@@ -1,0 +1,28 @@
+{
+  "runs": [
+    {
+      "id": "20261219-123000-a1b2",
+      "title": "Cancel an order",
+      "status": "running",
+      "reason": "",
+      "started_at": "2026-12-19T12:30:00Z",
+      "updated_at": "2026-12-19T12:36:12Z",
+      "cost_usd": 0.64,
+      "limit_usd": 34,
+      "steps_passed": 2,
+      "steps_total": 5
+    },
+    {
+      "id": "20261218-090000-c3d4",
+      "title": "Let a customer see the state of an order",
+      "status": "completed",
+      "reason": "",
+      "started_at": "2026-12-18T09:00:00Z",
+      "updated_at": "2026-12-18T09:21:00Z",
+      "cost_usd": 2.4,
+      "limit_usd": 10,
+      "steps_passed": 5,
+      "steps_total": 5
+    }
+  ]
+}

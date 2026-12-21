@@ -1,0 +1,29 @@
+{
+  "intent": {
+    "title": "Cancel an order",
+    "author": "ana",
+    "sections": [
+      {
+        "name": "Problem",
+        "text": "Customers cannot cancel an order. They call the service desk, which cancels it by hand."
+      },
+      {
+        "name": "Proposed outcome",
+        "text": "A customer cancels an order in the shop, and the service desk gets no such calls."
+      },
+      {
+        "name": "Affected users and systems",
+        "text": "Customers, the service desk and the shop."
+      },
+      {
+        "name": "Constraints",
+        "text": "An order can be cancelled until it is dispatched."
+      },
+      {
+        "name": "Open questions",
+        "text": "None."
+      }
+    ]
+  },
+  "cost_usd": 0.03
+}

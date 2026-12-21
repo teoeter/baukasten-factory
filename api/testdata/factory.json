@@ -1,0 +1,197 @@
+{
+  "name": "demo",
+  "entry": "outer",
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "steps": [
+    {
+      "loop": "outer",
+      "step": "specify",
+      "description": "",
+      "runs_loop": "",
+      "per_task": false,
+      "agent": true,
+      "max_attempts": 3,
+      "session": {
+        "model": "",
+        "budget_usd": 0,
+        "timeout_ms": 1800000,
+        "tools": [
+          "Read",
+          "Glob",
+          "Grep",
+          "Edit",
+          "Write"
+        ],
+        "protect": []
+      },
+      "packages": [
+        {
+          "name": "demo",
+          "components": [
+            {
+              "id": "house-style",
+              "type": "instruction"
+            },
+            {
+              "id": "writer",
+              "type": "skill"
+            }
+          ]
+        }
+      ],
+      "checks": [],
+      "steps": []
+    },
+    {
+      "loop": "outer",
+      "step": "build",
+      "description": "",
+      "runs_loop": "inner",
+      "per_task": false,
+      "agent": false,
+      "max_attempts": 3,
+      "session": {
+        "model": "",
+        "budget_usd": 0,
+        "timeout_ms": 1800000,
+        "tools": [
+          "Read",
+          "Glob",
+          "Grep",
+          "Edit",
+          "Write"
+        ],
+        "protect": []
+      },
+      "packages": [],
+      "checks": [],
+      "steps": [
+        {
+          "loop": "inner",
+          "step": "implement",
+          "description": "",
+          "runs_loop": "",
+          "per_task": false,
+          "agent": true,
+          "max_attempts": 3,
+          "session": {
+            "model": "",
+            "budget_usd": 0,
+            "timeout_ms": 1800000,
+            "tools": [
+              "Read",
+              "Glob",
+              "Grep",
+              "Edit",
+              "Write"
+            ],
+            "protect": []
+          },
+          "packages": [
+            {
+              "name": "demo",
+              "components": [
+                {
+                  "id": "writer",
+                  "type": "skill"
+                }
+              ]
+            }
+          ],
+          "checks": [],
+          "steps": []
+        },
+        {
+          "loop": "inner",
+          "step": "verify",
+          "description": "",
+          "runs_loop": "",
+          "per_task": false,
+          "agent": true,
+          "max_attempts": 3,
+          "session": {
+            "model": "",
+            "budget_usd": 0,
+            "timeout_ms": 1800000,
+            "tools": [
+              "Read",
+              "Glob",
+              "Grep",
+              "Edit",
+              "Write"
+            ],
+            "protect": []
+          },
+          "packages": [
+            {
+              "name": "demo",
+              "components": [
+                {
+                  "id": "house-style",
+                  "type": "instruction"
+                },
+                {
+                  "id": "format",
+                  "type": "validator"
+                }
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "package": "demo",
+              "check": "format",
+              "type": "validator",
+              "on_fail": "block"
+            }
+          ],
+          "steps": []
+        }
+      ]
+    },
+    {
+      "loop": "outer",
+      "step": "review",
+      "description": "",
+      "runs_loop": "",
+      "per_task": false,
+      "agent": false,
+      "max_attempts": 3,
+      "session": {
+        "model": "",
+        "budget_usd": 0,
+        "timeout_ms": 1800000,
+        "tools": [
+          "Read",
+          "Glob",
+          "Grep",
+          "Edit",
+          "Write"
+        ],
+        "protect": []
+      },
+      "packages": [
+        {
+          "name": "demo",
+          "components": [
+            {
+              "id": "wording",
+              "type": "judge"
+            }
+          ]
+        }
+      ],
+      "checks": [
+        {
+          "package": "demo",
+          "check": "wording",
+          "type": "judge",
+          "on_fail": "block"
+        }
+      ],
+      "steps": []
+    }
+  ]
+}

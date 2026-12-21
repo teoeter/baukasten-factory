@@ -15,5 +15,8 @@ The factory has no features of its own. Every feature comes from a package, so a
 
 ## Applies to
 - UC-0301
+- UC-0306
 - UC-0402
 - UC-0603
+- UC-0605
+- UC-0702

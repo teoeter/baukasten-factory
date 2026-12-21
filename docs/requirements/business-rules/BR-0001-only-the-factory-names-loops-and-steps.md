@@ -25,3 +25,5 @@ One team predefines the loops and steps of the factory, and every feature comes 
 - UC-0005
 - UC-0601
 - UC-0602
+- UC-0605
+- UC-0702

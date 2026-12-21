@@ -1,0 +1,47 @@
+{
+  "path": "specs/b.md",
+  "state": "new",
+  "added": 4,
+  "removed": 0,
+  "diff": [
+    {
+      "n": 1,
+      "sign": "+",
+      "text": "# B"
+    },
+    {
+      "n": 2,
+      "sign": "+",
+      "text": ""
+    },
+    {
+      "n": 3,
+      "sign": "+",
+      "text": "## Main flow"
+    },
+    {
+      "n": 4,
+      "sign": "+",
+      "text": "1. The shop refunds a cancelled order."
+    }
+  ],
+  "content": "# B\n\n## Main flow\n1. The shop refunds a cancelled order.\n",
+  "cut": false,
+  "binary": false,
+  "checks": [
+    {
+      "package": "demo",
+      "check": "format",
+      "type": "validator",
+      "status": "pass",
+      "score": null
+    },
+    {
+      "package": "demo",
+      "check": "wording",
+      "type": "judge",
+      "status": "pass",
+      "score": 0.95
+    }
+  ]
+}

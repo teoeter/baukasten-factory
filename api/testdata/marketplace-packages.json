@@ -1,0 +1,29 @@
+{
+  "marketplace": "baukasten",
+  "packages": [
+    {
+      "name": "demo",
+      "description": "Writes the specs and checks them.",
+      "version": "0.1.0",
+      "installed": true
+    },
+    {
+      "name": "go-security",
+      "description": "Keeps secrets and risky calls out of the code.",
+      "version": "0.1.0",
+      "installed": false
+    },
+    {
+      "name": "docs-review",
+      "description": "A judge that scores whether the change explains itself to a reader.",
+      "version": "0.2.0",
+      "installed": false
+    },
+    {
+      "name": "license-check",
+      "description": "Refuses dependencies with a licence you do not allow.",
+      "version": "0.1.0",
+      "installed": false
+    }
+  ]
+}

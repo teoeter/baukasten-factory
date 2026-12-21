@@ -1,0 +1,117 @@
+{
+  "path": "app/orders.go",
+  "state": "changed",
+  "added": 14,
+  "removed": 0,
+  "diff": [
+    {
+      "n": 1,
+      "sign": " ",
+      "text": "package app"
+    },
+    {
+      "n": 2,
+      "sign": " ",
+      "text": ""
+    },
+    {
+      "n": 3,
+      "sign": "+",
+      "text": "import \"errors\""
+    },
+    {
+      "n": 4,
+      "sign": "+",
+      "text": ""
+    },
+    {
+      "n": 5,
+      "sign": " ",
+      "text": "// Order is one order of a customer."
+    },
+    {
+      "n": 6,
+      "sign": " ",
+      "text": "type Order struct {"
+    },
+    {
+      "n": 7,
+      "sign": " ",
+      "text": "\tID     string"
+    },
+    {
+      "n": 8,
+      "sign": " ",
+      "text": "\tStatus string"
+    },
+    {
+      "n": 9,
+      "sign": " ",
+      "text": "}"
+    },
+    {
+      "n": 10,
+      "sign": "+",
+      "text": ""
+    },
+    {
+      "n": 11,
+      "sign": "+",
+      "text": "// ErrDispatched says an order is on its way."
+    },
+    {
+      "n": 12,
+      "sign": "+",
+      "text": "var ErrDispatched = errors.New(\"the order is dispatched\")"
+    },
+    {
+      "n": 13,
+      "sign": "+",
+      "text": ""
+    },
+    {
+      "n": 14,
+      "sign": "+",
+      "text": "// Cancel cancels an order that is not dispatched."
+    },
+    {
+      "n": 15,
+      "sign": "+",
+      "text": "func (o *Order) Cancel() error {"
+    },
+    {
+      "n": 16,
+      "sign": "+",
+      "text": "\tif o.Status == \"dispatched\" {"
+    },
+    {
+      "n": 17,
+      "sign": "+",
+      "text": "\t\treturn ErrDispatched"
+    },
+    {
+      "n": 18,
+      "sign": "+",
+      "text": "\t}"
+    },
+    {
+      "n": 19,
+      "sign": "+",
+      "text": "\to.Status = \"cancelled\""
+    },
+    {
+      "n": 20,
+      "sign": "+",
+      "text": "\treturn nil"
+    },
+    {
+      "n": 21,
+      "sign": "+",
+      "text": "}"
+    }
+  ],
+  "content": "package app\n\nimport \"errors\"\n\n// Order is one order of a customer.\ntype Order struct {\n\tID     string\n\tStatus string\n}\n\n// ErrDispatched says an order is on its way.\nvar ErrDispatched = errors.New(\"the order is dispatched\")\n\n// Cancel cancels an order that is not dispatched.\nfunc (o *Order) Cancel() error {\n\tif o.Status == \"dispatched\" {\n\t\treturn ErrDispatched\n\t}\n\to.Status = \"cancelled\"\n\treturn nil\n}\n",
+  "cut": false,
+  "binary": false,
+  "checks": []
+}

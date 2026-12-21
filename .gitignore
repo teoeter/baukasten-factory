@@ -39,6 +39,13 @@ go.work.sum
 # APM dependencies: `apm install` restores them from apm.lock.yaml
 apm_modules/
 
+# Skills that `apm install` deploys from apm.yml at the root
+/.claude/
+
+# Local folders of tools. Files that git tracks already stay tracked.
+/.github/
+/.superpowers/
+
 # Built engine: go build -o bin/factory ./cmd/factory
 bin/
 

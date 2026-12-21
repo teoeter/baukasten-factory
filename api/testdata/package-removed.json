@@ -1,0 +1,9 @@
+{
+  "valid": false,
+  "errors": [
+    "package strict requires package demo, which is not installed: add it to apm.yml and run `apm install`"
+  ],
+  "warnings": [],
+  "commit": "",
+  "files": []
+}

@@ -8,4 +8,9 @@ dependencies:
   apm:
   # How to turn a finding into a check. It has no contract and extends no step.
   - ./packages/factory-authoring
+  # How to build React components for web/. Pinned to a commit so the rules do not drift.
+  - vercel-labs/agent-skills/skills/composition-patterns#18e8440f8e9eebe072fe1617bf19af957e942a97
+  - vercel-labs/agent-skills/skills/react-best-practices#18e8440f8e9eebe072fe1617bf19af957e942a97
+  # How to check the page of web/ in a browser with the Playwright CLI (ADR-0032).
+  - microsoft/playwright-cli/skills/playwright-cli#d699ce8a1bab86b75e25caf3c465b821b1ca24a1
   mcp: []

@@ -16,3 +16,4 @@ A run starts from a commit. With changes that are not committed, the run could n
 
 ## Applies to
 - UC-0301
+- UC-0702

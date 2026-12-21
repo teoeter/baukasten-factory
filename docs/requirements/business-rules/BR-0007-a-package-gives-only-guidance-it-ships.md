@@ -19,3 +19,4 @@ The id of a skill or an instruction resolves inside the package that ships the c
 - UC-0002
 - UC-0004
 - UC-0601
+- UC-0605

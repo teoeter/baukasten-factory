@@ -29,6 +29,7 @@ The factory operator wants to decide how the agents of a run work and how far th
 9. The factory repeats the work of a step at most as many times as the attempts of that step allow.
 
 ## Alternative flows
+- 1a. The factory operator has the factory write the cost limits: the factory reads the runner settings that are in force, changes the limit of a run, what each task adds and the limit of an agent session, and keeps every other setting. It writes the runner settings of the project and commits that file alone with the operator as author. The flow continues at step 2.
 - 3a. The project has no runner settings and the factory found the factory definition in an installed package: the factory reads the runner settings of that package, and the flow continues at step 4. When the factory operator named the file of that factory definition, the factory does not read them (UC-0005 flow 1c).
 - 3b. Neither the project nor the package of the factory definition has runner settings: the factory uses the built-in settings, which give an agent read and edit tools, 3 attempts, 30 minutes for each session and no cost limit, and the flow continues at step 5.
 - 3c. The requester names a file of runner settings for the run: the factory reads that file, and when the file does not exist it uses the built-in settings; the flow continues at step 4.
@@ -51,6 +52,7 @@ The factory operator wants to decide how the agents of a run work and how far th
 - BR-0205
 - BR-0210
 - BR-0211
+- BR-0217
 - BR-0301
 - BR-0302
 - BR-0303
@@ -198,8 +200,19 @@ Scenario: The run fails when the attempts of a step are used up
   And the run fails at the gate of that step, and no later step starts
 ```
 
+### 1a. The factory writes the cost limits
+```gherkin
+@AC-0006-13 @alt-1a @BR-0204 @BR-0217
+Scenario: The factory writes the cost limits and commits the runner settings alone
+  # Verified by: cli/internal/cli/costs_test.go::TestLimitsWritesTheCostLimitsAndCommitsTheRunnerSettingsAlone
+  Given a project under version control whose runner settings name tools and a limit of a run
+  When the factory operator has the factory set another limit of a run
+  Then the runner settings hold the new limit and the same tools
+  And one commit holds that file alone, with the operator as author
+```
+
 ## Traceability
-- Commands: `factory produce --runner <file>`, `factory ui --runner <file>`, `runner.yaml` of the workspace or of the package that ships the factory definition
-- Code: `core/internal/runcfg`, `core/ops/ops.go` (`RunnerFile`, `Config`, `Runner`), `core/runner/runner.go` (`work`, `session`), `core/runner/tasks.go` (`limit`), `core/core/internal/runcfg/runner.schema.yaml`, `packages/go-factory/runner.yaml`
+- Commands: `factory produce --runner <file>`, `factory ui --runner <file>`, `factory limits` to print and to write the three cost limits, `runner.yaml` of the workspace or of the package that ships the factory definition
+- Code: `core/internal/runcfg`, `core/ops/ops.go` (`RunnerFile`, `Config`, `Runner`), `core/ops/limits.go` (`Limits`, `SetLimits`), `cli/internal/cli/costs.go`, `core/runner/runner.go` (`work`, `session`), `core/runner/tasks.go` (`limit`), `core/core/internal/runcfg/runner.schema.yaml`, `packages/go-factory/runner.yaml`
 - Documents: [Settings: runner.yaml](../../run-the-factory.md#settings-runneryaml), [Exit codes and flags](../../run-the-factory.md#exit-codes-and-flags)
 - Findings: F-06 in [Findings](../findings.md), for a session that ends with an error at the last attempt.

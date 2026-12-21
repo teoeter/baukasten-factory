@@ -1,0 +1,39 @@
+{
+  "changed": [],
+  "limit_usd": 10,
+  "limit_usd_per_task": 8,
+  "intents": "intents",
+  "sections": [
+    {
+      "name": "Problem",
+      "question": "What is the problem?",
+      "guide": "What is wrong or missing today, and for whom. Describe the problem, not a solution.",
+      "may_be_none": false
+    },
+    {
+      "name": "Proposed outcome",
+      "question": "What does success look like?",
+      "guide": "What is different when this is done, said so that someone can observe it.",
+      "may_be_none": false
+    },
+    {
+      "name": "Affected users and systems",
+      "question": "Who and what is affected?",
+      "guide": "Who uses it, who else is affected, and which systems or data it touches.",
+      "may_be_none": false
+    },
+    {
+      "name": "Constraints",
+      "question": "Which limits apply?",
+      "guide": "What must hold: rules, deadlines, and what must not change. Write \"None.\" if there are none.",
+      "may_be_none": true
+    },
+    {
+      "name": "Open questions",
+      "question": "What is still open?",
+      "guide": "What is not decided yet, and who can decide it. Write \"None.\" if there are none.",
+      "may_be_none": true
+    }
+  ],
+  "opening": "What should change, and why? A sentence or two is enough to start."
+}

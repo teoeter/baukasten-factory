@@ -13,8 +13,11 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/teoeter/baukasten-factory/core/agent"
@@ -54,6 +57,10 @@ type Runner struct {
 	// the run's directory each time a step passes its gate. Nil writes
 	// nothing.
 	Summarise func(*journal.Run) string
+	// StopEvery is how often the runner looks for a request to stop the run
+	// now (ADR-0039), and for a prompt of a person for the session that
+	// runs (ADR-0045). Zero means once a second.
+	StopEvery time.Duration
 }
 
 // Options narrow a run to a part of the factory.
@@ -63,6 +70,33 @@ type Options struct {
 	From *factory.Address
 	// Until stops the run after the gate of this step passed.
 	Until *factory.Address
+	// By is the name of the person who starts or continues the run. The
+	// record keeps it (BR-0213). The runner does not check it.
+	By string
+	// Work continues a run that failed at a gate with the work of that step
+	// and not with its gate: the findings of the last gate go to the work,
+	// with a new count of attempts (ADR-0040). Any other run is refused.
+	Work bool
+}
+
+// FailedGate names the step whose gate still failed after the last attempt,
+// and the result of that gate. ok is false when the run did not fail at a
+// gate, or its record holds no result of the gate.
+func FailedGate(run *journal.Run) (addr factory.Address, result *gate.Result, ok bool) {
+	if run.Status != journal.Failed || run.Reason != journal.ReasonGate {
+		return factory.Address{}, nil, false
+	}
+	at := slices.IndexFunc(run.Steps, func(st *journal.Step) bool { return st.Status == journal.StepFailed })
+	if at < 0 {
+		return factory.Address{}, nil, false
+	}
+	addr = run.Steps[at].Address()
+	for _, a := range slices.Backward(run.Attempts) {
+		if a.Loop == addr.Loop && a.Step == addr.Step && a.Gate != nil {
+			return addr, a.Gate, true
+		}
+	}
+	return factory.Address{}, nil, false
 }
 
 // Run moves run through the factory until it completes, fails, waits for an
@@ -75,8 +109,42 @@ type Options struct {
 // work was already done starts with its gate, because a person may have
 // given an approval or repaired a file in the meantime.
 func (r *Runner) Run(ctx context.Context, run *journal.Run, opts Options) error {
-	e := &execution{Runner: r, ctx: ctx, run: run, until: opts.Until}
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	e := &execution{Runner: r, ctx: ctx, run: run, until: opts.Until, by: opts.By}
 	resumed := len(run.Attempts) > 0
+	if opts.Work {
+		addr, result, ok := FailedGate(run)
+		if !ok {
+			return fmt.Errorf("run %s did not fail at a gate, so there are no findings to give to the work: continue it without the work", run.ID)
+		}
+		var text strings.Builder
+		report.Text(&text, *result)
+		e.again = &again{addr: addr, findings: text.String()}
+	}
+
+	// A request to stop that is still there was meant for the program that
+	// ran the run before. The same holds for a session it did not end.
+	if err := run.ClearStop(); err != nil {
+		return err
+	}
+	run.Working = nil
+	what := journal.ActStarted
+	if resumed || len(run.Acts) > 0 {
+		what = journal.ActContinued
+	}
+	run.Acts = append(run.Acts, journal.Act{What: what, By: opts.By, At: time.Now().UTC(), Work: opts.Work})
+	watched := make(chan struct{})
+	go func() {
+		defer close(watched)
+		e.watch(cancel)
+	}()
+	defer func() {
+		cancel()
+		<-watched
+		// A request that came too late has no effect: the run ended.
+		_ = run.ClearStop()
+	}()
 
 	if opts.From != nil {
 		if err := e.skipBefore(*opts.From); err != nil {
@@ -107,6 +175,7 @@ func (r *Runner) Run(ctx context.Context, run *journal.Run, opts Options) error 
 	if done {
 		run.Status = journal.Completed
 	}
+	run.Working = nil
 	if err := e.save(); err != nil {
 		return err
 	}
@@ -120,8 +189,179 @@ type execution struct {
 	ctx   context.Context
 	run   *journal.Run
 	until *factory.Address
+	// by is the person who started or continued the run.
+	by string
+	// asked is the request to stop the run now, once the runner found one.
+	asked atomic.Pointer[journal.StopRequest]
 	// task is the task whose pass of the loop runs now. Nil outside one.
 	task *taskRun
+	// again is the step whose work a person asked to do again. Nil when the
+	// run continues with its gates, and once that step was reached.
+	again *again
+}
+
+// again is a step whose work is done again before its gate runs, with the
+// findings that the last result of its gate had.
+type again struct {
+	addr     factory.Address
+	findings string
+}
+
+// watch looks for a request to stop the run now until the run ends. When it
+// finds one it keeps it and cancels what runs, as an interrupt does.
+func (e *execution) watch(cancel context.CancelFunc) {
+	every := e.StopEvery
+	if every <= 0 {
+		every = time.Second
+	}
+	ticker := time.NewTicker(every)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-e.ctx.Done():
+			return
+		case <-ticker.C:
+			if req, err := e.run.StopRequested(); err == nil && req != nil && req.Now {
+				e.asked.Store(req)
+				cancel()
+				return
+			}
+		}
+	}
+}
+
+// halt records the run as stopped at where, because it was cut off: by a
+// request to stop now, or by an interrupt.
+func (e *execution) halt(where string, addr factory.Address) error {
+	message, by := "interrupted at "+where, e.by
+	if req := e.asked.Load(); req != nil {
+		message, by = "stopped at "+where+", "+asAsked(req.By), req.By
+	}
+	e.run.Status, e.run.Message = journal.Stopped, message
+	e.run.Working = nil
+	e.note(journal.ActStopped, by, addr)
+	return e.save()
+}
+
+// stopAfter reports whether a person asked the run to stop, now that the
+// step at addr has passed its gate. When so, it records the run as stopped
+// after that step (BR-0212). A request at the last step has no effect: the
+// run is completed.
+func (e *execution) stopAfter(addr factory.Address) (bool, error) {
+	req, err := e.run.StopRequested()
+	if err != nil || req == nil {
+		return false, err
+	}
+	left := slices.ContainsFunc(e.run.Steps, func(st *journal.Step) bool {
+		return st.Status != journal.StepPassed && st.Status != journal.StepSkipped
+	})
+	if !left {
+		return false, nil
+	}
+	e.run.Status, e.run.Message = journal.Stopped, "stopped after step "+addr.String()+", "+asAsked(req.By)
+	e.note(journal.ActStopped, req.By, addr)
+	if err := e.run.ClearStop(); err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
+// note adds to the record what a person did to the run.
+func (e *execution) note(what, by string, addr factory.Address) {
+	e.run.Acts = append(e.run.Acts, journal.Act{What: what, By: by, At: time.Now().UTC(), Step: addr.String()})
+}
+
+// record adds an attempt that ended to the record.
+func (e *execution) record(attempt journal.Attempt) {
+	e.run.Attempts = append(e.run.Attempts, attempt)
+	e.run.Working = nil
+}
+
+// changed lists the protected files that differ between two snapshots and
+// that the host did not write itself meanwhile. The host writes three files
+// below the protected paths while a session or an action runs: the console
+// of the attempt in dir, which the runner writes again from what it heard
+// when the session ended, the request to stop the run, which a person may
+// give at any time (ADR-0039), and the prompts that people ask of the
+// session (ADR-0045).
+func (e *execution) changed(before, after guard.Snapshot, dir string) []string {
+	root, err := filepath.Rel(e.Workspace, e.run.Dir())
+	if err != nil {
+		return guard.Diff(before, after)
+	}
+	root = filepath.ToSlash(root) + "/"
+	own := []string{root + journal.StopFile, root + journal.StopFile + ".tmp"}
+	if dir != "" {
+		own = append(own, root+dir+"/"+journal.ConsoleFile, root+dir+"/"+journal.PromptsFile)
+	}
+	return slices.DeleteFunc(guard.Diff(before, after), func(path string) bool { return slices.Contains(own, path) })
+}
+
+// hand gives the prompts that people ask of the attempt in dir to its
+// session, in the order in which they were asked, until ended is closed. It
+// looks for new ones as often as the runner looks for a request to stop. A
+// prompt reaches the session whatever program asked for it (ADR-0045).
+func (e *execution) hand(dir string, to chan<- agent.Prompt, ended <-chan struct{}) {
+	every := e.StopEvery
+	if every <= 0 {
+		every = time.Second
+	}
+	ticker := time.NewTicker(every)
+	defer ticker.Stop()
+	given := 0
+	for {
+		select {
+		case <-ended:
+			return
+		case <-ticker.C:
+		}
+		asked, err := e.run.PromptRequests(dir)
+		if err != nil {
+			continue
+		}
+		for given < len(asked) {
+			req := asked[given]
+			select {
+			case to <- agent.Prompt{By: req.By, At: req.At, Text: req.Text}:
+				given++
+			case <-ended:
+				return
+			}
+		}
+	}
+}
+
+// maxSaid is how much of a prompt or an answer a line of the console shows
+// before a person opens it.
+const maxSaid = 200
+
+// maxKept is how much of a prompt or an answer the console keeps.
+const maxKept = 4000
+
+// said makes the line of the console for a prompt of a person or for what
+// the agent said after one.
+func said(kind, by, text string, at time.Time) journal.ConsoleLine {
+	line := journal.ConsoleLine{Kind: kind, By: by, At: at.UTC()}
+	text = strings.TrimSpace(text)
+	line.Detail = strings.Join(strings.Fields(text), " ")
+	if len(line.Detail) > maxSaid {
+		line.Detail = strings.ToValidUTF8(line.Detail[:maxSaid], "") + "..."
+	}
+	if text != line.Detail {
+		line.Output = text
+		if len(line.Output) > maxKept {
+			line.Output, line.Cut = strings.ToValidUTF8(line.Output[:maxKept], ""), true
+		}
+	}
+	return line
+}
+
+// asAsked says who asked for a stop.
+func asAsked(by string) string {
+	if by == "" {
+		return "as asked"
+	}
+	return "as " + by + " asked"
 }
 
 // loop runs the steps of a loop in order. rework is the report of the gate
@@ -153,11 +393,17 @@ func (e *execution) step(addr factory.Address, def factory.Step, rework string) 
 	plan.Run = &check.RunInfo{ID: e.run.ID, Dir: e.run.Dir()}
 	findings := "" // why the previous attempt did not pass
 	hasWork := true
+	// A person asked for the work of this step again: it starts with the
+	// findings that the person read, and no check runs first (ADR-0040).
+	redo := e.again != nil && e.again.addr == addr
+	if redo {
+		findings, st.WorkDone = e.again.findings, false
+		e.again = nil
+	}
 
 	for {
 		if e.ctx.Err() != nil {
-			e.run.Status, e.run.Message = journal.Stopped, "interrupted at step "+addr.String()
-			return false, e.save()
+			return false, e.halt("step "+addr.String(), addr)
 		}
 
 		started := time.Now()
@@ -184,7 +430,7 @@ func (e *execution) step(addr factory.Address, def factory.Step, rework string) 
 					// step repairs the whole change, without a task.
 					ok, err = e.runTasks(addr, def, st, tasks, cmp.Or(findings, rework))
 				} else {
-					if st.Attempts > 1 {
+					if st.Attempts > 1 || redo {
 						e.restart(def.Loop)
 					}
 					ok, err = e.loop(def.Loop, cmp.Or(findings, rework))
@@ -241,8 +487,7 @@ func (e *execution) step(addr factory.Address, def factory.Step, rework string) 
 		result := gate.RunObserved(e.ctx, e.Workspace, plan, e.Runners, checkEvents{e, addr})
 		if e.ctx.Err() != nil {
 			// The checks were cut off, so their verdict says nothing.
-			e.run.Status, e.run.Message = journal.Stopped, "interrupted at gate "+addr.String()
-			return false, e.save()
+			return false, e.halt("gate "+addr.String(), addr)
 		}
 		attempt.Gate = &result
 		attempt.DurationMS = time.Since(started).Milliseconds()
@@ -253,7 +498,7 @@ func (e *execution) step(addr factory.Address, def factory.Step, rework string) 
 				return false, err
 			}
 		}
-		e.run.Attempts = append(e.run.Attempts, attempt)
+		e.record(attempt)
 
 		next := progress.NextRetry
 		switch {
@@ -276,7 +521,11 @@ func (e *execution) step(addr factory.Address, def factory.Step, rework string) 
 				e.run.Status, e.run.Message = journal.Stopped, "stopped after step "+addr.String()+", as asked"
 				return false, e.save()
 			}
-			return true, e.save()
+			stop, err := e.stopAfter(addr)
+			if err != nil {
+				return false, err
+			}
+			return !stop, e.save()
 
 		case gate.StatusPending:
 			st.Status = journal.StepAwaiting
@@ -415,6 +664,47 @@ func (e *execution) session(addr factory.Address, def factory.Step, st *journal.
 			e.emit(progress.AgentActivity{Addr: addr, Turns: a.Turns, Tool: a.Tool, Detail: a.Detail})
 		},
 	}
+	// The console of the session: one line for each tool call that ended
+	// (BR-0214), and one for each prompt of a person and its answer
+	// (ADR-0045). A line that cannot be written does not end the session.
+	var lines []journal.ConsoleLine
+	var calls []string
+	add := func(line journal.ConsoleLine, call string) {
+		line.N = len(lines) + 1
+		lines, calls = append(lines, line), append(calls, call)
+		_ = e.run.AppendConsole(attempt.Dir, line)
+		e.emit(progress.ConsoleLine{Addr: addr, Seq: attempt.Seq, Line: line})
+	}
+	task.OnCall = func(c agent.Call) {
+		add(journal.ConsoleLine{
+			At:         c.At.UTC(),
+			Tool:       c.Tool,
+			Detail:     c.Detail,
+			Output:     c.Output,
+			Cut:        c.Cut,
+			Failed:     c.Failed,
+			DurationMS: c.Duration.Milliseconds(),
+		}, c.ID)
+	}
+	// taken counts the prompts that the session took. The session takes
+	// them in the order in which they were asked.
+	taken := 0
+	prompts := make(chan agent.Prompt)
+	task.Prompts = prompts
+	task.OnPrompt = func(p agent.Prompt) {
+		taken++
+		add(said(journal.LinePrompt, p.By, p.Text, time.Now()), "")
+	}
+	task.OnAnswer = func(a agent.Answer) {
+		add(said(journal.LineAnswer, "", a.Text, a.At), "")
+	}
+	if err := e.run.WriteConsole(attempt.Dir, nil); err != nil {
+		return halted, err
+	}
+	attempt.Attempt = st.Attempts
+	attempt.StartedAt = time.Now().UTC()
+	working := *attempt
+	e.run.Working = &working
 	if err := e.run.WriteFile(attempt.Dir+"/system.md", task.System); err != nil {
 		return halted, err
 	}
@@ -432,13 +722,39 @@ func (e *execution) session(addr factory.Address, def factory.Step, st *journal.
 		return halted, err
 	}
 	e.emit(progress.AgentStarted{Addr: addr, Attempt: st.Attempts, MaxAttempts: settings.MaxAttempts})
+	ended := make(chan struct{})
+	var handing sync.WaitGroup
+	handing.Go(func() { e.hand(attempt.Dir, prompts, ended) })
 	result, agentErr := e.Agent.Run(e.ctx, task)
+	close(ended)
+	handing.Wait()
 	after, err := guard.Take(e.Workspace, protected)
 	if err != nil {
 		return halted, err
 	}
 
-	attempt.Attempt = st.Attempts
+	// A prompt that the session did not take is kept too: the person asked,
+	// and the console says that nobody heard it.
+	if asked, err := e.run.PromptRequests(attempt.Dir); err == nil && taken < len(asked) {
+		for _, req := range asked[taken:] {
+			line := said(journal.LinePrompt, req.By, req.Text, req.At)
+			line.Failed = true
+			add(line, "")
+		}
+	}
+
+	// The result names the calls that were refused only at the end. The
+	// console is written again from what the runner heard, so that it holds
+	// nothing that the agent wrote into it.
+	for at, id := range calls {
+		if id != "" && slices.Contains(result.Refused, id) {
+			lines[at].Refused = true
+		}
+	}
+	if err := e.run.WriteConsole(attempt.Dir, lines); err != nil {
+		return halted, err
+	}
+
 	attempt.Agent = &journal.AgentRecord{
 		SessionID:  result.SessionID,
 		Model:      result.Model,
@@ -454,8 +770,8 @@ func (e *execution) session(addr factory.Address, def factory.Step, st *journal.
 		return halted, err
 	}
 
-	if changed := guard.Diff(before, after); len(changed) > 0 {
-		e.run.Attempts = append(e.run.Attempts, *attempt)
+	if changed := e.changed(before, after, attempt.Dir); len(changed) > 0 {
+		e.record(*attempt)
 		return halted, e.fail(st, journal.ReasonIntegrity, fmt.Sprintf("the agent of step %s changed protected files: %s. Restore them, for example with `apm install` or `git restore`, before you trust a gate again", addr, strings.Join(changed, ", ")))
 	}
 
@@ -472,18 +788,20 @@ func (e *execution) session(addr factory.Address, def factory.Step, st *journal.
 	}
 	if agentErr != nil {
 		attempt.Agent.Error = agentErr.Error()
-		e.run.Attempts = append(e.run.Attempts, *attempt)
+		e.record(*attempt)
 		e.emit(finished)
 		if e.ctx.Err() != nil {
-			e.run.Status, e.run.Message = journal.Stopped, "interrupted at step "+addr.String()
-			return halted, e.save()
+			return halted, e.halt("step "+addr.String(), addr)
 		}
 		return retry, e.save()
 	}
 
 	e.emit(finished)
 	st.Report = result.Report
-	return done, nil
+	// The session ended and its gate has yet to run: the record says what
+	// the session cost meanwhile.
+	working = *attempt
+	return done, e.save()
 }
 
 // act runs the actions of a step in order, after its agent. The first action
@@ -501,19 +819,18 @@ func (e *execution) act(addr factory.Address, actions []step.Action, st *journal
 		name := a.Package + "/" + a.Name
 
 		if len(changed) > 0 {
-			e.run.Attempts = append(e.run.Attempts, *attempt)
+			e.record(*attempt)
 			return halted, e.fail(st, journal.ReasonIntegrity, fmt.Sprintf("the action %s of step %s changed protected files: %s. Restore them, for example with `apm install` or `git restore`, before you trust a gate again", name, addr, strings.Join(changed, ", ")))
 		}
 		if e.ctx.Err() != nil {
-			e.run.Attempts = append(e.run.Attempts, *attempt)
-			e.run.Status, e.run.Message = journal.Stopped, "interrupted at step "+addr.String()
-			return halted, e.save()
+			e.record(*attempt)
+			return halted, e.halt("step "+addr.String(), addr)
 		}
 		if rec.Status != journal.ActionFailed {
 			continue
 		}
 
-		e.run.Attempts = append(e.run.Attempts, *attempt)
+		e.record(*attempt)
 		if !hasAgent {
 			// The work is not done, so a resumed run does the actions again.
 			return halted, e.fail(st, journal.ReasonAction, fmt.Sprintf("the action %s of step %s failed: %s", name, addr, actionReason(rec)))
@@ -589,7 +906,7 @@ func (e *execution) runAction(addr factory.Address, a step.Action, base string, 
 	if err != nil {
 		return rec, nil, err
 	}
-	return e.ended(addr, rec, outcome, took), guard.Diff(before, after), nil
+	return e.ended(addr, rec, outcome, took), e.changed(before, after, ""), nil
 }
 
 // ended completes the record of an action from its outcome and says how it

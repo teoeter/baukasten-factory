@@ -155,6 +155,15 @@ type AgentActivity struct {
 	Detail string
 }
 
+// ConsoleLine is one tool call of the running agent that ended, with what
+// came back. The runner writes the same line to the console of the attempt
+// (ADR-0038). Seq is the number of the attempt.
+type ConsoleLine struct {
+	Addr factory.Address
+	Seq  int
+	Line journal.ConsoleLine
+}
+
 // AgentFinished says the session ended. A non-nil Err means it did not
 // finish its work.
 type AgentFinished struct {
@@ -247,6 +256,7 @@ func (NoGuidance) event()     {}
 func (ToolsDenied) event()    {}
 func (AgentStarted) event()   {}
 func (AgentActivity) event()  {}
+func (ConsoleLine) event()    {}
 func (AgentFinished) event()  {}
 func (ActionStarted) event()  {}
 func (ActionFinished) event() {}

@@ -45,6 +45,8 @@ The requester wants a change built from one request, through every step of the f
 - 1e. The step to start at, or to stop after, is not a step of the factory: the factory reports a configuration error and records no run. The use case ends.
 - 1f. The requester starts the run in the workbench: the workbench starts the same run and shows it as UC-0303 describes. The flow continues at step 2.
 - 1g. The requester gives the request in two ways at once, for example as one value and as a file: the factory reports a configuration error and records no run. The use case ends.
+- 1h. The requester gives the web API an intent that is not saved yet, with the request to start: the factory does steps 2 and 3, saves the intent below the folder of the intents as UC-0201 describes, reads the request from that file and records the file with the run. The flow continues at step 4.
+- 1i. The intent of flow 1h does not meet the rules of an intent, or the run cannot start: the factory says why, saves no intent and records no run. The use case ends.
 - 2a. The factory definition, a contract or the settings of the run are not valid: the factory reports a configuration error and records no run. The use case ends.
 - 3a. The workspace has changes that are not committed: the factory names them, reports a configuration error and records no run. The use case ends.
 - 3b. The requester allows changes that are not committed: the factory records that the run started with such changes. The flow continues at step 4.
@@ -175,6 +177,28 @@ Scenario: A request given in two ways at once is refused
   Given a valid factory
   When the requester gives the request as one value and also as an argument, or also as a file
   Then the factory reports a configuration error that says to give one of them
+```
+
+### 1h. An intent that is saved with the start
+```gherkin
+@AC-0301-27 @alt-1h
+Scenario: One request to the web API saves an intent and starts the run from it
+  # Verified by: api/internal/server/intents_test.go::TestOneRequestSavesAnIntentAndStartsARunFromIt
+  Given a valid factory and an intent that meets the rules and is not saved
+  When the requester asks the web API to start a run and gives the intent with the request
+  Then the factory saves the intent below the folder of the intents
+  And the factory records a run whose request is the text of that file, and names the file
+```
+
+### 1i. Nothing is saved when the run does not start
+```gherkin
+@AC-0301-28 @alt-1i
+Scenario: An intent given with the start is not saved when the run does not start
+  # Verified by: api/internal/server/intents_test.go::TestAnIntentIsNotSavedWhenItsRunDoesNotStart
+  Given a valid factory and an intent that is not saved
+  When the requester gives the intent with the request to start, and the intent does not meet the rules, a step to stop after is unknown, the workspace has changes that are not committed, or another run is at work
+  Then the web API says why
+  And the factory saves no intent and records no run
 ```
 
 ### 2a. A configuration that is not valid
@@ -384,6 +408,6 @@ Scenario: A gate that asks for an approval makes the run wait
 ```
 
 ## Traceability
-- Commands: `factory produce "<request>"`, `--request-file <file>`, `--intent <value>`, `--from <loop/step>`, `--until <loop/step>`, `--allow-dirty`, `--runner <file>`, `--factory <file>`, `--workspace <dir>`; the workbench screen `New run`
-- Code: `cli/internal/cli/produce.go`, `core/ops/ops.go`, `core/ops/intent.go`, `core/ops/origin.go`, `core/runner/runner.go`, `core/journal`, `core/internal/runcfg`, `core/internal/guard`, `cli/internal/tui/request.go`
+- Commands: `factory produce "<request>"`, `--request-file <file>`, `--intent <value>`, `--from <loop/step>`, `--until <loop/step>`, `--allow-dirty`, `--runner <file>`, `--factory <file>`, `--workspace <dir>`, `--by <name>`; the workbench screen `New run`; the sheet `Start a run` of the web UI, which the web API runs as `POST /runs`: with `request` for a sentence, and with `new_intent` for an intent, which saves the intent and starts the run in one request
+- Code: `api/internal/runs/runs.go` (`Start`), `api/internal/intents/intents.go` (`Text`), `web/src/live/StartSheet.tsx`, `cli/internal/cli/produce.go`, `core/ops/ops.go`, `core/ops/intent.go`, `core/ops/origin.go`, `core/runner/runner.go`, `core/journal`, `core/internal/runcfg`, `core/internal/guard`, `cli/internal/tui/request.go`
 - Documents: [Let the factory do the work](../../run-the-factory.md#let-the-factory-do-the-work), [What the runner does at each step](../../run-the-factory.md#what-the-runner-does-at-each-step), [Write the intent](../../run-the-factory.md#write-the-intent), [Exit codes and flags](../../run-the-factory.md#exit-codes-and-flags)

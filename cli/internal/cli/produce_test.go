@@ -268,7 +268,7 @@ func TestStatusShowsTheLatestRun(t *testing.T) {
 	produce(ws, &writingAgent{}, "produce", "Customers can cancel an order.")
 	code, stdout, _ := produce(ws, nil, "status")
 
-	for _, want := range []string{": completed", "request: Customers can cancel an order.", "passed            outer/specify  (1 agent session(s))", "passed            outer/review\n"} {
+	for _, want := range []string{": completed", "request: Customers can cancel an order.", "passed            outer/specify  (1 agent session(s), $0.25)", "passed            outer/review\n"} {
 		if !strings.Contains(stdout, want) {
 			t.Errorf("status lacks %q:\n%s", want, stdout)
 		}
@@ -547,5 +547,226 @@ func TestProduceRefusesAnIntentBesideARequest(t *testing.T) {
 		if code != 2 || !strings.Contains(stderr, "--intent takes the place of the request: give one of them") {
 			t.Errorf("%v: code=%d stderr=%q", args, code, stderr)
 		}
+	}
+}
+
+// command executes one command that needs no backend.
+func command(ws string, args ...string) (code int, stdout, stderr string) {
+	return produce(ws, nil, args...)
+}
+
+func TestProduceRecordsWhoStartedAndContinuedTheRun(t *testing.T) {
+	ws := workspace(t, passing)
+
+	code, _, stderr := produce(ws, &writingAgent{}, "produce", "Customers can cancel an order.", "--until", "outer/specify", "--by", "ana")
+	if code != 0 {
+		t.Fatalf("code=%d stderr=%q", code, stderr)
+	}
+	code, _, stderr = produce(ws, &writingAgent{}, "produce", "--resume", "latest", "--by", "ben")
+	if code != 0 {
+		t.Fatalf("code=%d stderr=%q", code, stderr)
+	}
+
+	rec, err := journal.Latest(ws)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rec.Acts) != 2 || rec.Acts[0].What != journal.ActStarted || rec.Acts[0].By != "ana" || rec.Acts[1].What != journal.ActContinued || rec.Acts[1].By != "ben" {
+		t.Errorf("acts = %+v, want the start of ana and the continuation of ben", rec.Acts)
+	}
+}
+
+func TestStopAsksTheLatestRunToStop(t *testing.T) {
+	ws := workspace(t, passing)
+	if code, _, stderr := produce(ws, &writingAgent{}, "produce", "Customers can cancel an order.", "--until", "outer/specify"); code != 0 {
+		t.Fatalf("code=%d stderr=%q", code, stderr)
+	}
+	rec, err := journal.Latest(ws)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The run of another program is at work.
+	rec.Status = journal.Running
+	if err := rec.Save(); err != nil {
+		t.Fatal(err)
+	}
+
+	code, stdout, stderr := command(ws, "stop", "--by", "ana")
+
+	if code != 0 || !strings.Contains(stdout, "was asked by ana to stop after its current step") || !strings.Contains(stdout, "factory produce --resume "+rec.ID) {
+		t.Fatalf("code=%d stdout=%q stderr=%q", code, stdout, stderr)
+	}
+	req, err := rec.StopRequested()
+	if err != nil || req == nil || req.By != "ana" || req.Now {
+		t.Fatalf("request = %+v, %v: want the request of ana to stop after the step", req, err)
+	}
+
+	if code, stdout, _ = command(ws, "stop", rec.ID, "--now", "--by", "ana"); code != 0 || !strings.Contains(stdout, "to stop now") {
+		t.Fatalf("code=%d stdout=%q", code, stdout)
+	}
+	if req, _ = rec.StopRequested(); req == nil || !req.Now {
+		t.Errorf("request = %+v, want the request to stop now", req)
+	}
+}
+
+func TestStopRefusesARunThatIsNotAtWork(t *testing.T) {
+	ws := workspace(t, passing)
+	if code, _, stderr := produce(ws, &writingAgent{}, "produce", "Customers can cancel an order."); code != 0 {
+		t.Fatalf("code=%d stderr=%q", code, stderr)
+	}
+
+	code, stdout, stderr := command(ws, "stop")
+
+	if code != 2 || stdout != "" || !strings.Contains(stderr, "is not at work: it is completed") {
+		t.Errorf("code=%d stdout=%q stderr=%q, want a configuration error that says the run is completed", code, stdout, stderr)
+	}
+}
+
+// callingAgent reports two tool calls and then does the work.
+type callingAgent struct{ writingAgent }
+
+func (c *callingAgent) Run(ctx context.Context, task agent.Task) (agent.Result, error) {
+	task.OnCall(agent.Call{ID: "t1", Tool: "Read", Detail: "specs/a.md", Output: "# A\nsecond row"})
+	task.OnCall(agent.Call{ID: "t2", Tool: "Bash", Detail: "go install x", Output: "denied", Failed: true})
+	result, err := c.writingAgent.Run(ctx, task)
+	result.Refused = []string{"t2"}
+	return result, err
+}
+
+func TestConsolePrintsTheToolCallsOfTheNewestSession(t *testing.T) {
+	ws := workspace(t, passing)
+	if code, _, stderr := produce(ws, &callingAgent{}, "produce", "Customers can cancel an order."); code != 0 {
+		t.Fatalf("code=%d stderr=%q", code, stderr)
+	}
+
+	code, stdout, stderr := command(ws, "console")
+
+	if code != 0 || stderr != "" {
+		t.Fatalf("code=%d stderr=%q", code, stderr)
+	}
+	for _, want := range []string{"attempt 1 at outer/specify (ended)", "Read   specs/a.md", "Bash   go install x  (refused)"} {
+		if !strings.Contains(stdout, want) {
+			t.Errorf("stdout = %q, want %q in it", stdout, want)
+		}
+	}
+	if strings.Contains(stdout, "second row") {
+		t.Errorf("stdout = %q, want no output without --output", stdout)
+	}
+
+	_, stdout, _ = command(ws, "console", "--attempt", "1", "--output")
+	if !strings.Contains(stdout, "    # A\n    second row\n") {
+		t.Errorf("stdout = %q, want the output of the first call", stdout)
+	}
+
+	_, stdout, _ = command(ws, "console", "--json")
+	var got struct {
+		Kept  bool                  `json:"kept"`
+		Lines []journal.ConsoleLine `json:"lines"`
+	}
+	if err := json.Unmarshal([]byte(stdout), &got); err != nil || !got.Kept || len(got.Lines) != 2 || !got.Lines[1].Refused {
+		t.Errorf("json = %q, %v: want the two lines", stdout, err)
+	}
+}
+
+// atWork makes the newest run of ws look like the run of another program
+// whose first session is at work, and returns its record.
+func atWork(t *testing.T, ws string) *journal.Run {
+	t.Helper()
+	rec, err := journal.Latest(ws)
+	if err != nil {
+		t.Fatal(err)
+	}
+	working := rec.Attempts[0]
+	working.Agent, working.Gate = nil, nil
+	rec.Status, rec.Working = journal.Running, &working
+	if err := rec.Save(); err != nil {
+		t.Fatal(err)
+	}
+	return rec
+}
+
+func TestPromptAsksTheSessionThatRuns(t *testing.T) {
+	ws := workspace(t, passing)
+	if code, _, stderr := produce(ws, &writingAgent{}, "produce", "Customers can cancel an order.", "--until", "outer/specify"); code != 0 {
+		t.Fatalf("code=%d stderr=%q", code, stderr)
+	}
+	rec := atWork(t, ws)
+
+	code, stdout, stderr := command(ws, "prompt", "Explain what", "you did so far", "--by", "ana")
+
+	if code != 0 || !strings.Contains(stdout, "attempt 1: the session was asked to take the prompt of ana") || !strings.Contains(stdout, "factory console "+rec.ID+" --attempt 1") {
+		t.Fatalf("code=%d stdout=%q stderr=%q", code, stdout, stderr)
+	}
+	asked, err := rec.PromptRequests(rec.Working.Dir)
+	if err != nil || len(asked) != 1 || asked[0].By != "ana" || asked[0].Text != "Explain what you did so far" {
+		t.Fatalf("requests = %+v, %v: want the prompt of ana", asked, err)
+	}
+
+	if code, _, stderr = command(ws, "prompt", "Hello", "--run", rec.ID, "--attempt", "9"); code != 2 || !strings.Contains(stderr, "attempt 9") {
+		t.Errorf("code=%d stderr=%q, want a configuration error for an attempt whose session does not run", code, stderr)
+	}
+	if code, _, stderr = command(ws, "prompt", "  "); code != 2 || !strings.Contains(stderr, "The prompt has no text.") {
+		t.Errorf("code=%d stderr=%q, want a configuration error for a prompt without a text", code, stderr)
+	}
+}
+
+func TestPromptRefusesARunThatIsNotAtWork(t *testing.T) {
+	ws := workspace(t, passing)
+	if code, _, stderr := produce(ws, &writingAgent{}, "produce", "Customers can cancel an order."); code != 0 {
+		t.Fatalf("code=%d stderr=%q", code, stderr)
+	}
+
+	code, stdout, stderr := command(ws, "prompt", "Hello")
+
+	if code != 2 || stdout != "" || !strings.Contains(stderr, "is not at work: it is completed") {
+		t.Errorf("code=%d stdout=%q stderr=%q, want a configuration error that says the run is completed", code, stdout, stderr)
+	}
+}
+
+func TestConsolePrintsAPromptUnderTheNameOfThePersonAndTheAnswer(t *testing.T) {
+	ws := workspace(t, passing)
+	if code, _, stderr := produce(ws, &writingAgent{}, "produce", "Customers can cancel an order."); code != 0 {
+		t.Fatalf("code=%d stderr=%q", code, stderr)
+	}
+	rec, err := journal.Latest(ws)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := rec.WriteConsole(rec.Attempts[0].Dir, []journal.ConsoleLine{
+		{N: 1, Tool: "Read", Detail: "specs/a.md"},
+		{N: 2, Kind: journal.LinePrompt, By: "ana", Detail: "Explain what you did so far"},
+		{N: 3, Kind: journal.LineAnswer, Detail: "So far I read the spec.", Output: "So far I read the spec.\nI changed no file."},
+		{N: 4, Kind: journal.LinePrompt, By: "ben", Detail: "One more thing", Failed: true},
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	_, stdout, _ := command(ws, "console", "--attempt", "1", "--output")
+
+	for _, want := range []string{"ana ›  Explain what you did so far\n", "agent  So far I read the spec.\n    So far I read the spec.\n    I changed no file.\n", "ben ›  One more thing  (the session ended before it took this prompt)"} {
+		if !strings.Contains(stdout, want) {
+			t.Errorf("stdout = %q, want %q in it", stdout, want)
+		}
+	}
+}
+
+func TestConsoleSaysWhenAnAttemptHasNone(t *testing.T) {
+	ws := workspace(t, passing)
+	if code, _, stderr := produce(ws, &writingAgent{}, "produce", "Customers can cancel an order."); code != 0 {
+		t.Fatalf("code=%d stderr=%q", code, stderr)
+	}
+	rec, err := journal.Latest(ws)
+	if err != nil {
+		t.Fatal(err)
+	}
+	last := rec.Attempts[len(rec.Attempts)-1]
+
+	code, stdout, _ := command(ws, "console", "--attempt", fmt.Sprint(last.Seq))
+
+	if code != 0 || !strings.Contains(stdout, "has no console") {
+		t.Errorf("code=%d stdout=%q, want that the attempt has no console", code, stdout)
+	}
+	if code, _, stderr := command(ws, "console", "--attempt", "99"); code != 2 || !strings.Contains(stderr, "has no attempt 99") {
+		t.Errorf("code=%d stderr=%q, want a configuration error for an attempt that is not there", code, stderr)
 	}
 }

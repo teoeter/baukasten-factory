@@ -20,11 +20,48 @@ classDiagram
     +Ledger Ledger
     +Steps []Step
     +Attempts []Attempt
+    +Working Attempt
+    +Acts []Act
     +Dir() string
     +Save() error
     +Step(addr Address) Step
     +ReadFile(rel string) []byte, error
     +WriteFile(rel string, content string) error
+    +Console(dir string) []ConsoleLine, bool, error
+    +RequestStop(req StopRequest) error
+    +StopRequested() StopRequest, error
+    +RequestPrompt(dir string, req PromptRequest) error
+    +PromptRequests(dir string) []PromptRequest, error
+  }
+  class Act {
+    +What string
+    +By string
+    +At Time
+    +Step string
+    +Work bool
+  }
+  class ConsoleLine {
+    +N int
+    +At Time
+    +Kind string
+    +By string
+    +Tool string
+    +Detail string
+    +Output string
+    +Cut bool
+    +Failed bool
+    +Refused bool
+    +DurationMS int64
+  }
+  class StopRequest {
+    +By string
+    +At Time
+    +Now bool
+  }
+  class PromptRequest {
+    +By string
+    +At Time
+    +Text string
   }
   class Origin {
     +Commit string
@@ -59,6 +96,7 @@ classDiagram
     +Step string
     +Attempt int
     +Task string
+    +StartedAt Time
     +Agent AgentRecord
     +Actions []ActionRecord
     +Gate Result
@@ -98,13 +136,22 @@ classDiagram
   Ledger "1" *-- "*" LedgerTask : where each task stands
   Run "1" *-- "*" Step : the state of every step, in walk order
   Run "1" *-- "*" Attempt : everything that happened, oldest first
+  Run o-- Attempt : the attempt whose session runs now
+  Run "1" *-- "*" Act : who started, stopped, continued and left the run
+  Attempt "1" *-- "*" ConsoleLine : the console of its session, in a file
+  Run o-- StopRequest : a request to stop, in a file
+  Attempt "1" *-- "*" PromptRequest : the prompts that people asked of its session, in a file
   Attempt o-- AgentRecord : the session, when one ran
   Attempt "1" *-- "*" ActionRecord : the actions, in order
   Attempt o-- Result : the verdict, when the gate ran
   SummaryInput --> Run : the run to sum up
 ```
 
-Packages: `core/journal` holds Run, Origin, Ledger, LedgerTask, Step, Attempt, AgentRecord and ActionRecord. `core/gate` holds Result. `core/report` holds SummaryInput. `Run.Save` writes `run.json` under `.factory/runs/<run id>/`. Each attempt has a directory of its own there, with `system.md`, `task.md`, `report.md` and `gate.json`. The run also keeps `summary.md` and, in task mode, `tasks.yaml` and one `handoff.md` per task.
+Packages: `core/journal` holds Run, Origin, Ledger, LedgerTask, Step, Attempt, AgentRecord, ActionRecord, Act, ConsoleLine, StopRequest and PromptRequest. `core/gate` holds Result. `core/report` holds SummaryInput. `Run.Save` writes `run.json` under `.factory/runs/<run id>/`. Each attempt has a directory of its own there, with `system.md`, `task.md`, `report.md` and `gate.json`, and with `console.jsonl` when an agent session ran: one line for each tool call (ADR-0038), and one for each prompt of a person and for what the agent said first after it. A line without a `Kind` is a tool call. A prompt that a person asks of a session is a line of `prompts.jsonl` in the directory of the attempt, which the program that runs the session reads (ADR-0045). A request to stop the run is the file `stop.json` beside `run.json`, until the run acted on it (ADR-0039). The run also keeps `summary.md` and, in task mode, `tasks.yaml` and one `handoff.md` per task.
+
+An Act says what a person did to the run: `started`, `stopped`, `continued` or `left`. `Work` is set on a continuation that started with the work of the step the run failed at, and not with its gate (ADR-0040). A run whose newest act is `left` no longer waits for a person: `ops.WaitOf` reads that (BR-0216).
+
+The decisions of a person are not part of the record of a run. They are below `.factory/approvals/`: one file for each approval check of a gate, which the gate reads (ADR-0014), and the log `decisions.jsonl`, which gets one line for each decision and is only read by people (ADR-0041). `core/check` holds Approval, ApprovedFile and Decided.
 
 ## Types of the events of a run
 
@@ -162,7 +209,7 @@ classDiagram
   RunFinished *-- RunState : a copy of the record
 ```
 
-Packages: `core/progress` holds Event, Sink, RunState, RunStarted, GateFinished, RunFailed and RunFinished. `core/report` holds Lines. `progress.Snapshot` makes a RunState from a Run. The diagram shows four of the events: `core/progress` has seventeen.
+Packages: `core/progress` holds Event, Sink, RunState, RunStarted, GateFinished, RunFailed and RunFinished. `core/report` holds Lines. `progress.Snapshot` makes a RunState from a Run. The diagram shows four of the events: `core/progress` has eighteen.
 
 ## Sequence: stop a run
 
@@ -180,6 +227,12 @@ sequenceDiagram
   cli->>run: Run the record with the Options
   alt the gate of the step to stop after passes
     run->>rec: step passed, run stopped after the step as asked, save
+  else a person asked the run to stop after its step, and the gate of that step passes
+    run->>rec: read stop.json, step passed, run stopped after the step, the act of the person, remove stop.json, save
+  else a person asked the run to stop now
+    run->>rec: the watch finds stop.json within a second
+    run->>ag: the session is cut off
+    run->>rec: add the attempt with the error, run stopped at the step, the act of the person, save
   else the requester interrupts during an agent session
     req->>cli: Ctrl-C
     cli->>run: the context is cancelled
@@ -197,7 +250,7 @@ sequenceDiagram
   cli-->>req: where the run stands, read from the record
 ```
 
-This sequence shows [UC-0304](../../requirements/use-cases/UC-0304-stop-and-continue-a-run.md), main flow and flow 1a. Code path: `produceCmd` in `cli/internal/cli/produce.go`, `Session.Start` and `journal.Create`, then `Runner.Run`, `execution.step` and `execution.session` in `core/runner/runner.go`. A stopped run has the status `stopped`, and the command ends with exit code 0.
+This sequence shows [UC-0304](../../requirements/use-cases/UC-0304-stop-and-continue-a-run.md), main flow and flow 1a, and [UC-0310](../../requirements/use-cases/UC-0310-stop-a-run-after-its-current-step.md): `factory stop` and the web API write `stop.json` with `ops.Stop`, from another program than the one that runs the run. Code path: `produceCmd` in `cli/internal/cli/produce.go`, `Session.Start` and `journal.Create`, then `Runner.Run`, `execution.step` and `execution.session` in `core/runner/runner.go`. A stopped run has the status `stopped`, and the command ends with exit code 0.
 
 ## Sequence: continue a run
 

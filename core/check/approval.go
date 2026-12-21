@@ -1,6 +1,8 @@
 package check
 
 import (
+	"bufio"
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -31,6 +33,103 @@ type Approval struct {
 	By       string    `json:"by"`
 	At       time.Time `json:"at"`
 	Reason   string    `json:"reason,omitempty"`
+	// Files names each file that the decision covers, with a digest of its
+	// own. The gate does not read them: a face does, to say which files
+	// changed after the decision (ADR-0041). A decision that was recorded
+	// before the factory kept them has none.
+	Files []ApprovedFile `json:"files,omitempty"`
+}
+
+// ApprovedFile is one file that a decision covers, as it was then.
+type ApprovedFile struct {
+	Path   string `json:"path"`
+	SHA256 string `json:"sha256"`
+}
+
+// FileDigests gives each file a digest of its own, in the order given.
+func FileDigests(workspace string, artifacts []string) ([]ApprovedFile, error) {
+	files := make([]ApprovedFile, 0, len(artifacts))
+	for _, path := range artifacts {
+		content, err := os.ReadFile(filepath.Join(workspace, filepath.FromSlash(path)))
+		if err != nil {
+			return nil, fmt.Errorf("reading artifact: %w", err)
+		}
+		sum := sha256.Sum256(content)
+		files = append(files, ApprovedFile{Path: path, SHA256: hex.EncodeToString(sum[:])})
+	}
+	return files, nil
+}
+
+// decisionsLog is the log of every decision, relative to the workspace. It
+// is below the approvals, so the runner protects it too.
+var decisionsLog = filepath.Join(approvalsDir, "decisions.jsonl")
+
+// Decided is one line of the log of decisions: what a person decided at one
+// approval check, and for which content (ADR-0041).
+type Decided struct {
+	At       time.Time `json:"at"`
+	By       string    `json:"by"`
+	Decision string    `json:"decision"`
+	// Run is the run that waited at the gate. Empty when a person decided at
+	// a gate that no run waited at.
+	Run  string `json:"run,omitempty"`
+	Loop string `json:"loop"`
+	Step string `json:"step"`
+	// Check is the check as package/check.
+	Check string `json:"check"`
+	// Files is how many files the decision covers, and Digest their digest.
+	Files  int    `json:"files"`
+	Digest string `json:"digest"`
+	Reason string `json:"reason,omitempty"`
+}
+
+// LogDecision adds one decision to the log. The log only grows: a later
+// decision at the same check is a new line (BR-0407).
+func LogDecision(workspace string, d Decided) error {
+	path := filepath.Join(workspace, decisionsLog)
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return err
+	}
+	raw, err := json.Marshal(d)
+	if err != nil {
+		return err
+	}
+	file, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
+	if err != nil {
+		return err
+	}
+	if _, err := file.Write(append(raw, '\n')); err != nil {
+		file.Close()
+		return err
+	}
+	return file.Close()
+}
+
+// Decisions reads the log of decisions, the oldest first. A workspace
+// without a log has none.
+func Decisions(workspace string) ([]Decided, error) {
+	raw, err := os.ReadFile(filepath.Join(workspace, decisionsLog))
+	if errors.Is(err, fs.ErrNotExist) {
+		return []Decided{}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	decisions := []Decided{}
+	lines := bufio.NewScanner(bytes.NewReader(raw))
+	lines.Buffer(nil, 1<<20)
+	for n := 1; lines.Scan(); n++ {
+		line := bytes.TrimSpace(lines.Bytes())
+		if len(line) == 0 {
+			continue
+		}
+		var d Decided
+		if err := json.Unmarshal(line, &d); err != nil {
+			return nil, fmt.Errorf("reading the log of decisions, line %d: %w", n, err)
+		}
+		decisions = append(decisions, d)
+	}
+	return decisions, lines.Err()
 }
 
 // ArtifactDigest identifies the content of a set of files. It changes when a

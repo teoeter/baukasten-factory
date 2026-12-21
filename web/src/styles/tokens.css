@@ -1,0 +1,58 @@
+/* The design tokens of the web UI: the variables of the UX specification
+   (docs/architecture/ux/README.md, ADR-0046). The light theme is the default.
+   The class dk on the root switches to the dark theme. */
+:root {
+  --bg: #eef6f6;
+  --card: #ffffff;
+  --line: #d6ebeb;
+  --line2: #cccccc;
+  --tx: #001b1f;
+  --tx2: #333333;
+  --mu: #666666;
+  --pri: #004b5a;
+  --onpri: #ffffff;
+  --soft: #d6ebeb;
+  --acc: #ffcc00;
+  --onacc: #004b5a;
+  --ok: #2b8469;
+  --oktx: #004743;
+  --okbg: #daf6e2;
+  --okfill: #2b8469;
+  --warn: #ffa500;
+  --warntx: #b12e02;
+  --warnbg: #fef5e5;
+  --bad: #d80909;
+  --badtx: #d80909;
+  --badbg: #ffebeb;
+  --badline: #ff9396;
+  --badfill: #d80909;
+  --dis: #999999;
+  --font: "PostFinance Grotesk", "Inter Variable", Inter, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  color-scheme: light;
+}
+
+:root.dk {
+  --bg: #001b1f;
+  --card: #00292e;
+  --line: #004b5a;
+  --line2: #067079;
+  --tx: #eef6f6;
+  --tx2: #f9f9f9;
+  --mu: #999999;
+  --pri: #a6d8d9;
+  --onpri: #00292e;
+  --soft: #00373d;
+  --onacc: #00292e;
+  --ok: #93edae;
+  --oktx: #93edae;
+  --okbg: #00373d;
+  --warntx: #ffa500;
+  --warnbg: #00373d;
+  --bad: #ff9396;
+  --badtx: #ff9396;
+  --badbg: #00373d;
+  --badline: #ff9396;
+  --dis: #067079;
+  color-scheme: dark;
+}

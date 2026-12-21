@@ -1,0 +1,25 @@
+run 20261219-101500-a1b2
+step outer/specify: agent started, attempt 1 of 3
+step outer/specify: agent finished: 0 turn(s), $0.00, 0s
+gate outer/specify: PASS
+  pass    demo/format (validator, block)
+task T1 (1 of 2): started: Add a task
+step inner/implement: agent started, attempt 1 of 3
+step inner/implement: agent finished: 0 turn(s), $0.00, 0s
+gate inner/implement: PASS
+  no checks attached
+step inner/verify: no guidance installed, no agent started
+gate inner/verify: PASS
+  pass    demo/tests (validator, block)
+task T1 (1 of 2): passed
+task T2 (2 of 2): started: Mark a task as done
+step inner/implement: agent started, attempt 1 of 3
+step inner/implement: agent finished: 0 turn(s), $0.00, 0s
+gate inner/implement: PASS
+  no checks attached
+step inner/verify: no guidance installed, no agent started
+gate inner/verify: FAIL
+  fail    demo/tests (validator, block)
+          app/code.txt [tests] not good: tests
+run failed: task T2 (Mark a task as done) failed: gate inner/verify failed and no installed package gives guidance to this step, so no agent can repair it
+task T2 (2 of 2): failed

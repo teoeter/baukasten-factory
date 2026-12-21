@@ -56,6 +56,59 @@ flowchart TB
 
 The factory itself does not push and opens no merge request. The pipeline does both. Without the packages `git-release` and `gitlab-pipeline`, the run ends on the machine of the requester, and the pipeline, the forge and the reviewer take no part.
 
+## With the web UI
+
+The web UI and the web API are built as far as phase 7 of the roadmap, without email and push: a person sees the factory and a run in a browser, also on a tablet and on a phone, starts, stops and continues a run, prompts the agent of a session that runs, decides what waits for a person, sees the costs and sets the cost limits, sees the packages on each step, adds or removes a package and packs a skill onto a step, and is told what needs a person, in the web UI and in a chat channel. Email and push are planned. With the web UI the system got two more neighbours, and the people reach the factory through a browser as well. The diagram shows only what is new.
+
+```mermaid
+flowchart TB
+    people["Requester, approver,<br/>factory operator, package author<br/>[Person]"]
+
+    proxy["Sign-in proxy<br/>[External system: of the operator]"]
+    factory["Baukasten Factory<br/>[Software system]<br/>Now with a web UI and a web API"]
+    apm["Package manager<br/>[External system: APM]"]
+    chat["Chat channel<br/>[External system]"]
+
+    people -->|open the web UI in a browser| proxy
+    proxy -->|signs the person in, names the person with every request| factory
+    factory -->|lists marketplaces, installs and removes a package| apm
+    factory -->|posts what waits for a person, with a link to the web UI| chat
+    chat -->|shows the message to a team| people
+```
+
+| Element | Kind | What it does |
+|---|---|---|
+| Sign-in proxy | External system | Signs a person in by the rules of the operator and names the person to the web API. The factory has no login: ADR-0036. On the local machine there is none, and the name comes from the settings of version control. |
+| Chat channel | External system | Takes a message at an address that the operator gives. A message only tells: ADR-0044. |
+| Package manager | External system | The web API starts it to list a marketplace and to add or remove a package: ADR-0042. The engine still never starts it. |
+
+## With the browser extension
+
+The browser extension lets a requester start a run from a ticket and watch it there (UC-0801 to UC-0804). It is a client outside the factory: it does what a person does by hand on the ticket system and on the forge. With it the system got one more neighbour, the ticket system. The diagram shows only what is new.
+
+```mermaid
+flowchart TB
+    requester["Requester<br/>[Person]"]
+
+    ext["Browser extension<br/>[Part of the repository, runs in the browser of the requester]"]
+    tickets["Ticket system<br/>[External system: Jira Data Center]"]
+    forge["Forge<br/>[External system: GitLab]"]
+    pipeline["Pipeline<br/>[External system: GitLab CI]"]
+    factory["Baukasten Factory<br/>[Software system]"]
+
+    requester -->|reads a ticket, presses the button| tickets
+    ext -->|shows its panel on the ticket, reads the ticket, writes the comment of a run| tickets
+    ext -->|starts a pipeline with the request, reads its jobs, their log and the merge request| forge
+    ext -->|or sends the request to the web API and reads the run| factory
+    forge -->|starts the pipeline| pipeline
+    pipeline -->|runs the factory without a terminal| factory
+```
+
+| Element | Kind | What it does |
+|---|---|---|
+| Browser extension | Part of the repository | The package `extension/`. Shows a panel on a ticket, starts a run from the ticket, draws the run as a graph and writes its state to one comment of the ticket. It acts under the sessions of the requester in the browser and keeps no token: ADR-0055, ADR-0056. |
+| Ticket system | External system | Holds the tickets and their comments. Today: Jira Data Center. Nothing of the factory but the extension names it. |
+
 ## Decisions
 
 - [ADR-0002](../adr/ADR-0002-the-factory-owns-the-steps.md): why the operator owns the steps and the package author only extends them.
@@ -66,3 +119,8 @@ The factory itself does not push and opens no merge request. The pipeline does b
 - [ADR-0016](../adr/ADR-0016-the-pipeline-is-a-package.md): why the pipeline and not the factory talks to the forge.
 - [ADR-0021](../adr/ADR-0021-the-engine-owns-the-task-ledger.md): why the factory keeps snapshots of the tasks in version control.
 - [ADR-0024](../adr/ADR-0024-the-request-is-an-intent-file.md): why the requester gives an intent.
+- [ADR-0033](../adr/ADR-0033-the-web-ui-reaches-the-engine-through-a-web-api-of-its-own.md): why the web UI reaches the engine through a web API.
+- [ADR-0036](../adr/ADR-0036-the-environment-of-the-operator-signs-the-person-in.md): why a proxy of the operator signs the person in.
+- [ADR-0044](../adr/ADR-0044-notifications-belong-to-the-web-api-and-only-tell.md): why a message in a chat channel decides nothing.
+- [ADR-0055](../adr/ADR-0055-a-browser-extension-starts-a-run-from-a-ticket.md): why a browser extension starts a run from a ticket, and why it is outside the factory.
+- [ADR-0060](../adr/ADR-0060-the-extension-reports-a-run-in-one-comment-of-the-ticket.md): why the state of a run is one comment of the ticket.

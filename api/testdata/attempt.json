@@ -1,0 +1,50 @@
+{
+  "run": "20261219-123000-a1b2",
+  "seq": 5,
+  "loop": "inner",
+  "step": "implement",
+  "attempt": 1,
+  "max_attempts": 3,
+  "task": {
+    "step": "outer/build",
+    "id": "T2",
+    "title": "Refuse to cancel a dispatched order",
+    "index": 2,
+    "total": 3
+  },
+  "live": false,
+  "started_at": null,
+  "session": {
+    "model": "sonnet",
+    "cost_usd": 0.22,
+    "turns": 23,
+    "duration_ms": 90000,
+    "error": "",
+    "denied": [
+      "Bash(go install *)"
+    ]
+  },
+  "limits": {
+    "model": "",
+    "budget_usd": 0,
+    "timeout_ms": 1800000,
+    "tools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Edit",
+      "Write"
+    ],
+    "protect": []
+  },
+  "calls": 4,
+  "refused": 1,
+  "console_kept": true,
+  "brief": "# Software factory: step inner/implement\n\n## Your instructions\nDo the work of this step.\n\n## The gate of this step\n- demo/format (validator)\n",
+  "prompt": "## Change request\nCustomers cannot cancel an order.\n\n## Your task\nT2\n",
+  "report": "I did the work of implement.",
+  "gate": {
+    "status": "pass",
+    "checks": []
+  }
+}

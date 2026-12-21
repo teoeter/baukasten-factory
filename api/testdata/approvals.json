@@ -1,0 +1,92 @@
+{
+  "run": "20261219-121100-aaaa",
+  "loop": "outer",
+  "step": "review",
+  "agent": true,
+  "since": "2026-12-19T12:17:00Z",
+  "checks": [
+    {
+      "check": "demo/sign",
+      "description": "A person releases the change.",
+      "digest": "sha256:a16b57f90d298d7bfab34c10b5af3de7777463276c128c31dec77c14e0e110e1",
+      "files": [
+        {
+          "path": "app/orders.go",
+          "state": "changed",
+          "added": 14,
+          "removed": 0,
+          "changed_since": false,
+          "changed_at": null,
+          "checks": []
+        },
+        {
+          "path": "app/orders_test.go",
+          "state": "new",
+          "added": 10,
+          "removed": 0,
+          "changed_since": false,
+          "changed_at": null,
+          "checks": []
+        },
+        {
+          "path": "specs/a.md",
+          "state": "changed",
+          "added": 2,
+          "removed": 0,
+          "changed_since": false,
+          "changed_at": null,
+          "checks": [
+            {
+              "package": "demo",
+              "check": "format",
+              "type": "validator",
+              "status": "pass",
+              "score": null
+            },
+            {
+              "package": "demo",
+              "check": "wording",
+              "type": "judge",
+              "status": "pass",
+              "score": 0.95
+            }
+          ]
+        },
+        {
+          "path": "specs/b.md",
+          "state": "new",
+          "added": 4,
+          "removed": 0,
+          "changed_since": false,
+          "changed_at": null,
+          "checks": [
+            {
+              "package": "demo",
+              "check": "format",
+              "type": "validator",
+              "status": "pass",
+              "score": null
+            },
+            {
+              "package": "demo",
+              "check": "wording",
+              "type": "judge",
+              "status": "pass",
+              "score": 0.95
+            }
+          ]
+        }
+      ],
+      "decided": null
+    }
+  ],
+  "before": {
+    "passed": 1,
+    "total": 1
+  },
+  "scores": [
+    0.95
+  ],
+  "sessions": 4,
+  "cost_usd": 0.58
+}

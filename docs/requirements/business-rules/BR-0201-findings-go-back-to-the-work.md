@@ -17,5 +17,6 @@ One rule gives both levels of iteration one meaning. A plain step starts a new a
 ## Applies to
 - UC-0301
 - UC-0302
+- UC-0307
 - UC-0401
 - UC-0604

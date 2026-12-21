@@ -1,0 +1,38 @@
+{
+  "run": "20261219-123000-a1b2",
+  "seq": 6,
+  "loop": "inner",
+  "step": "verify",
+  "attempt": 1,
+  "max_attempts": 3,
+  "task": {
+    "step": "outer/build",
+    "id": "T2",
+    "title": "Refuse to cancel a dispatched order",
+    "index": 2,
+    "total": 3
+  },
+  "live": true,
+  "started_at": "2026-12-19T12:35:36Z",
+  "session": null,
+  "limits": {
+    "model": "",
+    "budget_usd": 0,
+    "timeout_ms": 1800000,
+    "tools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Edit",
+      "Write"
+    ],
+    "protect": []
+  },
+  "calls": 3,
+  "refused": 0,
+  "console_kept": true,
+  "brief": "# Software factory: step inner/verify\n\n## Your instructions\nDo the work of this step.\n\n## The gate of this step\n- demo/format (validator)\n",
+  "prompt": "## Change request\nCustomers cannot cancel an order.\n\n## Your task\nT2\n",
+  "report": "",
+  "gate": null
+}

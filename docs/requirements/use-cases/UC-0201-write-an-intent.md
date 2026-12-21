@@ -173,6 +173,6 @@ Scenario: An intent without text is not saved
 ```
 
 ## Traceability
-- Commands: `factory ui` (New run: Write or paste, Wizard; the review: `s`, `enter`, `esc`), `factory intent new [title] [--author <name>]`
+- Commands: `factory ui` (New run: Write or paste, Wizard; the review: `s`, `enter`, `esc`), `factory intent new [title] [--author <name>]`; the tab `Write an intent` of the sheet `Start a run` of the web UI, which saves the intent and starts the run in one request, `POST /runs` with `new_intent` (UC-0301, flow 1h); `POST /intents`, which saves an intent without a run
 - Code: `core/intent/intent.go` (`Template`, `Doc.Markdown`, `Clean`, `File`), `core/ops/intent.go` (`SaveIntent`, `SaveTemplate`), `cli/internal/cli/intent.go` (`intentNewCmd`), `cli/internal/tui/intake.go`, `cli/internal/tui/compose.go`, `cli/internal/tui/wizard.go`, `cli/internal/tui/review.go`
 - Documents: [Write the intent](../../run-the-factory.md#write-the-intent), [Give the intent in the workbench](../../run-the-factory.md#give-the-intent-in-the-workbench), [Say what to build: the intent](../../../README.md#say-what-to-build-the-intent)

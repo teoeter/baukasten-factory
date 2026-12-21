@@ -180,6 +180,6 @@ Scenario: A continued run does the work of a step again when the run gave up on 
 ```
 
 ## Traceability
-- Commands: `factory produce "<request>" --until <loop/step>`, `factory produce --resume <run-id>`, `factory produce --resume latest`, Ctrl-C during `factory produce`; the keys `s` and `r` and quitting on the workbench screen `Run`; `Start at` and `Stop after` on the workbench screen `New run`
-- Code: `cli/internal/cli/produce.go`, `core/ops/ops.go` (`LoadRun`, `Resumable`), `core/runner/runner.go` (`Run`, `step`), `core/journal`, `cli/internal/tui/run.go`, `cli/internal/tui/request.go`
+- Commands: `factory produce "<request>" --until <loop/step>`, `factory produce --resume <run-id>`, `factory produce --resume latest`, Ctrl-C during `factory produce`; the keys `s` and `r` and quitting on the workbench screen `Run`; `Start at` and `Stop after` on the workbench screen `New run`; `factory stop` for a run at work (UC-0310); in the web UI `Continue the run` and the factory command `resume`, which the web API runs as `POST /runs/{id}/continue`
+- Code: `api/internal/runs/runs.go` (`Continue`), `cli/internal/cli/produce.go`, `core/ops/ops.go` (`LoadRun`, `Resumable`), `core/runner/runner.go` (`Run`, `step`), `core/journal`, `cli/internal/tui/run.go`, `cli/internal/tui/request.go`
 - Documents: [Stop, continue and look at a run](../../run-the-factory.md#stop-continue-and-look-at-a-run), [Watch a run](../../run-the-factory.md#watch-a-run), [The workbench](../../run-the-factory.md#the-workbench)

@@ -1,0 +1,20 @@
+{
+  "package": "team-skills",
+  "folder": "team-skills",
+  "skill": "house-rules",
+  "loop": "outer",
+  "step": "review",
+  "entry": "package: team-skills\ncomponents:\n  house-rules:\n    type: skill\n\nextends:\n  - loop: outer\n    step: review\n    with: [house-rules]\n",
+  "writes": [
+    "team-skills/apm.yml",
+    "team-skills/contract.yaml",
+    "team-skills/.apm/skills/house-rules",
+    "apm.yml"
+  ],
+  "written": true,
+  "valid": true,
+  "errors": [],
+  "warnings": [],
+  "commit": "",
+  "files": []
+}

@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -35,9 +36,11 @@ var (
 	criterion     = regexp.MustCompile(`@AC-(\d{4})-\d{2}\b`)
 	verifiedBy    = regexp.MustCompile(`(?m)^\s*# Verified by: (.+)$`)
 	testReference = regexp.MustCompile(`^(\S+)::(Test\w+)$`)
-	namedTest     = regexp.MustCompile(`([\w./-]+\.go)::(Test\w+)`)
-	alternative   = regexp.MustCompile(`(?m)^- (\d+[a-z])\. `)
-	link          = regexp.MustCompile(`\]\(([^)\s#]+)(?:#[^)\s]*)?\)`)
+	// A test of the web UI has no function name: it is named by its title.
+	webTestReference = regexp.MustCompile(`^((?:web|extension)/\S+\.test\.tsx?)::(.+)$`)
+	namedTest        = regexp.MustCompile(`([\w./-]+\.go)::(Test\w+)`)
+	alternative      = regexp.MustCompile(`(?m)^- (\d+[a-z])\. `)
+	link             = regexp.MustCompile(`\]\(([^)\s#]+)(?:#[^)\s]*)?\)`)
 )
 
 // read returns the text of every Markdown file of a directory by path,
@@ -131,6 +134,13 @@ func field(text, name string) string {
 func hasTest(file, name string) bool {
 	code, err := os.ReadFile(filepath.Join("..", file))
 	return err == nil && strings.Contains(string(code), "func "+name+"(")
+}
+
+// hasWebTest reports whether the test file of the web UI has a test with
+// this title, as Vitest names it: test("<title>", ...).
+func hasWebTest(file, title string) bool {
+	code, err := os.ReadFile(filepath.Join("..", file))
+	return err == nil && strings.Contains(string(code), "test("+strconv.Quote(title)+",")
 }
 
 // ids returns the id of every document, and reports a file whose id is
@@ -297,6 +307,12 @@ func TestEveryAcceptanceCriterionBelongsToItsUseCaseAndNamesATestThatExists(t *t
 		for _, found := range proofs {
 			proof := strings.TrimSpace(found[1])
 			if proof == "nothing yet" {
+				continue
+			}
+			if web := webTestReference.FindStringSubmatch(proof); web != nil {
+				if !hasWebTest(web[1], web[2]) {
+					t.Errorf("%s: %s has no test with the title %q", path, web[1], web[2])
+				}
 				continue
 			}
 			reference := testReference.FindStringSubmatch(proof)

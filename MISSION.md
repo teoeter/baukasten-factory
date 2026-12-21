@@ -28,3 +28,5 @@ Baukasten Factory lets one team define the steps of an agentic software factory 
 - It runs no two writing agents at once and uses no worktrees: ADR-0022.
 - It does not ask a judge more than once for one verdict, or ask a model of another family: ADR-0009.
 - It exports no OpenTelemetry: ADR-0013.
+- It signs no person in and has no roles. The environment of the operator names the person to the web API: ADR-0036.
+- It records no decision from a message. A notification only tells, and a person decides in the web UI or at a terminal: ADR-0044.

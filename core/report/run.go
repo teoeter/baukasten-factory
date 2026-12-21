@@ -13,10 +13,12 @@ import (
 func Run(w io.Writer, r *journal.Run) {
 	sessions := 0
 	perStep := map[string]int{}
+	costOf := map[string]float64{}
 	for _, a := range r.Attempts {
 		if a.Agent != nil {
 			sessions++
 			perStep[a.Loop+"/"+a.Step]++
+			costOf[a.Loop+"/"+a.Step] += a.Agent.CostUSD
 		}
 	}
 
@@ -45,7 +47,7 @@ func Run(w io.Writer, r *journal.Run) {
 	for _, s := range r.Steps {
 		line := fmt.Sprintf("  %-17s %s/%s", s.Status, s.Loop, s.Step)
 		if n := perStep[s.Loop+"/"+s.Step]; n > 0 {
-			line += fmt.Sprintf("  (%d agent session(s))", n)
+			line += fmt.Sprintf("  (%d agent session(s), $%.2f)", n, costOf[s.Loop+"/"+s.Step])
 		}
 		fmt.Fprintln(w, line)
 	}

@@ -1,0 +1,214 @@
+{
+  "run": "20261218-100000-bbbb",
+  "loop": "outer",
+  "step": "review",
+  "agent": true,
+  "max_attempts": 3,
+  "attempts": [
+    {
+      "seq": 5,
+      "attempt": 1,
+      "cost_usd": 0.21,
+      "findings": 8,
+      "checks": [
+        {
+          "package": "demo",
+          "check": "wording",
+          "type": "judge",
+          "on_fail": "block",
+          "status": "fail",
+          "score": 0.48,
+          "threshold": 0.8,
+          "findings": 8
+        },
+        {
+          "package": "demo",
+          "check": "sign",
+          "type": "approval",
+          "on_fail": "block",
+          "status": "skipped",
+          "score": null,
+          "threshold": null,
+          "findings": 0
+        }
+      ]
+    },
+    {
+      "seq": 6,
+      "attempt": 2,
+      "cost_usd": 0.19,
+      "findings": 6,
+      "checks": [
+        {
+          "package": "demo",
+          "check": "wording",
+          "type": "judge",
+          "on_fail": "block",
+          "status": "fail",
+          "score": 0.55,
+          "threshold": 0.8,
+          "findings": 6
+        },
+        {
+          "package": "demo",
+          "check": "sign",
+          "type": "approval",
+          "on_fail": "block",
+          "status": "skipped",
+          "score": null,
+          "threshold": null,
+          "findings": 0
+        }
+      ]
+    },
+    {
+      "seq": 7,
+      "attempt": 3,
+      "cost_usd": 0.22,
+      "findings": 8,
+      "checks": [
+        {
+          "package": "demo",
+          "check": "wording",
+          "type": "judge",
+          "on_fail": "block",
+          "status": "fail",
+          "score": 0.52,
+          "threshold": 0.8,
+          "findings": 8
+        },
+        {
+          "package": "demo",
+          "check": "sign",
+          "type": "approval",
+          "on_fail": "block",
+          "status": "skipped",
+          "score": null,
+          "threshold": null,
+          "findings": 0
+        }
+      ]
+    }
+  ],
+  "judge": {
+    "package": "demo",
+    "check": "wording",
+    "threshold": 0.8
+  },
+  "others": {
+    "passed": 0,
+    "total": 0
+  },
+  "cost_usd": 0.62,
+  "sessions": 3,
+  "findings": [
+    {
+      "package": "demo",
+      "check": "wording",
+      "message": "“checks that the order is acceptable” is vague.",
+      "artifact": "specs/b.md",
+      "line": 5,
+      "rule": "",
+      "criterion": "precise wording",
+      "attempts": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "package": "demo",
+      "check": "wording",
+      "message": "“the system handles the refund” does not say who does what.",
+      "artifact": "specs/b.md",
+      "line": 7,
+      "rule": "",
+      "criterion": "precise wording",
+      "attempts": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "package": "demo",
+      "check": "wording",
+      "message": "“etc.” ends the list of reasons to refuse.",
+      "artifact": "specs/b.md",
+      "line": 12,
+      "rule": "",
+      "criterion": "precise wording",
+      "attempts": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "package": "demo",
+      "check": "wording",
+      "message": "“in a timely manner” has no measure.",
+      "artifact": "specs/b.md",
+      "line": 14,
+      "rule": "",
+      "criterion": "precise wording",
+      "attempts": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "package": "demo",
+      "check": "wording",
+      "message": "“valid order” is used and never defined.",
+      "artifact": "specs/b.md",
+      "line": 3,
+      "rule": "",
+      "criterion": "precise wording",
+      "attempts": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "package": "demo",
+      "check": "wording",
+      "message": "The postcondition repeats step 5 and names no state.",
+      "artifact": "specs/b.md",
+      "line": 18,
+      "rule": "",
+      "criterion": "precise wording",
+      "attempts": [
+        2,
+        3
+      ]
+    },
+    {
+      "package": "demo",
+      "check": "wording",
+      "message": "Step 3 names “the user”. The actor is “customer”.",
+      "artifact": "specs/b.md",
+      "line": 6,
+      "rule": "",
+      "criterion": "precise wording",
+      "attempts": [
+        1,
+        3
+      ]
+    },
+    {
+      "package": "demo",
+      "check": "wording",
+      "message": "“should” is used for a rule that must hold.",
+      "artifact": "specs/b.md",
+      "line": 9,
+      "rule": "",
+      "criterion": "precise wording",
+      "attempts": [
+        3
+      ]
+    }
+  ]
+}

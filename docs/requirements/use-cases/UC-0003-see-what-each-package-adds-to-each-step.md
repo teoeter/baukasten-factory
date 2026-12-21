@@ -112,6 +112,6 @@ Scenario: The plan shows a step whose gate has no checks
 ```
 
 ## Traceability
-- Commands: `factory plan`, `factory plan --json`
-- Code: `cli/internal/cli/cli.go` (`planCmd`), `core/ops/ops.go` (`Plan`, `Warnings`), `core/step/step.go` (`Resolve`, `Warnings`), `core/gate/resolve.go` (`Resolve`, `UnknownAddresses`), `core/report/report.go` (`Plan`, `PlanView`), `fgc/factory/factory.go` (`Walk`)
+- Commands: `factory plan`, `factory plan --json`. `factory packages` prints the same by package: each package with its components and the steps they sit on. In the web UI: the address `/design`, which draws the packages above each step (UC-0607).
+- Code: `core/ops/packages.go` (`PackageList`), `cli/internal/cli/packages.go`, `web/src/design/Design.tsx`, with the tests `core/ops/packages_test.go::TestPackageListGivesEachPackageWithItsComponentsAndItsSteps` and `web/src/design/Design.test.tsx::the design shows the factory as blocks with the modules on each, and counts them`. `cli/internal/cli/cli.go` (`planCmd`), `core/ops/ops.go` (`Plan`, `Warnings`), `core/step/step.go` (`Resolve`, `Warnings`), `core/gate/resolve.go` (`Resolve`, `UnknownAddresses`), `core/report/report.go` (`Plan`, `PlanView`), `fgc/factory/factory.go` (`Walk`)
 - Documents: [See what the packages add to each step](../../run-the-factory.md#4-see-what-the-packages-add-to-each-step)

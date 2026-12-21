@@ -56,7 +56,7 @@ Why: ADR-0011, deny rules plus a comparison of hashes. ADR-0019, the builder can
 
 Held by: BR-0301, BR-0302, BR-0303, BR-0601; `core/runner/runner_test.go::TestAnAgentThatChangesAProtectedFileStopsTheRun`, `core/runner/runner_test.go::TestAnAgentThatChangesAPathItsStepProtectsStopsTheRun`.
 
-Not yet held: The comparison of hashes records a symbolic link by its target and does not follow it, while a check follows links (BR-0107). A protected path that is or holds a symbolic link, to a file or a directory, leaves what is behind the link out of the snapshot, and the checks still read it. An agent cannot add such a link unseen, so the gap needs a link that is there before the session.
+Not yet held: The comparison of hashes records a symbolic link by its target and does not follow it, while a check follows links (BR-0107). A protected path that is or holds a symbolic link, to a file or a directory, leaves what is behind the link out of the snapshot, and the checks still read it. An agent cannot add such a link unseen, so the gap needs a link that is there before the session. The comparison leaves out two files that the host writes while a session runs: the console of the attempt, which the runner writes again from what it heard when the session ends (ADR-0038), and the request to stop the run, which an agent with a shell could write or remove (ADR-0039).
 
 ## Article 7: A check sits at the gate whose work can repair what it finds, and a finding says what to do
 
@@ -96,17 +96,17 @@ Why: ADR-0022, ADR-0021.
 
 Held by: BR-0502; `core/internal/ledger/ledger_test.go::TestTasksRunInTheOrderOfTheirNeedsAndThenOfTheFile`, `core/runner/tasks_test.go::TestEachTaskRunsTheInnerLoopOnceInTheOrderOfItsNeeds`.
 
-Not yet held: Nothing keeps a second run, or a second continuation of the same run, from working in the same workspace at the same time. Only a workspace under version control refuses a new run while it holds changes that are not committed (BR-0208).
+Not yet held: Nothing keeps a second run, or a second continuation of the same run, from working in the same workspace at the same time, when two programs start them. The web API refuses a second run only beside a run of its own. Only a workspace under version control refuses a new run while it holds changes that are not committed (BR-0208).
 
-## Article 11: The factory is the same at a terminal and in a pipeline
+## Article 11: The factory is the same at a terminal, in a pipeline and in a browser
 
-The workbench and the commands share one layer of operations, and every command but the workbench runs without a terminal and reports with an exit code.
+The workbench, the commands and the web API share one layer of operations, and every command but the workbench runs without a terminal and reports with an exit code.
 
-Why: ADR-0017, ADR-0025.
+Why: ADR-0017, ADR-0025. ADR-0034 adds the web API as the third face: every action it offers on the factory or on a run is an operation that a command runs too.
 
-Held by: BR-0207; `cli/internal/cli/cli_test.go::TestWithoutACommandAndWithoutATerminalTheHelpIsPrinted`, `cli/internal/cli/cli_test.go::TestTheWorkbenchNeedsATerminal`, `cli/internal/tui/run_test.go::TestTheCommandOfARunThatWaitsIsWhatAPipelineWouldRun`.
+Held by: BR-0207, BR-0701; `cli/internal/cli/cli_test.go::TestWithoutACommandAndWithoutATerminalTheHelpIsPrinted`, `cli/internal/cli/cli_test.go::TestTheWorkbenchNeedsATerminal`, `cli/internal/tui/run_test.go::TestTheCommandOfARunThatWaitsIsWhatAPipelineWouldRun`.
 
-Not yet held: The interview that clarifies an intent has no command (UC-0204). The workbench refuses a run that is to stop at a step before the one it starts at, while the command line starts it and runs it to the end.
+Not yet held: The interview that clarifies an intent has no command (UC-0204): the workbench and the web API offer it. The workbench refuses a run that is to stop at a step before the one it starts at, while the command line starts it and runs it to the end.
 
 ## Article 12: A format change leaves every existing contract valid
 

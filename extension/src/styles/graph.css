@@ -1,0 +1,178 @@
+/* The graph of a run: the SVG that workflow/graph.ts draws. Each state has
+   a class s-<state> on its group. */
+.graph {
+  display: block;
+  height: auto;
+  font-family: var(--font);
+  overflow: visible;
+}
+.graph a {
+  cursor: pointer;
+  outline: none;
+}
+
+.phase-box {
+  fill: var(--card);
+  stroke: var(--line);
+  stroke-width: 1;
+  transition: stroke 0.15s, fill 0.15s;
+}
+.phase-title {
+  font: 600 13px var(--font);
+  fill: var(--tx);
+}
+.phase-state {
+  font: 500 11px var(--font);
+  fill: var(--mu);
+}
+.s-working > .phase-box {
+  fill: color-mix(in srgb, var(--soft) 38%, white);
+  stroke: var(--pri);
+  stroke-width: 1.5;
+}
+.s-working > .phase-state {
+  fill: var(--pri);
+}
+.s-passed > .phase-box {
+  fill: color-mix(in srgb, var(--okbg) 50%, white);
+  stroke: color-mix(in srgb, var(--ok) 45%, white);
+}
+.s-passed > .phase-state {
+  fill: var(--oktx);
+}
+.s-failed > .phase-box {
+  fill: color-mix(in srgb, var(--badbg) 70%, white);
+  stroke: var(--badline);
+}
+.s-failed > .phase-state {
+  fill: var(--badtx);
+}
+.s-waiting > .phase-title,
+.s-skipped > .phase-title {
+  fill: var(--mu);
+}
+.s-skipped > .phase-box {
+  stroke-dasharray: 4 3;
+}
+.graph a:hover .phase-box,
+.graph a:focus-visible .phase-box {
+  stroke: var(--pri);
+  stroke-width: 2;
+}
+
+.icon-bg {
+  fill: var(--card);
+  stroke: var(--line2);
+  stroke-width: 1;
+}
+.icon-dot {
+  fill: var(--dis);
+}
+.icon-mark {
+  stroke: var(--mu);
+}
+.s-working > .icon > .icon-bg {
+  fill: var(--pri);
+  stroke: none;
+}
+.s-passed > .icon > .icon-bg {
+  fill: var(--ok);
+  stroke: none;
+}
+.s-failed > .icon > .icon-bg {
+  fill: var(--bad);
+  stroke: none;
+}
+.s-working > .icon > .icon-mark,
+.s-passed > .icon > .icon-mark,
+.s-failed > .icon > .icon-mark {
+  stroke: #ffffff;
+}
+.spin {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: spin 1.1s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.lane {
+  fill: color-mix(in srgb, var(--bg) 55%, white);
+  stroke: var(--line);
+}
+.chip {
+  fill: var(--card);
+  stroke: var(--line);
+}
+.chip-name {
+  font: 500 12px var(--font);
+  fill: var(--tx);
+}
+.chip-note {
+  fill: var(--mu);
+  font-weight: 400;
+}
+.step.s-working > .chip {
+  stroke: var(--pri);
+  stroke-width: 1.5;
+}
+.step.s-passed > .chip {
+  stroke: color-mix(in srgb, var(--ok) 45%, white);
+}
+.step.s-failed > .chip {
+  fill: var(--badbg);
+  stroke: var(--badline);
+}
+.step.s-waiting > .chip-name,
+.step.s-skipped > .chip-name {
+  fill: var(--mu);
+}
+.step.s-skipped > .chip {
+  stroke-dasharray: 3 3;
+}
+.loop-box {
+  fill: color-mix(in srgb, var(--card) 70%, transparent);
+  stroke: var(--line2);
+  stroke-dasharray: 4 3;
+}
+.loop.s-working > .loop-box {
+  stroke: var(--pri);
+}
+.loop.s-failed > .loop-box {
+  stroke: var(--badline);
+}
+.loop-name {
+  font: 600 11px var(--font);
+  fill: var(--tx2);
+}
+
+.link,
+.arrow {
+  fill: none;
+  stroke: var(--line2);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.link {
+  stroke-dasharray: 1 4;
+}
+.link.done,
+.arrow.done {
+  stroke: var(--ok);
+}
+.link.done {
+  stroke-dasharray: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+  }
+  .phase-box {
+    transition: none;
+  }
+}

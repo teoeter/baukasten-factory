@@ -1,0 +1,36 @@
+/* The design tokens of the extension: the light theme of the UX
+   specification, as web/src/styles/tokens.css has it (ADR-0046, ADR-0059).
+   A copy: a change of a token there is made here too. :host is the shadow
+   root of the panel, :root the settings page. */
+:host,
+:root {
+  --bg: #eef6f6;
+  --card: #ffffff;
+  --line: #d6ebeb;
+  --line2: #cccccc;
+  --tx: #001b1f;
+  --tx2: #333333;
+  --mu: #666666;
+  --pri: #004b5a;
+  --onpri: #ffffff;
+  --soft: #d6ebeb;
+  --acc: #ffcc00;
+  --onacc: #004b5a;
+  --ok: #2b8469;
+  --oktx: #004743;
+  --okbg: #daf6e2;
+  --warn: #ffa500;
+  --warntx: #b12e02;
+  --warnbg: #fef5e5;
+  --bad: #d80909;
+  --badtx: #d80909;
+  --badbg: #ffebeb;
+  --badline: #ff9396;
+  --dis: #999999;
+  /* The fonts of the system: a font of the extension cannot be loaded inside a shadow root. */
+  --font: "Inter Variable", Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI Variable", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --shadow: 0 1px 2px rgb(0 27 31 / 0.06), 0 12px 32px -8px rgb(0 27 31 / 0.18), 0 32px 64px -24px rgb(0 75 90 / 0.22);
+  --ring: 0 0 0 3px var(--card), 0 0 0 5px var(--pri);
+  color-scheme: light;
+}

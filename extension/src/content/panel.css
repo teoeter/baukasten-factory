@@ -1,0 +1,424 @@
+/* The panel of the extension on the page of a ticket. It lives in a shadow
+   root, so nothing here reaches the page and nothing of the page reaches
+   here (ADR-0059). */
+@import "../styles/tokens.css";
+@import "../styles/graph.css";
+
+:host {
+  all: initial;
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+
+.dock {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 2147483000;
+  font: 13px/1.45 var(--font);
+  color: var(--tx);
+  -webkit-font-smoothing: antialiased;
+}
+
+.card {
+  width: 440px;
+  max-width: calc(100vw - 40px);
+  max-height: calc(100vh - 40px);
+  overflow: auto;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+}
+/* A part moves in when it is new on the page, not each time the state is drawn again. */
+.card.enter {
+  animation: rise 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 10px 8px 16px;
+}
+.logo {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+.brand {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--tx2);
+}
+.key {
+  margin-left: 2px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  font: 600 11px/1.5 var(--mono);
+  color: var(--pri);
+}
+.spacer {
+  flex: 1;
+}
+.ghost {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--mu);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.ghost:hover {
+  background: var(--bg);
+  color: var(--pri);
+}
+.ghost svg {
+  width: 16px;
+  height: 16px;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 2px 16px 16px;
+}
+.title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.005em;
+  text-wrap: balance;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.target {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: -6px 0 0;
+  font-size: 12px;
+  color: var(--mu);
+}
+.target svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+button,
+a {
+  font: inherit;
+}
+:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+}
+
+/* The big button. */
+.go {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  height: 54px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--pri);
+  color: var(--onpri);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.005em;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), 0 8px 18px -8px rgb(0 75 90 / 0.6);
+  transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
+}
+.go:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--pri) 90%, white);
+  transform: translateY(-1px);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), 0 12px 22px -8px rgb(0 75 90 / 0.65);
+}
+.go:active:not(:disabled) {
+  transform: translateY(0) scale(0.99);
+}
+.go:focus-visible {
+  box-shadow: var(--ring), 0 8px 18px -8px rgb(0 75 90 / 0.6);
+}
+.go:disabled {
+  cursor: progress;
+  opacity: 0.85;
+}
+.spark {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--acc);
+  color: var(--onacc);
+}
+.spark svg {
+  width: 12px;
+  height: 12px;
+}
+.go[aria-busy="true"] .spark svg {
+  animation: spin 0.9s linear infinite;
+}
+
+.again {
+  height: 40px;
+  padding: 0 16px;
+  border: 1.5px solid var(--pri);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--pri);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.again:hover:not(:disabled) {
+  background: var(--bg);
+}
+.again:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+/* What went wrong, and what the person can do. */
+.alert,
+.note {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 12.5px;
+}
+.alert {
+  background: var(--badbg);
+  border: 1px solid var(--badline);
+  color: #7a0606;
+}
+.note {
+  background: var(--warnbg);
+  border: 1px solid color-mix(in srgb, var(--warn) 45%, white);
+  color: var(--warntx);
+}
+.alert a,
+.note a,
+.linkish {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+/* A run. */
+.headline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: -2px 0 0;
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px 3px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--soft);
+  color: var(--pri);
+}
+.badge::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.badge.working::before {
+  animation: pulse 1.6s ease-in-out infinite;
+}
+.badge.passed {
+  background: var(--okbg);
+  color: var(--oktx);
+}
+.badge.failed {
+  background: var(--badbg);
+  color: var(--badtx);
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+    transform: scale(0.8);
+  }
+}
+.since {
+  font-size: 12px;
+  color: var(--mu);
+  font-variant-numeric: tabular-nums;
+}
+.message {
+  margin: 0;
+  color: var(--tx2);
+  overflow-wrap: anywhere;
+}
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.out {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--pri);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.15s, border-color 0.15s;
+}
+.out:hover {
+  background: var(--bg);
+  border-color: var(--pri);
+}
+.out.main {
+  background: var(--pri);
+  border-color: var(--pri);
+  color: var(--onpri);
+}
+.out.main:hover {
+  background: color-mix(in oklab, var(--pri) 90%, white);
+}
+.out svg {
+  width: 11px;
+  height: 11px;
+}
+
+/* The folded panel. */
+.pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 14px 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--tx);
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+}
+.pill.enter {
+  animation: rise 0.2s ease-out;
+}
+.pill:hover {
+  border-color: var(--pri);
+}
+.pill .badge {
+  padding: 2px 8px 2px 7px;
+  font-size: 11px;
+}
+
+/* The graph as an overlay over the ticket. */
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483001;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgb(0 27 31 / 0.4);
+  backdrop-filter: blur(6px) saturate(1.1);
+  font: 14px/1.5 var(--font);
+  color: var(--tx);
+}
+.scrim.enter {
+  animation: fade 0.18s ease-out;
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+.sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: min(880px, 100%);
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+  padding: 20px 24px 24px;
+  background: var(--card);
+  border-radius: 22px;
+  box-shadow: var(--shadow);
+}
+.scrim.enter .sheet {
+  animation: rise 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.sheet .head {
+  padding: 0;
+}
+.sheet .title {
+  font-size: 20px;
+  letter-spacing: -0.01em;
+}
+.sheet .message {
+  font-size: 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card.enter,
+  .pill.enter,
+  .scrim.enter,
+  .scrim.enter .sheet,
+  .badge.working::before,
+  .go[aria-busy="true"] .spark svg {
+    animation: none;
+  }
+  .go,
+  .ghost,
+  .out,
+  .again {
+    transition: none;
+  }
+}

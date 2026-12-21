@@ -62,6 +62,32 @@ func (c *Change) Touched(files []string) []string {
 	return out
 }
 
+// States of a file in a change.
+const (
+	FileNew       = "new"
+	FileChanged   = "changed"
+	FileUnchanged = "unchanged"
+)
+
+// State says what the change did to one file: it is new, it changed, or it
+// is as the base has it. It is empty without a base: then there is nothing
+// to compare with.
+func (c *Change) State(file string) string {
+	switch {
+	case c == nil || c.Base == "":
+		return ""
+	case c.untracked[file]:
+		return FileNew
+	case c.touched[file]:
+		if _, err := gitOutput(c.workspace, "cat-file", "-e", c.Base+":./"+file); err != nil {
+			// The base does not have the file: it was added and staged.
+			return FileNew
+		}
+		return FileChanged
+	}
+	return FileUnchanged
+}
+
 // Diff returns what the change did to the files: the git diff of the tracked
 // ones, then each new file whole. It is cut at maxDiff bytes.
 func (c *Change) Diff(files []string) (string, error) {

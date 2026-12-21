@@ -290,8 +290,9 @@ This sequence shows [UC-0302](../../requirements/use-cases/UC-0302-build-a-chang
 | Runner | struct, `core/runner` | Holds what a run needs: the factory, the installed packages, the settings, the agent, the runners of the checks, the protected paths and the sink of the events. `Run` moves a run through the factory. |
 | Options | struct, `core/runner` | Narrows a run: the step to start at and the step to stop after. |
 | Agent | interface, `core/agent` | Runs one session of a coding agent for a Task and returns a Result. The default backend is `Agent` of `core/agent/claudecli`. |
-| Task | struct, `core/agent` | The work of one step for one attempt: the system prompt, the task, the model, the allowed and the denied tools, the protected paths, the budget and the time limit. |
-| Result | struct, `core/agent` | What a session gave besides the files: the report, the cost, the turns, the refused tool calls and the time. |
+| Task | struct, `core/agent` | The work of one step for one attempt: the system prompt, the task, the model, the allowed and the denied tools, the protected paths, the budget and the time limit. It also holds a channel of the prompts that people give the session while it runs, and what hears a prompt that the session took and the answer of the agent (ADR-0045). |
+| Prompt | struct, `core/agent` | What a person tells the agent of a session that runs: the name, the time and the text. The runner reads the prompts from the record of the attempt once a second and hands each to the session. |
+| Result | struct, `core/agent` | What a session gave besides the files: the report, the cost, the turns, the refused tool calls and the time. A session that a person prompted can have more than one turn: the report is then the last message of each turn, and the cost and the turns are those of all turns. |
 | Activity | struct, `core/agent` | The newest tool call of a running session, for the person who watches. |
 | Snapshot | map type, `core/internal/guard` | A hash of every file under the protected paths. `Take` makes one, `Diff` names the files that differ between two. |
 | Input | struct, `core/internal/prompt` | Everything one attempt at a step is told. `System` and `Task` write the two texts of a session from it. |
@@ -313,4 +314,5 @@ This sequence shows [UC-0302](../../requirements/use-cases/UC-0302-build-a-chang
 - [ADR-0021](../adr/ADR-0021-the-engine-owns-the-task-ledger.md): why the engine copies the task file, records the status of each task and writes the handoffs.
 - [ADR-0022](../adr/ADR-0022-one-agent-writes-at-a-time.md): why the tasks run one after another.
 - [ADR-0025](../adr/ADR-0025-the-runner-reports-through-events.md): why the runner sends events to a Sink and prints nothing.
-- [ADR-0028](../adr/ADR-0028-each-attempt-is-a-fresh-session.md): why each attempt is a new session that is told only its Input.
+- [ADR-0054](../adr/ADR-0054-an-attempt-is-a-fresh-session-that-may-get-prompts-of-a-person.md): why each attempt is a new session that starts from its Input, and that a person may prompt it meanwhile.
+- [ADR-0045](../adr/ADR-0045-a-person-can-prompt-a-running-agent.md): how a prompt of a person reaches the session, and what the console keeps of it.

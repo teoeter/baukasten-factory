@@ -1,0 +1,4 @@
+{
+  "kind": "no-person",
+  "message": "Nobody is named for this request, so nothing was changed. The sign-in proxy must set the header X-Forwarded-User."
+}

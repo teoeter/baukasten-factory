@@ -89,7 +89,10 @@ func (a App) Run(args []string) int {
 	flags.StringVar(&opts.runnerFile, "runner", "", "runner settings for produce, relative to the workspace (default: runner.yaml of the workspace, else of the package that ships the factory; the file is optional)")
 
 	root.AddCommand(a.validateCmd(opts), a.planCmd(opts), a.stepCmd(opts), a.gateCmd(opts), a.runCmd(opts))
-	root.AddCommand(a.produceCmd(opts), a.approveCmd(opts), a.statusCmd(opts), a.summaryCmd(opts), a.statsCmd(opts), a.intentCmd(opts), a.uiCmd(opts))
+	root.AddCommand(a.produceCmd(opts), a.stopCmd(opts), a.approveCmd(opts), a.statusCmd(opts), a.consoleCmd(opts), a.promptCmd(opts), a.summaryCmd(opts), a.statsCmd(opts), a.intentCmd(opts), a.uiCmd(opts))
+	root.AddCommand(a.waitingCmd(opts), a.leaveCmd(opts), a.decisionsCmd(opts), a.changesCmd(opts))
+	root.AddCommand(a.costsCmd(opts), a.limitsCmd(opts))
+	root.AddCommand(a.packagesCmd(opts), a.packCmd(opts), a.saveCmd(opts))
 
 	err := root.Execute()
 	switch {

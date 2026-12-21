@@ -17,4 +17,5 @@ Without an agent, nothing can repair what the gate finds. So a package author at
 - UC-0301
 - UC-0302
 - UC-0401
+- UC-0406
 - UC-0604

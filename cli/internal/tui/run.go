@@ -169,6 +169,8 @@ func (v *runView) begin(a *App) tea.Cmd {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	run, opts := v.run, v.opts
+	// The record of the run keeps who started or continued it (BR-0213).
+	opts.By = a.opts.By
 	v.opts = runner.Options{}
 	v.running, v.cancel, v.events, v.follow, v.leave = true, cancel, events, true, false
 	v.pending, v.problem = nil, ""
@@ -356,7 +358,7 @@ func (v *runView) approve(a *App) tea.Cmd {
 	}
 	text := fmt.Sprintf("Approve %s at %s for %s, as %s?", strings.Join(names, ", "), addr, ui.Count(len(v.files()), "file"), a.opts.By)
 	a.confirm(text, func() tea.Cmd {
-		if _, err := v.session.Approve(ops.Decision{Addr: addr, By: a.opts.By, At: a.now()}); err != nil {
+		if _, err := v.session.Approve(ops.Decision{Addr: addr, By: a.opts.By, At: a.now(), Run: v.run.ID}); err != nil {
 			a.fail(err)
 			return v.readPending(a)
 		}
@@ -379,7 +381,7 @@ func (v *runView) answer(a *App, msg tea.KeyPressMsg) tea.Cmd {
 			return nil
 		}
 		addr, _ := ops.Waiting(v.run)
-		if _, err := v.session.Approve(ops.Decision{Addr: addr, Reject: true, Reason: reason, By: a.opts.By, At: a.now()}); err != nil {
+		if _, err := v.session.Approve(ops.Decision{Addr: addr, Reject: true, Reason: reason, By: a.opts.By, At: a.now(), Run: v.run.ID}); err != nil {
 			v.problem = err.Error()
 			return nil
 		}

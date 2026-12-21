@@ -1,0 +1,62 @@
+{
+  "run": "20261219-123000-a1b2",
+  "seq": 5,
+  "kept": true,
+  "live": false,
+  "prompts": false,
+  "total": 4,
+  "lines": [
+    {
+      "n": 1,
+      "at": "2026-12-19T12:33:30Z",
+      "kind": "call",
+      "by": "",
+      "tool": "Read",
+      "detail": "plans/PLAN-001-cancel-an-order.tasks.yaml",
+      "output": "T1  Cancel an order that is not dispatched   passed\nT2  Refuse to cancel a dispatched order      this task",
+      "cut": false,
+      "failed": false,
+      "refused": false,
+      "duration_ms": 1200
+    },
+    {
+      "n": 2,
+      "at": "2026-12-19T12:33:33Z",
+      "kind": "call",
+      "by": "",
+      "tool": "Bash",
+      "detail": "go install golang.org/x/tools/cmd/goimports@latest",
+      "output": "This command is not allowed here.",
+      "cut": false,
+      "failed": true,
+      "refused": true,
+      "duration_ms": 1200
+    },
+    {
+      "n": 3,
+      "at": "2026-12-19T12:33:36Z",
+      "kind": "call",
+      "by": "",
+      "tool": "Edit",
+      "detail": "app/orders.go",
+      "output": "",
+      "cut": false,
+      "failed": false,
+      "refused": false,
+      "duration_ms": 1200
+    },
+    {
+      "n": 4,
+      "at": "2026-12-19T12:33:39Z",
+      "kind": "call",
+      "by": "",
+      "tool": "Bash",
+      "detail": "go -C app build ./...",
+      "output": "exit 0, no output",
+      "cut": false,
+      "failed": false,
+      "refused": false,
+      "duration_ms": 1200
+    }
+  ]
+}

@@ -140,6 +140,6 @@ Scenario: At 12 questions the analyst model is asked for the intent
 ```
 
 ## Traceability
-- Commands: `factory ui` (New run: Grill me). A pipeline has no command for an interview.
+- Commands: `factory ui` (New run: Grill me); the tab `Ask me questions` of the sheet `Start a run` of the web UI, which asks with `POST /intents/interview`. A pipeline has no command for an interview.
 - Code: `cli/internal/tui/grill.go`, `cli/internal/tui/call.go`, `core/ops/intent.go` (`Engine.Interview`), `core/intent/analyst.go` (`Opening`, `MaxQuestions`, `Analyst.Interview`), `core/intent/claudecli`
 - Documents: [Give the intent in the workbench](../../run-the-factory.md#give-the-intent-in-the-workbench), [In a terminal: the workbench](../../../README.md#in-a-terminal-the-workbench)

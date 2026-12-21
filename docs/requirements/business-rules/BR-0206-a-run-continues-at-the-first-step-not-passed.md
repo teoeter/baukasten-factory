@@ -18,5 +18,8 @@ State lives in the workspace and in the record of the run, never in a conversati
 ## Applies to
 - UC-0302
 - UC-0304
+- UC-0307
+- UC-0308
+- UC-0310
 - UC-0401
 - UC-0603

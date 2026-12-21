@@ -158,6 +158,10 @@ func (c *Config) RunBudget(tasks int) float64 {
 	return c.BudgetUSD + c.BudgetUSDPerTask*float64(tasks)
 }
 
+// SessionBudget is the limit of one agent session of a step that sets none
+// of its own. Zero means no limit.
+func (c *Config) SessionBudget() float64 { return c.defaults.BudgetUSD }
+
 // For returns the settings of the step at addr: the defaults with the step's
 // own fields laid over them.
 func (c *Config) For(addr factory.Address) Settings {

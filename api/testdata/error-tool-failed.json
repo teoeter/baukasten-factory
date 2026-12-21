@@ -1,0 +1,4 @@
+{
+  "kind": "tool-failed",
+  "message": "The package manager failed at `apm install license-check@baukasten`. It said: license-check@baukasten -- Failed to download the package: the repository was not found."
+}

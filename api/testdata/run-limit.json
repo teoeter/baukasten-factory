@@ -1,0 +1,184 @@
+{
+  "id": "20261218-135000-cccc",
+  "title": "List all orders of a customer",
+  "status": "failed",
+  "reason": "budget",
+  "started_at": "2026-12-18T13:50:00Z",
+  "updated_at": "2026-12-18T14:20:00Z",
+  "cost_usd": 10,
+  "limit_usd": 10,
+  "steps_passed": 2,
+  "steps_total": 5,
+  "request": "List all orders of a customer",
+  "request_file": "",
+  "message": "the run's budget of $10.00 is used up ($10.00 spent) before step inner/verify",
+  "duration_ms": 1800000,
+  "task": null,
+  "stop": null,
+  "steps": [
+    {
+      "loop": "outer",
+      "step": "specify",
+      "state": "passed",
+      "attempts": 1,
+      "max_attempts": 3,
+      "passes": 0,
+      "cost_usd": 0.31,
+      "duration_ms": 31000,
+      "turns": 14,
+      "sessions": 1,
+      "last_attempt": 1,
+      "report": "",
+      "refused": [],
+      "checks": []
+    },
+    {
+      "loop": "inner",
+      "step": "implement",
+      "state": "passed",
+      "attempts": 1,
+      "max_attempts": 3,
+      "passes": 1,
+      "cost_usd": 4.1,
+      "duration_ms": 600000,
+      "turns": 80,
+      "sessions": 1,
+      "last_attempt": 2,
+      "report": "",
+      "refused": [
+        "Bash(go install *)"
+      ],
+      "checks": []
+    },
+    {
+      "loop": "inner",
+      "step": "verify",
+      "state": "failed",
+      "attempts": 2,
+      "max_attempts": 3,
+      "passes": 1,
+      "cost_usd": 5.59,
+      "duration_ms": 800000,
+      "turns": 119,
+      "sessions": 2,
+      "last_attempt": 4,
+      "report": "",
+      "refused": [],
+      "checks": [
+        {
+          "package": "demo",
+          "check": "format",
+          "type": "validator",
+          "status": "fail"
+        }
+      ]
+    },
+    {
+      "loop": "outer",
+      "step": "build",
+      "state": "todo",
+      "attempts": 1,
+      "max_attempts": 3,
+      "passes": 1,
+      "cost_usd": 0,
+      "duration_ms": 1400000,
+      "turns": 0,
+      "sessions": 0,
+      "last_attempt": 0,
+      "report": "",
+      "refused": [],
+      "checks": []
+    },
+    {
+      "loop": "outer",
+      "step": "review",
+      "state": "todo",
+      "attempts": 0,
+      "max_attempts": 3,
+      "passes": 0,
+      "cost_usd": 0,
+      "duration_ms": 0,
+      "turns": 0,
+      "sessions": 0,
+      "last_attempt": 0,
+      "report": "",
+      "refused": [],
+      "checks": [
+        {
+          "package": "demo",
+          "check": "wording",
+          "type": "judge",
+          "status": ""
+        },
+        {
+          "package": "demo",
+          "check": "sign",
+          "type": "approval",
+          "status": ""
+        }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "at": "2026-12-18T13:54:00Z",
+      "kind": "gate",
+      "loop": "inner",
+      "step": "verify",
+      "attempt": 2,
+      "max_attempts": 3,
+      "status": "fail",
+      "detail": ""
+    },
+    {
+      "at": "2026-12-18T13:53:00Z",
+      "kind": "gate",
+      "loop": "inner",
+      "step": "verify",
+      "attempt": 1,
+      "max_attempts": 3,
+      "status": "fail",
+      "detail": ""
+    },
+    {
+      "at": "2026-12-18T13:52:00Z",
+      "kind": "gate",
+      "loop": "inner",
+      "step": "implement",
+      "attempt": 1,
+      "max_attempts": 3,
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "at": "2026-12-18T13:52:00Z",
+      "kind": "refused",
+      "loop": "inner",
+      "step": "implement",
+      "attempt": 1,
+      "max_attempts": 3,
+      "status": "",
+      "detail": "Bash(go install *)"
+    },
+    {
+      "at": "2026-12-18T13:51:00Z",
+      "kind": "gate",
+      "loop": "outer",
+      "step": "specify",
+      "attempt": 1,
+      "max_attempts": 3,
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "at": "2026-12-18T13:50:00Z",
+      "kind": "started",
+      "loop": "",
+      "step": "",
+      "attempt": 0,
+      "max_attempts": 0,
+      "status": "",
+      "detail": "ben"
+    }
+  ]
+}

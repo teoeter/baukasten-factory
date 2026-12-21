@@ -1,0 +1,4 @@
+{
+  "kind": "not-found",
+  "message": "The workspace has no run 20260101-000000-ffff. GET /api/v1/runs lists the runs."
+}

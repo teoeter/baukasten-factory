@@ -19,4 +19,5 @@ An agent must not be able to change what judges its work. A deny rule alone can 
 ## Applies to
 - UC-0006
 - UC-0301
+- UC-0309
 - UC-0603

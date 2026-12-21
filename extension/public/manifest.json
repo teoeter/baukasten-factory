@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "Baukasten Factory for Jira",
+  "version": "0.1.0",
+  "description": "Starts a run of the factory from a Jira ticket, shows the run on the ticket, and writes its state to a comment.",
+  "minimum_chrome_version": "121",
+  "permissions": ["storage", "scripting", "alarms", "declarativeNetRequestWithHostAccess"],
+  "optional_host_permissions": ["http://*/*", "https://*/*"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "options_ui": { "page": "options.html", "open_in_tab": true },
+  "action": { "default_title": "Baukasten Factory: settings" },
+  "icons": { "16": "icons/icon-16.png", "32": "icons/icon-32.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png" }
+}

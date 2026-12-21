@@ -14,6 +14,10 @@ By default no person takes part in a run. An approval check is how a package mak
 - `core/check/approval.go` (`SaveApproval`, `LoadApproval`): decisions are kept below the records of the factory.
 - `core/internal/guard/guard.go` (`Protected`): the records of the factory are a protected path. Test: `core/runner/runner_test.go::TestAnAgentThatApprovesItsOwnWorkStopsTheRun`.
 - `core/ops/approve.go` (`Approve`): records the decision with the name that the person gives, without checking who it is. Test: `core/ops/ops_test.go::TestApproveRecordsTheDecisionOfAPerson`.
+- `api/internal/server/decide.go`: the route `POST /runs/{id}/approvals` records under the name of the person of the request, and refuses a request without one. Test: `api/internal/server/decide_test.go::TestADecisionWithoutAPersonIsRefused`.
 
 ## Applies to
 - UC-0301
+- UC-0406
+- UC-0703
+- UC-0706

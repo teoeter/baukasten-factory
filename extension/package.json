@@ -1,0 +1,23 @@
+{
+  "name": "@baukasten-factory/extension",
+  "private": true,
+  "version": "0.1.0",
+  "description": "The browser extension of Baukasten Factory. It starts a run from a Jira ticket and shows the run on the ticket (ADR-0055).",
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && node build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "check": "npm run typecheck && npm test && node build.mjs",
+    "check:browser": "node build.mjs && node check/browser.mjs"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.3.10",
+    "@types/node": "^26.6.12",
+    "jsdom": "^29.1.1",
+    "playwright-core": "1.67.0-alpha-2026-12-17",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
+}

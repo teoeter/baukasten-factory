@@ -36,8 +36,26 @@ type Package struct {
 
 type lockfile struct {
 	Dependencies []struct {
-		RepoURL string `yaml:"repo_url"`
+		RepoURL       string   `yaml:"repo_url"`
+		DeployedFiles []string `yaml:"deployed_files"`
 	} `yaml:"dependencies"`
+}
+
+// Module is one installed package, with or without a contract.
+type Module struct {
+	// Name is the name in the apm.yml of the package.
+	Name string
+	// Key is how the lock file names the package: its folder below
+	// apm_modules, with slashes. The package manager removes it by this key.
+	Key string
+	// Dir is the installed package.
+	Dir         string
+	Version     string
+	Description string
+	// Contract is nil when the package ships none.
+	Contract *contract.Contract
+	// Factory says the package ships a factory definition.
+	Factory bool
 }
 
 // FactoryFile is a factory definition that an installed package ships.
@@ -56,6 +74,8 @@ type FactoryFile struct {
 type Installation struct {
 	// Names lists every installed package, with or without a contract.
 	Names []string
+	// Modules are all installed packages, with what their apm.yml says.
+	Modules []Module
 	// Packages are the installed packages that ship a contract.
 	Packages []Package
 	// Factories are the factory definitions that installed packages ship.
@@ -96,17 +116,21 @@ func Installed(workspace string) (*Installation, error) {
 			return nil, fmt.Errorf("package %s is locked but not installed at %s: run `apm install`", dep.RepoURL, dir)
 		}
 
-		name, err := packageName(dir)
+		module, err := readManifest(dir)
 		if err != nil {
 			return nil, err
 		}
+		module.Key, module.Dir = dep.RepoURL, dir
+		name := module.Name
 		installed.Names = append(installed.Names, name)
 		if factoryPath := filepath.Join(dir, factoryName); shipped(dir, factoryName) {
+			module.Factory = true
 			installed.Factories = append(installed.Factories, FactoryFile{Package: name, Dir: dir, Path: factoryPath})
 		}
 
 		contractPath := filepath.Join(dir, contractName)
 		if _, err := os.Stat(contractPath); errors.Is(err, fs.ErrNotExist) {
+			installed.Modules = append(installed.Modules, module)
 			continue
 		}
 		c, err := contract.Load(contractPath)
@@ -122,24 +146,50 @@ func Installed(workspace string) (*Installation, error) {
 		if err := checkGuidance(dir, c); err != nil {
 			return nil, fmt.Errorf("%s: %w", contractPath, err)
 		}
+		module.Contract = c
+		installed.Modules = append(installed.Modules, module)
 		installed.Packages = append(installed.Packages, Package{Name: name, Dir: dir, Contract: c})
 	}
 	return installed, nil
 }
 
-func packageName(dir string) (string, error) {
+// readManifest reads what the apm.yml of an installed package says about it.
+func readManifest(dir string) (Module, error) {
 	path := filepath.Join(dir, manifestName)
 	raw, err := os.ReadFile(path)
 	if err != nil {
-		return "", err
+		return Module{}, err
 	}
 	var manifest struct {
-		Name string `yaml:"name"`
+		Name        string `yaml:"name"`
+		Version     string `yaml:"version"`
+		Description string `yaml:"description"`
 	}
 	if err := yaml.Unmarshal(raw, &manifest); err != nil {
-		return "", fmt.Errorf("%s: %w", path, err)
+		return Module{}, fmt.Errorf("%s: %w", path, err)
 	}
-	return manifest.Name, nil
+	return Module{Name: manifest.Name, Version: manifest.Version, Description: manifest.Description}, nil
+}
+
+// The files of the package manager at the root of a workspace.
+const (
+	ManifestFile = manifestName
+	LockFile     = lockfileName
+)
+
+// Deployed lists the files that the lock file src says the package manager
+// put into the workspace for the packages, as paths with slashes relative to
+// the workspace. A lock file that cannot be read names none.
+func Deployed(src []byte) []string {
+	var lock lockfile
+	if err := yaml.Unmarshal(src, &lock); err != nil {
+		return nil
+	}
+	var files []string
+	for _, dep := range lock.Dependencies {
+		files = append(files, dep.DeployedFiles...)
+	}
+	return files
 }
 
 // checkRubrics verifies that every judge's rubric is a file inside the package.

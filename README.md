@@ -221,6 +221,7 @@ The repository is a monorepo (ADR-0029). Each folder at the top is one package w
 | [`core/`](core) | The engine without a terminal: gates, runs, records, operations |
 | [`cli/`](cli) | The program `factory`: the commands, the workbench and the live view |
 | [`web/`](web) | The web UI, React. A scaffold for now (ADR-0031) |
+| [`extension/`](extension) | The browser extension for Chrome: starts a run from a Jira ticket, shows it on the ticket and writes its state to a comment (ADR-0055) |
 | [`packages/`](packages) | The APM packages: the factory definition, the steps' knowledge, and the GitLab jobs |
 | [`examples/`](examples) | Workspaces that install the packages: `orders` and `shop` |
 | [`evals/`](evals) | The checks of the factory with real models |
@@ -275,7 +276,7 @@ These documents say why the factory exists, what it does, how it is built and ho
 | [`CONSTITUTION.md`](CONSTITUTION.md) | The principles that every change must keep |
 | [Requirements](docs/requirements/README.md) | What the factory does: use cases with acceptance criteria, business rules, actors, and what the reverse engineering found |
 | [Architecture](docs/architecture/README.md) | How it is built: views at the four levels of the C4 model, and the decisions |
-| Guides: [`docs/run-the-factory.md`](docs/run-the-factory.md), [`docs/run-in-a-pipeline.md`](docs/run-in-a-pipeline.md), `docs/start-a-new-factory.md` | How to use it |
+| Guides: [`docs/run-the-factory.md`](docs/run-the-factory.md), [`docs/run-in-a-pipeline.md`](docs/run-in-a-pipeline.md), [`docs/start-from-a-ticket.md`](docs/start-from-a-ticket.md), `docs/start-a-new-factory.md` | How to use it |
 
 ## License
 

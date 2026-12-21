@@ -11,7 +11,8 @@ permissions:
   contents: read
 
 jobs:
-  # The modules of the engine, the evals without a model, and the documents.
+  # The modules of the engine, the web API, the evals without a model, and
+  # the documents.
   go:
     runs-on: ubuntu-latest
     steps:
@@ -21,7 +22,7 @@ jobs:
           go-version-file: cli/go.mod
           cache-dependency-path: '**/go.sum'
       - run: make fmt
-      - run: make check-engine check-repo
+      - run: make check-engine check-api check-repo
 
   # The Go code of the packages: their validators and actions.
   packages:
@@ -64,5 +65,20 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run check
+
+  extension:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: extension
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: extension/package-lock.json
       - run: npm ci
       - run: npm run check

@@ -1,0 +1,20 @@
+{
+  "pass": false,
+  "findings": [
+    {
+      "section": "",
+      "rule": "title",
+      "message": "Give the intent a short title, as `# Intent: claims status self-service`."
+    },
+    {
+      "section": "Proposed outcome",
+      "rule": "placeholder",
+      "message": "\"tbd\" says nothing. What is different when this is done, said so that someone can observe it."
+    },
+    {
+      "section": "Constraints",
+      "rule": "section-empty",
+      "message": "Nothing is written here yet. What must hold: rules, deadlines, and what must not change. Write \"None.\" if there are none."
+    }
+  ]
+}

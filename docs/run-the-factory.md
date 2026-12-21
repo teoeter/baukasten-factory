@@ -520,13 +520,13 @@ run 20261217-062641-c8c1: completed
   request: A library lends books to its members. ...
   cost:    $0.58 in 5 agent session(s)
 
-  passed            outer/specify  (1 agent session(s))
-  passed            outer/plan  (1 agent session(s))
-  passed            inner/implement  (1 agent session(s))
-  passed            inner/verify  (1 agent session(s))
+  passed            outer/specify  (1 agent session(s), $0.16)
+  passed            outer/plan  (1 agent session(s), $0.07)
+  passed            inner/implement  (1 agent session(s), $0.21)
+  passed            inner/verify  (1 agent session(s), $0.05)
   passed            inner/refine
   passed            outer/build
-  passed            outer/review  (1 agent session(s))
+  passed            outer/review  (1 agent session(s), $0.09)
   passed            outer/release
   passed            outer/observe
 ```
@@ -536,6 +536,8 @@ run 20261217-062641-c8c1: completed
 - `factory approve --reject --reason "..."` records a rejection. The reason is a finding: it goes back to the agent of the step, if the step has one.
 - The runner asks for an approval only after all blocking validators and judges of the gate passed.
 - An agent cannot approve. Approvals are in `.factory/approvals/`, which is a protected path.
+- `factory decisions` prints every decision, the newest first: who decided what, when, at which gate, for how many files and for which digest. A decision stays in this log when a later one is given at the same check. The log is the file `.factory/approvals/decisions.jsonl`.
+- `factory changes --file <path>` prints what the run changed in one file, against the commit it started from. `--whole` prints the file as it is now.
 
 To run the factory without a person, remove `sign-off` from `apm.yml` and run `apm install`.
 
@@ -548,11 +550,23 @@ To run the factory without a person, remove `sign-off` from `apm.yml` and run `a
 | `factory produce "<request>" --from outer/plan` | Starts at `outer/plan`. The steps before it do not run |
 | `factory produce "<request>" --allow-dirty` | Starts a run also when the workspace has changes that are not committed |
 | `factory produce --resume <run-id>` | Continues a run that is not completed. `latest` is the newest run |
-| `factory status [run-id]` | Shows each step of a run, the number of agent sessions, and the cost. Where `factory produce` would show the live view, it shows the tree of that view, if the factory definition loads. Else it prints lines |
+| `factory produce --resume <run-id> --work` | Continues a run that failed at a gate with the work of that step: the agent gets the findings of the last gate and a new count of attempts, and no check runs first |
+| `factory waiting` | Lists the runs that wait for a person: for an approval, after a gate that still failed after the last attempt, or at their cost limit |
+| `factory leave [run-id]` | Records that you leave a run as it is: failed at its gate, or stopped at its cost limit. Nothing starts. The run no longer shows in `factory waiting`, and you can still continue it later |
+| `factory stop [run-id]` | Asks a run that is at work to stop when its current step has passed its gate. Nothing is lost: the run continues at the next step. Without an id it is the newest run |
+| `factory stop --now` | Ends the session or the gate that runs at once, within a second. A run that continues does that step again |
+| `factory console [run-id]` | Prints the console of the newest agent session of a run, also of one that still runs: one line for each tool call, and one for each prompt of a person and for the answer of the agent. `--attempt <n>` names another attempt, and `--output` adds what each tool gave back |
+| `factory prompt <text>` | Tells the agent of the session that runs something: a question, or what matters now. The agent answers and goes on. `--run <run-id>` names another run than the newest, and `--by <name>` the person |
+| `factory status [run-id]` | Shows each step of a run with its agent sessions and what they cost, and the cost of the run. Where `factory produce` would show the live view, it shows the tree of that view, if the factory definition loads. Else it prints lines |
+| `factory costs` | Prints what all runs of the workspace spent, in how many agent sessions, and each run with its cost against its limit. `--json` prints it as JSON |
+| `factory limits` | Prints the three cost limits of the runner settings in force: of one run, what each task adds, and of one agent session |
+| `factory limits --run 15 --task 8 --session 2` | Writes the limits that you name to the `runner.yaml` of the workspace and keeps every other setting. `0` removes a limit. In a repository it commits that file alone, with you as the author: `--by <name>` names another person |
 | `factory status --findings` | Prints all findings of the newest gate result that has findings. `--gate <loop/step>` prints the newest result of that gate |
 | `factory stats` | Sums up all runs of the workspace: see [Measure the factory](#measure-the-factory) |
 
-A run that continues does not do the steps again that passed. The first step that did not pass starts with its gate if its work was done, because you can repair a file or give an approval between two runs. If its work did not finish, the step starts with its work again: after Ctrl-C during an agent session, after a run that failed for integrity or for the budget, and after a run that gave up on a failed action. If the gate fails, the agent starts with a new count of attempts.
+`factory stop` reaches a run whatever program runs it: another terminal, the web API or a job. It writes a request into the record of the run, and the program that runs the run reads it. The record keeps who started, stopped, continued and left a run: `--by <name>` of `factory produce`, `factory stop` and `factory leave` names the person, and the default is the user of the terminal.
+
+A run that continues does not do the steps again that passed. The first step that did not pass starts with its gate if its work was done, because you can repair a file or give an approval between two runs. If its work did not finish, the step starts with its work again: after Ctrl-C during an agent session, after a run that failed for integrity or for the budget, and after a run that gave up on a failed action. If the gate fails, the agent starts with a new count of attempts. With `--work` a run that failed at a gate starts with the agent at once: use it when you repaired nothing and want new attempts, so that the judges of the gate are not paid for the same content twice.
 
 Each run has a record in `.factory/runs/<run-id>/`:
 
@@ -562,15 +576,86 @@ Each run has a record in `.factory/runs/<run-id>/`:
 | `<nnn>-<loop>-<step>/system.md` | The rules, the gate and the brief that the agent got |
 | `<nnn>-<loop>-<step>/task.md` | The task of this attempt, with the findings of the last failed gate |
 | `<nnn>-<loop>-<step>/report.md` | The last message of the agent |
+| `<nnn>-<loop>-<step>/console.jsonl` | The console of the session: one line for each tool call that ended, with the time, the tool, what the agent asked for and the output. Output longer than 4000 bytes is cut. The output can hold what a tool printed, also a secret: keep the record as private as the workspace |
+| `stop.json` | A request to stop the run, until the run acted on it |
 | `<nnn>-<loop>-<step>/gate.json` | The result of the gate. The result of a judge names the model that gave the score |
 | `tasks.yaml` | The copy of the task file that the run works through |
 | `tasks/<task id>/handoff.md` | What a task that passed left to the tasks that need it: the files it changed and the reports of its steps |
 
-To see all that an agent did, use the session id from `run.json`: `claude --resume <session-id>`.
+To see what an agent did, run `factory console`, or open the run in the web UI. For all of it, use the session id from `run.json`: `claude --resume <session-id>`.
+
+To tell an agent something while it works, run `factory prompt "<text>"`, or use `Prompt the agent` in the web UI. The prompt reaches the session whatever program runs it, within a second. A prompt that comes while the agent calls tools reaches the agent after those calls. The agent answers and goes on with its task. The console of the attempt keeps the prompt under your name and what the agent said first after it. A prompt lifts nothing: the session keeps the tools and the protected files of its step, its gate decides as after every session, and what the answer costs counts against the limits of the step. A session takes a prompt only while its agent works: when the agent has answered its task, the session ends. A prompt that came too late stays in the console as a line that says so. The next attempt at the step starts fresh, without the prompts of the one before.
+
+### See a run in a browser
+
+The web UI shows the factory and a run as one map. You start a run, read each agent session down to one tool call, and stop or continue the run. The inbox lists every run that waits for a person, and you decide it there. The costs show what the runs spent, and you set the cost limits there. The design shows the packages on each step, and you add or remove a package and pack a skill there. The bell and a bar under the header tell you when a run waits for you. Build the web API and the web UI once, then start the web API in the workspace:
+
+```sh
+make build-api                     # in the repository of the engine, writes bin/factory-api
+npm ci && npm run build            # in web/, writes web/dist
+factory-api --workspace . --web <engine repository>/web/dist
+```
+
+It prints its address, `http://127.0.0.1:8321`. The page shows the newest run and follows it, also while `factory produce` works in the same workspace. `/runs/<run-id>` shows another run.
+
+| In the web UI | Does |
+|---|---|
+| `New run` | Opens the sheet to start a run: write an intent, draft it from a ticket, answer questions, or give one sentence. The sheet checks the intent against the rules while you write. As `factory produce` |
+| A step on the map | Shows the step in the panel: where it stands, what it cost, the tool calls of its newest session and the checks of its gate |
+| `The session` in the panel | Opens the sheet of that session: its console, what the agent was given, its report and the result of its gate |
+| `Full screen` | Shows the console alone: every line with its output, by kind, with a search. The field at the bottom runs `status`, `findings`, `gate`, `stop` and `resume` on the run |
+| `Prompt the agent` in the console in full screen | Sends what you type to the agent of the session that runs. The console shows your prompt under your name and what the agent said first after it. Only a session whose agent works takes a prompt. As `factory prompt` |
+| `Stop after this step`, `Stop the run now` | Asks how to stop and then asks the run to stop. As `factory stop` |
+| `Continue the run` | Continues a run that stopped or failed. As `factory produce --resume` |
+| `Inbox` | Lists every run that waits for a person: an approval, a gate that failed after the last attempt, a run at its cost limit. The header counts them. As `factory waiting` |
+| `Approve`, `Reject` at a run of the inbox | Asks to confirm, or for a reason, records the decision under your name and continues the run. `Read the files and the diff` shows each file that the approval covers. When a file changed after you read it, nothing is recorded. As `factory approve`, then `factory produce --resume` |
+| `I repaired the files`, `Give the agent new attempts`, `Leave the run failed` | The three ways on for a run that failed its gate. `Read all` shows the findings attempt by attempt. As `factory produce --resume`, `factory produce --resume --work` and `factory leave` |
+| `Raise to $15 and continue`, `Leave it stopped` | For a run at its cost limit: writes the new limit of a run to `runner.yaml`, commits that file and continues the run, or leaves the run as it is. As `factory limits --run 15`, then `factory produce --resume`, or `factory leave` |
+| `Costs` | Shows the cost of each step of the newest run on the map, what all runs spent against their limits, and the three limits. `Save the budget` writes them. As `factory costs` and `factory limits` |
+| `Design` | Shows the factory with the packages above each step. A step shows the components on it in the panel. A package above a step opens that package: its components, the steps it sits on, how its checks did in the runs, and `Remove it`. As `factory packages` |
+| A skill below the map, then `Pack it and add it` | Shows the entry of the contract, then puts the skill onto the chosen step: it writes the package `team-skills/` of the workspace, has `apm` install it and commits the change. As `factory pack`, `apm install` and `factory packages commit` |
+| `Browse the marketplace` | Lists the marketplaces that `apm` knows and their packages, connects a marketplace by its address, and adds the packages that you select. The web API starts `apm` for this, so `apm` must be installed on its machine. As `apm marketplace add` and `apm install <package>@<marketplace>`, then `factory packages commit` |
+| `⌘K` or `Ctrl K`, or the field of the header | Opens the search over any view: what you can do now, and the runs, steps and packages that match what you type. The arrow keys move, the enter key opens |
+| The bell | Opens the notifications: first what needs you, then what happened in the last day. `Decide` opens the decision of a run, `Later` puts its reminder aside for one hour. The run keeps waiting. A bar under the header asks the question of the run that waits longest |
+| `Who is told, and how` | Shows one rule for each event: who is told, whether the chat channel gets a message, and what happens when nobody answers. `Save the rules` writes `notifications.json` and commits it alone. As `factory save notifications.json` |
+| `The record of decisions` | Shows every decision with its person, its time, its run and the digest of its files. As `factory decisions` |
+
+The web UI also fits a tablet and a phone. On a tablet the panel stands below the map, with the step on the left and its console on the right. On a phone the live view shows the steps as one line from top to bottom, and the step that you tap as a sheet at the bottom, with its console and its stop one tap away. A decision and the list of the notifications fill the page. The header of a phone has the inbox and the bell only: the design, the costs and the search are for a wider screen.
+
+The web API runs a run that it started inside its own program. When you end `factory-api`, such a run is interrupted, and its record says so: continue it later. A tool call shows in the console when it ended.
+
+A program starts a run with one request to the web API. Give `request`, the path of an intent file as `intent`, or the intent itself as `new_intent`. With `new_intent` the web API saves the intent below `intents/` and starts the run from that file. It saves nothing when the run cannot start. The answer is the id of the run.
+
+```sh
+curl -X POST http://127.0.0.1:8321/api/v1/runs -H 'Content-Type: application/json' -d '{
+  "new_intent": {
+    "title": "Cancel an order",
+    "author": "ana",
+    "sections": [
+      {"name": "Problem", "text": "Customers cannot cancel an order."},
+      {"name": "Proposed outcome", "text": "A customer cancels an order in the shop."},
+      {"name": "Affected users and systems", "text": "Customers and the shop."},
+      {"name": "Constraints", "text": "An order can be cancelled until it is dispatched."},
+      {"name": "Open questions", "text": "None."}
+    ]
+  }
+}'
+```
+
+| Flag | Does |
+|---|---|
+| `--workspace <folder>` | The workspace to serve. The default is the current folder |
+| `--listen <address>` | The address to listen on. The default is `127.0.0.1:8321` |
+| `--user-header <header>` | The header that your sign-in proxy sets to the name of the person. Without it the person is the user name of git, and the web API takes only an address of the local machine |
+| `--web <folder>` | The folder of the built web UI. Without it the web API serves only `/api/v1` |
+
+The web API has no sign-in. To let other people reach it, put your sign-in proxy in front of it and name its header. A request that changes something needs a person: without a header that is the user name of git, so set `user.name` for the workspace. The web API refuses a request that a page of another site sent. `api/openapi.yaml` lists the routes.
 
 ### Settings: runner.yaml
 
 `runner.yaml` belongs to the team that operates the factory. It is not part of the FGC format. The runner reads the `runner.yaml` of the workspace. If the workspace has none and the factory comes from a package, the runner reads the `runner.yaml` of that package. Without the file, an agent can read and edit files and gets 3 attempts of 30 minutes each.
+
+`factory limits` and the web UI write the three cost limits for you: `budget_usd`, `budget_usd_per_task` and `budget_usd` of `defaults`. They write the `runner.yaml` of the workspace. When the workspace has none, they start from the settings in force, so that no setting of the package is lost. In a repository the file is then committed alone, so that the next run starts from a workspace without changes. A `runner.yaml` that has changes of yours that are not committed is not written, and neither is one while a run is at work: the runner settings are a protected path.
 
 These are the settings that the `go-factory` package ships:
 
@@ -819,6 +904,51 @@ The command `factory summary [run]` prints one Markdown page about a run: the re
 
 To run the factory in a GitLab pipeline, see [Run the factory in a pipeline](run-in-a-pipeline.md). In a CI pipeline, run `bin/factory gate` or `bin/factory run` and use the exit code. Each command works without a terminal. Only [the workbench](#the-workbench) needs one. Use `--json` to keep the report. The workflow [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) of this repository runs the tests and the gates that have validators only, so it needs no Claude account.
 
+### Be told what needs a person
+
+The web API tells people when a run waits: in the web UI, and with one message in a chat channel. A message only tells. It ends with a link that opens the decision in the web UI, and no reply to it records anything.
+
+```sh
+factory-api --workspace . --web <engine repository>/web/dist \
+  --chat-webhook https://hooks.example/your-channel \
+  --url https://factory.example \
+  --data /var/lib/factory-api
+```
+
+| Flag | Does |
+|---|---|
+| `--chat-webhook <address>` | The address of a chat channel that takes a message as JSON with one text, as the incoming webhooks of the common chat products do. It is a secret: you can give it in the environment variable `FACTORY_CHAT_WEBHOOK` too. Without it nothing is posted |
+| `--url <address>` | Where people reach the web UI: what a link in a message starts with. The default is the address the web API listens on |
+| `--data <folder>` | The data folder: what each person read and put aside, and what was posted. It is outside the workspace. The default is a folder below your configuration folder, one for each workspace. Losing it loses no run and no decision |
+
+The rules are the file `notifications.json` at the root of the workspace. Every key is optional, and a workspace without the file has the rules that the factory starts with:
+
+```json
+{
+  "groups": { "approvers": ["ana", "ben"], "operators": ["teo"] },
+  "quiet_hours": { "from": "19:00", "to": "07:00" },
+  "warn_at_percent": 80,
+  "rules": {
+    "gate-waits": { "chat": true, "again_after_min": 30, "operators_after_min": 120 },
+    "run-escalated": { "chat": true }
+  }
+}
+```
+
+- `groups` names the approvers and the factory operators, by the name that the sign-in proxy or git gives a person. A group without names is everyone. The requester of a run is the person who started it.
+- The events are `gate-waits`, `run-escalated`, `run-at-limit`, `protected-file`, `cost-warning`, `gate-failed`, `tool-refused`, `run-completed` and `factory-not-valid`. The first three need a person. Who is told is fixed by the event: the sheet `Who is told, and how` shows it.
+- `again_after_min` tells the same people again when nobody decided, and `operators_after_min` then tells the factory operators. Both are for an event that needs a person.
+- In the quiet hours nothing is posted to the chat channel. A run that still waits when they end is posted then. The web UI shows everything at all times.
+
+The web UI changes the chat channel of a rule, the quiet hours and the share to warn at, and commits the file. Edit the groups and the times in the file, then keep it as one commit of its own:
+
+```sh
+bin/factory save notifications.json                 # commits the file as you edited it, alone
+bin/factory save notifications.json --from new.json # writes the content of another file first
+```
+
+`factory save` keeps any settings file at the root of the workspace this way. It does not save `factory.yaml`, `runner.yaml`, `apm.yml` or `apm.lock.yaml`, which have their own commands.
+
 ## After you change a package
 
 The engine reads packages from `apm_modules/` only. If you change files in `packages/`, for example the steps in `packages/go-factory/factory.yaml`, install again:
@@ -835,6 +965,28 @@ bin/factory validate
 3. Run `bin/factory validate`, then `bin/factory plan`.
 
 The plan shows a new package at each step that it extends, with the tools that it asks for. You do not change the factory or the engine. If you remove a package that a step or a different package requires, `factory validate` names it.
+
+These commands show the packages and keep a change of them as one commit:
+
+| Command | Does |
+|---|---|
+| `factory packages` | Prints every installed package: its components, each with its type and the steps it sits on, and what requires it. It also prints the packages of a factory that is not valid, without the steps. `--json` prints it as JSON |
+| `factory packages <name>` | Prints one package, and how its checks did in the recorded runs: how often each failed, the mean score of a judge against its threshold, and the findings that came back |
+| `factory packages commit [folder...]` | After `apm install` or `apm uninstall`: makes one commit of `apm.yml`, `apm.lock.yaml` and the files that the lock file names as put into the workspace. Name the folder of a package of the workspace to take it into the commit. Other changes stay as they are. `--by <name>` names the author. It commits also when the factory is not valid, says so, and ends with exit code 1 |
+
+## Put a skill onto a step
+
+A skill of the workspace is a folder with a `SKILL.md` below `.claude/skills` that no installed package put there. `factory pack` puts such a skill onto a step, so that the agent of the step loads it. You write no contract by hand.
+
+```sh
+bin/factory pack                                         # lists the skills that can be packed
+bin/factory pack house-rules --step outer/review --preview   # prints the entry of the contract, writes nothing
+bin/factory pack house-rules --step outer/review         # writes the package team-skills/ and adds it to apm.yml
+apm install
+bin/factory packages commit team-skills
+```
+
+The command copies the skill into the package `team-skills/` of the workspace, adds it to the contract of that package as a component of the type `skill` that extends the step, and adds the package to `apm.yml`. `--package <folder>` names another folder. It writes no judge: a judge needs a rubric and a sample that must pass and one that must fail. It writes nothing when a file that it writes has changes that are not committed, or while a run is at work.
 
 ## Use a different factory
 

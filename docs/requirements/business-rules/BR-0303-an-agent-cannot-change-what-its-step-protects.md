@@ -18,4 +18,5 @@ A step can protect paths to enforce a rule that an instruction gives, such as "d
 ## Applies to
 - UC-0006
 - UC-0301
+- UC-0309
 - UC-0603

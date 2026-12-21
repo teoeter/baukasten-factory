@@ -1,0 +1,6 @@
+{
+  "question": "Who cancels an order?",
+  "suggestion": "Until it is dispatched.",
+  "intent": null,
+  "cost_usd": 0.01
+}

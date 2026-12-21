@@ -1,0 +1,71 @@
+{
+  "decisions": [
+    {
+      "at": "2026-12-19T12:21:00Z",
+      "by": "ana",
+      "decision": "approved",
+      "run": "20261219-121100-aaaa",
+      "title": "Cancel an order",
+      "loop": "outer",
+      "step": "review",
+      "check": "demo/sign",
+      "files": 4,
+      "digest": "sha256:a16b57f90d298d7bfab34c10b5af3de7777463276c128c31dec77c14e0e110e1",
+      "reason": "",
+      "again": false,
+      "lapsed": true,
+      "run_status": "awaiting-approval"
+    },
+    {
+      "at": "2026-12-19T09:14:00Z",
+      "by": "ana",
+      "decision": "rejected",
+      "run": "20261219-090000-eeee",
+      "title": "Export the orders as CSV",
+      "loop": "outer",
+      "step": "review",
+      "check": "demo/sign",
+      "files": 4,
+      "digest": "sha256:a07d3c5e7f9b1d2f4a6c8e0b2d4f6a8c0e1b3d5f7a9c1e3b5d7f9a0c2e4641f2",
+      "reason": "UC-004 misses the empty list.",
+      "again": false,
+      "lapsed": false,
+      "run_status": "failed"
+    },
+    {
+      "at": "2026-12-18T16:58:00Z",
+      "by": "ben",
+      "decision": "approved",
+      "run": "20261218-160000-dddd",
+      "title": "Rename a customer",
+      "loop": "outer",
+      "step": "review",
+      "check": "demo/sign",
+      "files": 3,
+      "digest": "sha256:c2e95b7d1f3a60c84e2a9b6d0f1c3e5a7b9d2f4c6e8a0b1d3f5a7c9e1b3d0b15",
+      "reason": "",
+      "again": true,
+      "lapsed": false,
+      "run_status": "completed"
+    },
+    {
+      "at": "2026-12-18T16:40:00Z",
+      "by": "ben",
+      "decision": "approved",
+      "run": "20261218-160000-dddd",
+      "title": "Rename a customer",
+      "loop": "outer",
+      "step": "review",
+      "check": "demo/sign",
+      "files": 3,
+      "digest": "sha256:77aa41f09c2be85d0a1e6f3b9d5c7e2f48a0b6c1d3e5f79a8b0c2d4e6f80d3c0",
+      "reason": "",
+      "again": false,
+      "lapsed": true,
+      "run_status": "completed"
+    }
+  ],
+  "approved": 3,
+  "rejected": 1,
+  "lapsed": 2
+}

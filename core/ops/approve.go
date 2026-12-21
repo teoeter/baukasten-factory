@@ -35,6 +35,25 @@ type Decision struct {
 	Reason string
 	By     string
 	At     time.Time
+	// Run is the id of the run that waits at the gate. The log of decisions
+	// keeps it (ADR-0041). Empty when no run waits there.
+	Run string
+	// Expect is the digest of the files that the person had in view, by
+	// check as package/check. A check that is named here is decided only
+	// while its files still have that digest. Nil means the files as they
+	// are now.
+	Expect map[string]string
+}
+
+// StaleError says a decision was not recorded because the files of a check
+// changed after the person read them.
+type StaleError struct {
+	// Check is the check as package/check.
+	Check string
+}
+
+func (e *StaleError) Error() string {
+	return fmt.Sprintf("the files of %s changed after they were read, so nothing was recorded for it: read them again, then decide", e.Check)
 }
 
 // Recorded is one approval check that a decision was recorded for.
@@ -43,6 +62,22 @@ type Recorded struct {
 	Check string
 	// Files is how many files the decision covers.
 	Files int
+	// Digest is the digest of those files.
+	Digest string
+}
+
+// Decisions reads the log of the decisions of the workspace, the oldest
+// first: every approval and rejection that a person gave, also one that a
+// later decision at the same check replaced (BR-0407).
+func Decisions(workspace string) ([]check.Decided, error) {
+	return check.Decisions(workspace)
+}
+
+// Decided gives the newest decision at an approval check of the gate at
+// addr, named as package/check, or nil when there is none.
+func Decided(workspace string, addr factory.Address, name string) (*check.Approval, error) {
+	pkg, id, _ := strings.Cut(name, "/")
+	return check.LoadApproval(workspace, addr.Loop, addr.Step, pkg, id)
 }
 
 // PendingApproval is an approval check of a gate with the files that a
@@ -52,6 +87,9 @@ type PendingApproval struct {
 	Check       string
 	Description string
 	Files       []string
+	// Digest is the digest of the files as they are now. Empty when the
+	// check covers no file.
+	Digest string
 }
 
 // approvals are the approval checks of the gate at addr.
@@ -74,14 +112,22 @@ func (s *Session) Pending(addr factory.Address) ([]PendingApproval, error) {
 		if err != nil {
 			return nil, err
 		}
-		pending = append(pending, PendingApproval{Check: pc.Package + "/" + pc.ID, Description: pc.Check.Description, Files: files})
+		p := PendingApproval{Check: pc.Package + "/" + pc.ID, Description: pc.Check.Description, Files: files}
+		if len(files) > 0 {
+			if p.Digest, err = check.ArtifactDigest(s.Workspace, files); err != nil {
+				return nil, err
+			}
+		}
+		pending = append(pending, p)
 	}
 	return pending, nil
 }
 
-// Approve records a person's decision for the approval checks of one gate.
-// The decision covers the files as they are now: when they change, the gate
-// asks again. It returns what was recorded, also when an error stopped it
+// Approve records a person's decision for the approval checks of one gate,
+// and adds each to the log of decisions (BR-0407). The decision covers the
+// files as they are now: when they change, the gate asks again. A check
+// whose files no longer have the digest that Decision.Expect names gives a
+// StaleError. It returns what was recorded, also when an error stopped it
 // before the last check.
 func (s *Session) Approve(d Decision) ([]Recorded, error) {
 	if d.Reject && strings.TrimSpace(d.Reason) == "" {
@@ -112,11 +158,22 @@ func (s *Session) Approve(d Decision) ([]Recorded, error) {
 		if err != nil {
 			return recorded, err
 		}
-		decided := check.Approval{Decision: decision, Digest: digest, By: d.By, At: d.At.UTC(), Reason: d.Reason}
+		if want, ok := d.Expect[name]; ok && want != digest {
+			return recorded, &StaleError{Check: name}
+		}
+		files, err := check.FileDigests(s.Workspace, artifacts)
+		if err != nil {
+			return recorded, err
+		}
+		decided := check.Approval{Decision: decision, Digest: digest, By: d.By, At: d.At.UTC(), Reason: d.Reason, Files: files}
 		if err := check.SaveApproval(s.Workspace, d.Addr.Loop, d.Addr.Step, pc.Package, pc.ID, decided); err != nil {
 			return recorded, err
 		}
-		recorded = append(recorded, Recorded{Check: name, Files: len(artifacts)})
+		line := check.Decided{At: decided.At, By: d.By, Decision: decision, Run: d.Run, Loop: d.Addr.Loop, Step: d.Addr.Step, Check: name, Files: len(artifacts), Digest: digest, Reason: d.Reason}
+		if err := check.LogDecision(s.Workspace, line); err != nil {
+			return recorded, err
+		}
+		recorded = append(recorded, Recorded{Check: name, Files: len(artifacts), Digest: digest})
 	}
 	if len(recorded) == 0 {
 		if d.Only != "" {

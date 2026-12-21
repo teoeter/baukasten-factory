@@ -1,0 +1,2174 @@
+# The interface of the web API of Baukasten Factory (ADR-0035).
+#
+# This file is the interface. A change starts here and in the example of the
+# answer under testdata/, then the code of the web API and of the web UI
+# follows. The test api/internal/server/examples_test.go checks that the
+# server has exactly the routes of this file and gives each example. The
+# tests of the web UI load the same examples.
+#
+# A request that changes something needs a person: the header that the
+# operator named, or on the local machine the user name of version control
+# (BR-0702). The web API refuses it when a page of another site sent it
+# (BR-0708).
+#
+# The routes of later phases are listed in
+# docs/architecture/c4/c4-web-api-resources.md. They come into this file
+# when they are built.
+openapi: 3.1.0
+info:
+  title: Baukasten Factory web API
+  version: 1.0.0
+  description: Serves one workspace of the factory to the web UI.
+servers:
+  - url: /api/v1
+
+paths:
+  /me:
+    get:
+      operationId: getMe
+      summary: The person of this request
+      responses:
+        "200":
+          description: The name of the person, and where it came from.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Person" }
+              examples:
+                fixture: { externalValue: testdata/me.json }
+
+  /factory:
+    get:
+      operationId: getFactory
+      summary: The factory of the workspace
+      description: >-
+        The steps as they nest, and for each step the packages that extend it
+        and the checks of its gate. A workspace that does not open gives a
+        factory that is not valid, with every error.
+      responses:
+        "200":
+          description: The factory.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Factory" }
+              examples:
+                fixture: { externalValue: testdata/factory.json }
+
+  /runs:
+    get:
+      operationId: listRuns
+      summary: Every run of the workspace, the newest first
+      responses:
+        "200":
+          description: The runs.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [runs]
+                properties:
+                  runs:
+                    type: array
+                    items: { $ref: "#/components/schemas/RunSummary" }
+              examples:
+                fixture: { externalValue: testdata/runs.json }
+
+    post:
+      operationId: startRun
+      summary: Start a run
+      description: >-
+        Records a new run under the name of the person and takes it through
+        the factory inside the web API. The answer comes as soon as the
+        record is written. As `factory produce`. Give one of `intent`,
+        `request` and `new_intent`. With `new_intent` the intent is saved
+        below the folder of the intents first, and the run starts from that
+        file: the run names it as `request_file`. An intent that does not
+        meet the rules is not saved, and no intent is saved when the run
+        cannot start (ADR-0049).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                intent: { type: string, description: The path of an intent file of the workspace. }
+                request: { type: string, description: The change request as text. }
+                new_intent:
+                  description: An intent that is not saved yet, as `POST /intents` takes it.
+                  allOf:
+                    - $ref: "#/components/schemas/Intent"
+                from: { type: string, description: "Start at this step, as loop/step. Earlier steps are skipped." }
+                until: { type: string, description: "Stop after the gate of this step passed, as loop/step." }
+      responses:
+        "201":
+          description: The run started.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Started" }
+        "401": { $ref: "#/components/responses/NoPerson" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/NotValid" }
+
+  /runs/{id}:
+    get:
+      operationId: getRun
+      summary: One run as the map shows it
+      parameters:
+        - $ref: "#/components/parameters/RunID"
+      responses:
+        "200":
+          description: The run.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Run" }
+              examples:
+                fixture: { externalValue: testdata/run.json }
+                waitsForAnApproval: { externalValue: testdata/run-waiting.json }
+                failedItsGate: { externalValue: testdata/run-failed.json }
+                atItsCostLimit: { externalValue: testdata/run-limit.json }
+        "404":
+          description: The workspace has no run with this id, or no run yet.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              examples:
+                fixture: { externalValue: testdata/error-not-found.json }
+
+  /runs/{id}/events:
+    get:
+      operationId: followRun
+      summary: The state of a run as server-sent events
+      description: >-
+        The first message is `run` with the run as `GET /runs/{id}` gives it.
+        The same message follows each time the record of the run changed.
+        The message `console` says which attempt has an agent session at
+        work, as `seq`, and how many lines its console has, as `lines`. `seq`
+        is 0 when no session runs. A browser asks for the new lines with
+        `GET /runs/{id}/attempts/{seq}/console?after=`.
+      parameters:
+        - $ref: "#/components/parameters/RunID"
+      responses:
+        "200":
+          description: A stream of messages. The data of `run` is a Run.
+          content:
+            text/event-stream:
+              schema: { type: string }
+        "404":
+          description: The workspace has no run with this id, or no run yet.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              examples:
+                fixture: { externalValue: testdata/error-not-found.json }
+
+  /runs/{id}/attempts/{seq}:
+    get:
+      operationId: getAttempt
+      summary: One attempt of a step, with its agent session
+      description: >-
+        What the agent was given, what it reported, what the session cost,
+        and the verdict of the gate. The attempt that a run works on now has
+        no session and no gate yet.
+      parameters:
+        - $ref: "#/components/parameters/RunID"
+        - $ref: "#/components/parameters/Seq"
+      responses:
+        "200":
+          description: The attempt.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Attempt" }
+              examples:
+                ended: { externalValue: testdata/attempt.json }
+                live: { externalValue: testdata/attempt-live.json }
+        "404":
+          description: The workspace has no such run, or the run no such attempt.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /runs/{id}/attempts/{seq}/console:
+    get:
+      operationId: getConsole
+      summary: The console of an agent session
+      description: >-
+        One line for each tool call that ended, with what came back. A tool
+        call that still runs has no line yet. A prompt of a person is a line
+        too, and so is what the agent said first after it.
+      parameters:
+        - $ref: "#/components/parameters/RunID"
+        - $ref: "#/components/parameters/Seq"
+        - name: after
+          in: query
+          description: Give only the lines after the line with this number.
+          schema: { type: integer, minimum: 0 }
+      responses:
+        "200":
+          description: The console.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Console" }
+              examples:
+                ended: { externalValue: testdata/console.json }
+                live: { externalValue: testdata/console-live.json }
+                prompted: { externalValue: testdata/console-prompted.json }
+                none: { externalValue: testdata/console-none.json }
+        "404":
+          description: The workspace has no such run, or the run no such attempt.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /runs/{id}/attempts/{seq}/prompts:
+    post:
+      operationId: promptSession
+      summary: Tell the agent of a session that runs something
+      description: >-
+        Gives a prompt of the person to the agent session of the attempt. The
+        agent answers and goes on with its work. The console of the attempt
+        keeps the prompt under the name of the person, and what the agent
+        said first after it, each as a line. The request reaches the session
+        whatever program runs it, within a second. A prompt that comes while
+        the agent calls tools reaches the agent after those calls. A prompt
+        lifts no protection of the step, and what the answer costs counts
+        against the limits of the step. As `factory prompt`.
+      parameters:
+        - $ref: "#/components/parameters/RunID"
+        - $ref: "#/components/parameters/Seq"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text: { type: string, maxLength: 4000, description: What the person tells the agent. }
+      responses:
+        "202":
+          description: The request is recorded. The session takes the prompt when it reads it.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Prompted" }
+              examples:
+                fixture: { externalValue: testdata/prompt.json }
+        "401": { $ref: "#/components/responses/NoPerson" }
+        "404":
+          description: The workspace has no such run.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422":
+          description: The prompt has no text, or it is too long.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /workspace:
+    get:
+      operationId: getWorkspace
+      summary: What a person needs to know before a run starts
+      responses:
+        "200":
+          description: The uncommitted changes, the cost limits and the sections of an intent.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Workspace" }
+              examples:
+                fixture: { externalValue: testdata/workspace.json }
+
+  /runs/{id}/stop:
+    post:
+      operationId: stopRun
+      summary: Ask a run at work to stop
+      description: >-
+        Without `now` the run stops when its current step has passed its
+        gate. With `now` the session or the gate that runs ends at once. The
+        request reaches the run whatever program runs it. As `factory stop`.
+      parameters:
+        - $ref: "#/components/parameters/RunID"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                now: { type: boolean }
+      responses:
+        "202":
+          description: The request is recorded. The run stops when it reads it.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Started" }
+              examples:
+                fixture: { externalValue: testdata/stop.json }
+        "401": { $ref: "#/components/responses/NoPerson" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /runs/{id}/continue:
+    post:
+      operationId: continueRun
+      summary: Continue a run that is not completed
+      description: >-
+        Takes the run on from where it stands, inside the web API. Steps that
+        passed are not done again. As `factory produce --resume`. With `work`
+        a run that failed at a gate starts with the work of that step: the
+        agent gets the findings of the last gate and a new count of attempts,
+        and no check runs first. As `factory produce --resume --work`.
+      parameters:
+        - $ref: "#/components/parameters/RunID"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                work: { type: boolean }
+      responses:
+        "202":
+          description: The run continues.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Started" }
+        "401": { $ref: "#/components/responses/NoPerson" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /runs/{id}/commands:
+    post:
+      operationId: runCommand
+      summary: Run a factory command on a run
+      description: >-
+        Gives what the command prints at a terminal. `status` is `factory
+        status`, `findings` is `factory status --findings`, `gate` is
+        `factory status --gate` and needs `step`, `stop` is `factory stop`,
+        and `resume` is `factory produce --resume`.
+      parameters:
+        - $ref: "#/components/parameters/RunID"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [command]
+              properties:
+                command: { type: string, enum: [status, findings, gate, stop, resume] }
+                step: { type: string, description: "The gate for the command gate, as loop/step." }
+      responses:
+        "200":
+          description: What the command printed.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [command, output]
+                properties:
+                  command: { type: string }
+                  output: { type: string }
+              examples:
+                fixture: { externalValue: testdata/command.json }
+        "401": { $ref: "#/components/responses/NoPerson" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/NotValid" }
+
+  /intents/check:
+    post:
+      operationId: checkIntent
+      summary: Say what an intent lacks, by the rules
+      description: Costs nothing. As `factory intent lint`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Intent" }
+      responses:
+        "200":
+          description: The findings. None when the intent meets the rules.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IntentCheck" }
+              examples:
+                fixture: { externalValue: testdata/intent-check.json }
+
+  /intents/review:
+    post:
+      operationId: reviewIntent
+      summary: Have the analyst model review an intent that meets the rules
+      description: One call of a model. As `factory intent lint --review`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Intent" }
+      responses:
+        "200":
+          description: The score and what the review found.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IntentReview" }
+              examples:
+                fixture: { externalValue: testdata/intent-review.json }
+        "401": { $ref: "#/components/responses/NoPerson" }
+        "422": { $ref: "#/components/responses/NotValid" }
+        "502": { $ref: "#/components/responses/ToolFailed" }
+
+  /intents/draft:
+    post:
+      operationId: draftIntent
+      summary: Draft an intent from the text of a ticket
+      description: One call of a model. As `factory intent draft`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [source]
+              properties:
+                source: { type: string, description: The text of the ticket. }
+      responses:
+        "200":
+          description: The intent, for the person to correct.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [intent, cost_usd]
+                properties:
+                  intent: { $ref: "#/components/schemas/Intent" }
+                  cost_usd: { type: number }
+              examples:
+                fixture: { externalValue: testdata/intent-draft.json }
+        "401": { $ref: "#/components/responses/NoPerson" }
+        "422": { $ref: "#/components/responses/NotValid" }
+        "502": { $ref: "#/components/responses/ToolFailed" }
+
+  /intents/interview:
+    post:
+      operationId: interviewIntent
+      summary: Give the next question of an interview, or the intent
+      description: >-
+        One call of a model. The request holds every question so far with its
+        answer. The first question is `opening` of `GET /workspace`. With
+        `finish` the answer is the intent.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [turns]
+              properties:
+                turns:
+                  type: array
+                  items:
+                    type: object
+                    required: [question, answer]
+                    properties:
+                      question: { type: string }
+                      answer: { type: string }
+                finish: { type: boolean }
+      responses:
+        "200":
+          description: The next question, or the intent when the interview is over.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [question, suggestion, intent, cost_usd]
+                properties:
+                  question: { type: string, description: Empty when the interview is over. }
+                  suggestion: { type: string, description: The answer the analyst would give. May be empty. }
+                  intent:
+                    oneOf:
+                      - type: "null"
+                      - $ref: "#/components/schemas/Intent"
+                  cost_usd: { type: number }
+              examples:
+                fixture: { externalValue: testdata/intent-interview.json }
+        "401": { $ref: "#/components/responses/NoPerson" }
+        "502": { $ref: "#/components/responses/ToolFailed" }
+
+  /intents:
+    post:
+      operationId: saveIntent
+      summary: Save an intent in the folder of the intents
+      description: >-
+        An intent that does not meet the rules is not saved. A run starts
+        from the file with `POST /runs`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Intent" }
+      responses:
+        "201":
+          description: The file of the intent, relative to the workspace.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [file]
+                properties:
+                  file: { type: string }
+        "401": { $ref: "#/components/responses/NoPerson" }
+        "422": { $ref: "#/components/responses/NotValid" }
+
+  /waiting:
+    get:
+      operationId: listWaiting
+      summary: The runs that wait for a person
+      description: >-
+        A run waits when a gate waits for an approval, when a step still
+        failed its gate after the last attempt, or when the run stopped at
+        its cost limit (BR-0216). A run that a person left is not listed.
+        First the approvals, then the failed gates, then the cost limits,
+        and in each kind the longest wait first. As `factory waiting`.
+      responses:
+        "200":
+          description: The runs that wait. The list is empty when none does.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [waiting]
+                properties:
+                  waiting:
+                    type: array
+                    items: { $ref: "#/components/schemas/Wait" }
+              examples:
+                fixture: { externalValue: testdata/waiting.json }
+
+  /runs/{id}/approvals:
+    get:
+      operationId: getApprovals
+      summary: What a person decides at the gate that a run waits at
+      description: >-
+        The approval checks of the gate, the files that each covers as they
+        are now with their digest, and the newest decision at each check with
+        the files that changed since.
+      parameters:
+        - $ref: "#/components/parameters/RunID"
+      responses:
+        "200":
+          description: The approval checks of the gate.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Approvals" }
+              examples:
+                fixture: { externalValue: testdata/approvals.json }
+                asksAgain: { externalValue: testdata/approvals-again.json }
+        "409": { $ref: "#/components/responses/Conflict" }
+    post:
+      operationId: decide
+      summary: Approve or reject at the gate that a run waits at
+      description: >-
+        Records the decision under the name of the person for every approval
+        check of the gate, adds it to the log of decisions, and continues
+        the run. A rejection needs a reason. `digests` names the digest that
+        the person saw for a check: when its files have another digest now,
+        nothing is recorded and the answer is a conflict. As `factory
+        approve` and then `factory produce --resume`.
+      parameters:
+        - $ref: "#/components/parameters/RunID"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reject: { type: boolean }
+                reason: { type: string, description: Why the change may not pass. It becomes a finding. }
+                digests:
+                  type: object
+                  additionalProperties: { type: string }
+                  description: The digest of `GET /runs/{id}/approvals`, by check as package/check.
+      responses:
+        "201":
+          description: The decision is recorded.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Decided" }
+              examples:
+                fixture: { externalValue: testdata/decide.json }
+        "401": { $ref: "#/components/responses/NoPerson" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/NotValid" }
+
+  /runs/{id}/files:
+    get:
+      operationId: getFile
+      summary: One file of an approval, with its changes
+      description: >-
+        The changes of the file against the commit that the run started
+        from, line by line, the whole file, and the checks that read it.
+        Only a file that the approval covers is given. As `factory changes`.
+      parameters:
+        - $ref: "#/components/parameters/RunID"
+        - name: path
+          in: query
+          required: true
+          description: The file, relative to the workspace.
+          schema: { type: string }
+      responses:
+        "200":
+          description: The file.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/File" }
+              examples:
+                changed: { externalValue: testdata/file.json }
+                new: { externalValue: testdata/file-new.json }
+        "404":
+          description: The approval does not cover the file, or the workspace has no such run.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /runs/{id}/findings:
+    get:
+      operationId: getFindings
+      summary: Why a step still failed its gate after the last attempt
+      description: >-
+        The attempts of the step since it last started over, each with the
+        result of every check, and the findings of the last attempt with the
+        attempts that each came up in.
+      parameters:
+        - $ref: "#/components/parameters/RunID"
+      responses:
+        "200":
+          description: The attempts and the findings.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Findings" }
+              examples:
+                fixture: { externalValue: testdata/findings.json }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /runs/{id}/leave:
+    post:
+      operationId: leaveRun
+      summary: Leave a run as it is
+      description: >-
+        Records that the person leaves a run that failed its gate or stopped
+        at its cost limit. Nothing starts, the status of the run stays, and
+        the run no longer waits for a person. It can still be continued
+        later. As `factory leave`.
+      parameters:
+        - $ref: "#/components/parameters/RunID"
+      responses:
+        "200":
+          description: The record of the run names the person who left it.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Started" }
+              examples:
+                fixture: { externalValue: testdata/leave.json }
+        "401": { $ref: "#/components/responses/NoPerson" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /decisions:
+    get:
+      operationId: listDecisions
+      summary: The record of decisions
+      description: >-
+        Every approval and rejection that a person gave, the newest first,
+        also one that a later decision at the same check replaced (BR-0407).
+        As `factory decisions`.
+      responses:
+        "200":
+          description: The decisions. The list is empty when none was recorded.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DecisionLog" }
+              examples:
+                fixture: { externalValue: testdata/decisions.json }
+
+  /costs:
+    get:
+      operationId: listCosts
+      summary: What the runs spent
+      description: >-
+        What all runs of the workspace spent on agent sessions, and each
+        run, the newest first, with its cost against its cost limit, its
+        sessions, the step it stands at and why it waits for a person, when
+        it does. The calls of the judges are not in these numbers: the
+        record of a run keeps no cost for them. `GET /runs/{id}` gives the
+        cost of each step of one run. As `factory costs`.
+      responses:
+        "200":
+          description: The costs. The list is empty when no run was recorded.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Costs" }
+              examples:
+                fixture: { externalValue: testdata/costs.json }
+
+  /limits:
+    get:
+      operationId: getLimits
+      summary: The cost limits of the runner settings
+      description: >-
+        The three cost limits of the runner settings in force: of one run,
+        what each task of a plan adds to it, and of one agent session of a
+        step that sets none of its own. Zero means no limit. As `factory
+        limits`.
+      responses:
+        "200":
+          description: The limits, and where the settings are read from.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Limits" }
+              examples:
+                fixture: { externalValue: testdata/limits.json }
+        "422": { $ref: "#/components/responses/NotValid" }
+    put:
+      operationId: setLimits
+      summary: Save the cost limits
+      description: >-
+        Writes the three limits to `runner.yaml` of the workspace and keeps
+        every other setting. A workspace without that file starts from the
+        settings in force. In a repository the engine commits that file
+        alone, with the person as author (ADR-0048, BR-0217). Nothing is
+        written when a limit is not valid, when the file has changes that
+        are not committed, or while a run of the workspace is at work. The
+        limits hold for every later run, and for a run that continues. As
+        `factory limits --run --task --session`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                run_usd: { type: number, minimum: 0, description: The limit of one run. Zero means no limit. }
+                task_usd: { type: number, minimum: 0, description: What each task of a plan adds. It needs a limit of one run. }
+                session_usd: { type: number, minimum: 0, description: The limit of one agent session. Zero means no limit. }
+      responses:
+        "200":
+          description: The limits are written, and committed where a commit is made.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SavedLimits" }
+              examples:
+                fixture: { externalValue: testdata/limits-saved.json }
+        "401": { $ref: "#/components/responses/NoPerson" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/NotValid" }
+        "502": { $ref: "#/components/responses/ToolFailed" }
+
+  /packages:
+    get:
+      operationId: listPackages
+      summary: The installed packages
+      description: >-
+        Every installed package in the order of the lock file: its
+        components, each with its type and the steps it sits on, the
+        packages that it requires, and the packages and steps that require
+        it. A workspace whose factory is not valid gives its packages all
+        the same, as far as the lock file can be read, without the steps: a
+        person repairs the factory by its packages. As `factory packages`.
+      responses:
+        "200":
+          description: The packages. The list is empty when the lock file cannot be read.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Packages" }
+              examples:
+                fixture: { externalValue: testdata/packages.json }
+    post:
+      operationId: addPackages
+      summary: Add packages of a marketplace to the factory
+      description: >-
+        Has the package manager install the packages that the request
+        names, each by its name in its marketplace, as `apm install
+        <package>@<marketplace>` (ADR-0042). Then the factory and its
+        contracts are validated, and the engine commits the files of the
+        package manager alone, with the person as author, also when the
+        factory is not valid (ADR-0050, BR-0218). The answer says whether
+        the factory is valid, with every error (BR-0707). Nothing changes
+        while a run of the workspace is at work, or when `apm.yml` or
+        `apm.lock.yaml` have changes that are not committed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [packages]
+              properties:
+                packages:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    required: [name, marketplace]
+                    properties:
+                      name: { type: string, description: The name of the package in its marketplace. }
+                      marketplace: { type: string, description: The name of a connected marketplace. }
+      responses:
+        "200":
+          description: The package manager installed the packages.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PackagesChanged" }
+              examples:
+                fixture: { externalValue: testdata/packages-added.json }
+        "401": { $ref: "#/components/responses/NoPerson" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/NotValid" }
+        "502": { $ref: "#/components/responses/ToolFailed" }
+
+  /packages/{name}:
+    parameters:
+      - name: name
+        in: path
+        required: true
+        description: The name of an installed package.
+        schema: { type: string }
+    get:
+      operationId: getPackage
+      summary: One installed package and the numbers of its checks
+      description: >-
+        One package as `GET /packages` gives it, and how its checks did in
+        the recorded runs: how often each failed, the mean score of a judge
+        against its threshold, and the findings that came back most often.
+        As `factory packages <name>`.
+      responses:
+        "200":
+          description: The package. `runs` is zero when no run was recorded.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OnePackage" }
+              examples:
+                fixture: { externalValue: testdata/package.json }
+        "404":
+          description: No package of that name is installed.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+    delete:
+      operationId: removePackage
+      summary: Remove a package from the factory
+      description: >-
+        Has the package manager remove the package, as `apm uninstall`
+        (ADR-0042). Then the factory and its contracts are validated, and
+        the engine commits the files of the package manager alone, with the
+        person as author (ADR-0050). A factory that is not valid without the
+        package is reported and not refused: the answer lists every error,
+        and the person may remove the package that required it next.
+      responses:
+        "200":
+          description: The package manager removed the package.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PackagesChanged" }
+              examples:
+                fixture: { externalValue: testdata/package-removed.json }
+        "401": { $ref: "#/components/responses/NoPerson" }
+        "404":
+          description: No package of that name is installed.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "502": { $ref: "#/components/responses/ToolFailed" }
+
+  /marketplaces:
+    get:
+      operationId: listMarketplaces
+      summary: The marketplaces that the package manager knows
+      description: >-
+        As `apm marketplace list`. The package manager keeps the
+        marketplaces for the user of the machine, not for the workspace.
+      responses:
+        "200":
+          description: The marketplaces. The list is empty when none is connected.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Marketplaces" }
+              examples:
+                fixture: { externalValue: testdata/marketplaces.json }
+        "502": { $ref: "#/components/responses/ToolFailed" }
+    post:
+      operationId: connectMarketplace
+      summary: Connect a marketplace by its address
+      description: >-
+        Has the package manager register a marketplace, as `apm marketplace
+        add <address>`. An address of a marketplace that is connected
+        already changes nothing and is a conflict.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [address]
+              properties:
+                address: { type: string, description: "owner/repo, host/owner/repo, or an HTTPS address of a repository." }
+      responses:
+        "201":
+          description: The marketplace is connected. The answer lists every marketplace.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Marketplaces" }
+              examples:
+                fixture: { externalValue: testdata/marketplace-added.json }
+        "401": { $ref: "#/components/responses/NoPerson" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/NotValid" }
+        "502": { $ref: "#/components/responses/ToolFailed" }
+
+  /marketplaces/{name}/packages:
+    get:
+      operationId: listMarketplacePackages
+      summary: The packages that a marketplace offers
+      description: >-
+        As `apm marketplace browse <name>`: the name, the description and
+        the version of each package, and whether a package of that name is
+        in the factory. A marketplace gives nothing of the contract of a
+        package, so the steps of a package show only when it is installed:
+        `GET /packages` (ADR-0042).
+      parameters:
+        - name: name
+          in: path
+          required: true
+          description: The name of a connected marketplace.
+          schema: { type: string }
+      responses:
+        "200":
+          description: The packages of the marketplace.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Offers" }
+              examples:
+                fixture: { externalValue: testdata/marketplace-packages.json }
+        "404":
+          description: The package manager knows no marketplace of that name.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "502": { $ref: "#/components/responses/ToolFailed" }
+
+  /skills:
+    get:
+      operationId: listSkills
+      summary: The skills of the workspace that no package ships
+      description: >-
+        Each folder below `.claude/skills` that holds a `SKILL.md` and that
+        the lock file does not name as put there by a package. A person can
+        pack such a skill onto a step. As `factory pack` without a skill.
+      responses:
+        "200":
+          description: The skills. The list is empty when the workspace has none.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Skills" }
+              examples:
+                fixture: { externalValue: testdata/skills.json }
+
+  /components:
+    post:
+      operationId: packSkill
+      summary: Pack a skill of the workspace onto a step
+      description: >-
+        Puts a skill onto a step as guidance: the agent of the step loads
+        it. The engine copies the skill into the package of the workspace,
+        by default `team-skills/`, adds it to the contract of that package
+        and the package to `apm.yml`, as `factory pack` (ADR-0043). The
+        package manager installs the package, the factory is validated, and
+        the engine commits what was written (ADR-0050). No judge is
+        written. With `preview` nothing is written, and the answer holds the
+        entry of the contract that would be written.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [loop, step, skill]
+              properties:
+                loop: { type: string }
+                step: { type: string }
+                skill: { type: string, description: The name of a skill that `GET /skills` lists. }
+                preview: { type: boolean, description: Write nothing and give the entry of the contract. }
+      responses:
+        "200":
+          description: The skill is packed, or with `preview` the entry that packing would write.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Packed" }
+              examples:
+                preview: { externalValue: testdata/component-preview.json }
+                packed: { externalValue: testdata/component-packed.json }
+        "401": { $ref: "#/components/responses/NoPerson" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/NotValid" }
+        "502": { $ref: "#/components/responses/ToolFailed" }
+
+  /notifications:
+    get:
+      operationId: listNotifications
+      summary: What needs the person, and what happened
+      description: >-
+        The notifications of the person of the request: first what needs
+        them, in the order of the inbox, then what happened in the runs and
+        in the factory in the last day, the newest first. The rules say who
+        is told what (`GET /notification-rules`). A notification is worked
+        out from the records of the runs each time, so it is never out of
+        step with them (ADR-0052). A notification only tells: the person
+        decides at `POST /runs/{id}/approvals` and the other routes of a
+        run (BR-0704). The web UI asks again every five seconds.
+      responses:
+        "200":
+          description: The notifications. Both lists are empty when nothing is to tell.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Notifications" }
+              examples:
+                fixture: { externalValue: testdata/notifications.json }
+
+  /notifications/read:
+    post:
+      operationId: readNotifications
+      summary: Mark one notification, or all, as read
+      description: >-
+        Marks the notification that the request names as read for the
+        person, or every notification when the request names none. A
+        notification that is told again after the time of its rule is new
+        again.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id: { type: string, description: The id of a notification. Left out for all. }
+      responses:
+        "200":
+          description: The notifications of the person as they are now.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Notifications" }
+              examples:
+                fixture: { externalValue: testdata/notifications-read.json }
+        "401": { $ref: "#/components/responses/NoPerson" }
+        "404":
+          description: The person has no notification with that id.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /notifications/{id}/aside:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: The id of a notification that needs the person.
+        schema: { type: string }
+    post:
+      operationId: putNotificationAside
+      summary: Put a notification aside for one hour
+      description: >-
+        The reminder of the notification stays away for one hour, for this
+        person. The run keeps waiting and stays in the inbox (BR-0705).
+      responses:
+        "200":
+          description: The notifications of the person as they are now.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Notifications" }
+              examples:
+                fixture: { externalValue: testdata/notification-aside.json }
+        "401": { $ref: "#/components/responses/NoPerson" }
+        "404":
+          description: The person has no notification with that id that needs them.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+    delete:
+      operationId: takeNotificationBack
+      summary: Take back that a notification was put aside
+      responses:
+        "200":
+          description: The notifications of the person as they are now.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Notifications" }
+        "401": { $ref: "#/components/responses/NoPerson" }
+        "404":
+          description: The person has no notification with that id that needs them.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /notification-rules:
+    get:
+      operationId: getNotificationRules
+      summary: Who is told about which event, and how
+      description: >-
+        One rule for each event, the people of the two groups that the rules
+        file names, the quiet hours, and the share of its cost limit at
+        which a run is told. A workspace without the rules file
+        `notifications.json` has the rules that the factory starts with. A
+        group without names is everyone (ADR-0051).
+      responses:
+        "200":
+          description: The rules.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NotificationRules" }
+              examples:
+                fixture: { externalValue: testdata/notification-rules.json }
+    put:
+      operationId: setNotificationRules
+      summary: Save the rules
+      description: >-
+        Changes the chat channel of a rule, the quiet hours and the share
+        of the cost limit to warn at. What the request leaves out stays as
+        it is. The engine writes the rules file and commits it alone, with
+        the person as author, as `factory save` (ADR-0053, BR-0217). The
+        people of a group and the times of a rule are changed in the file.
+        Nothing is written when a rule turns on the chat channel and the
+        web API has no address for it, when the file has changes that are
+        not committed, or while a run of the workspace is at work.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                quiet: { $ref: "#/components/schemas/QuietHours" }
+                no_quiet: { type: boolean, description: Take the quiet hours away. }
+                warn_at_percent: { type: integer, minimum: 0, maximum: 100, description: 0 means no warning. }
+                chat:
+                  type: object
+                  description: "The chat channel of a rule, on or off, by its event."
+                  additionalProperties: { type: boolean }
+      responses:
+        "200":
+          description: The rules are written, and committed where a commit is made.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SavedNotificationRules" }
+              examples:
+                fixture: { externalValue: testdata/notification-rules-saved.json }
+        "401": { $ref: "#/components/responses/NoPerson" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/NotValid" }
+        "502": { $ref: "#/components/responses/ToolFailed" }
+
+  /notification-rules/test:
+    post:
+      operationId: testNotificationRules
+      summary: Post a test message to the chat channel
+      description: >-
+        Posts one test message to the chat channel and says whether the
+        channel took it. A channel that did not take it is no error of the
+        request: the answer says why.
+      responses:
+        "200":
+          description: Whether the channel took the message, and what to tell the person.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Tested" }
+              examples:
+                fixture: { externalValue: testdata/notification-test.json }
+        "401": { $ref: "#/components/responses/NoPerson" }
+
+  /search:
+    get:
+      operationId: search
+      summary: Find a run, a step or a package, or something to do
+      description: >-
+        What a person can do now, and the runs, the steps and the packages
+        that match a text. Something matches when it holds every word of
+        the text, without regard to case. Without a text the answer holds
+        what can be done now, the newest runs and the steps of the newest
+        run, and no package. What can be done: decide a run that waits,
+        start a run, stop the newest run while it is at work, and pack a
+        skill. The web UI writes the sentence of each and knows where it
+        leads. Each list comes from an operation that a command has too:
+        `factory waiting`, `factory costs`, `factory status` and `factory
+        packages`.
+      parameters:
+        - name: q
+          in: query
+          required: false
+          description: The text to look for. Left out for what fits now.
+          schema: { type: string }
+      responses:
+        "200":
+          description: What was found. Every list is empty when nothing matches.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Search" }
+              examples:
+                now: { externalValue: testdata/search.json }
+                text: { externalValue: testdata/search-text.json }
+
+components:
+  parameters:
+    RunID:
+      name: id
+      in: path
+      required: true
+      description: The id of a run. `latest` names the newest run.
+      schema: { type: string }
+    Seq:
+      name: seq
+      in: path
+      required: true
+      description: The number of an attempt of the run. `last_attempt` of a step of a run gives it.
+      schema: { type: integer, minimum: 1 }
+
+  responses:
+    NoPerson:
+      description: Nobody is named for the request, so nothing was changed.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          examples:
+            fixture: { externalValue: testdata/error-no-person.json }
+    Conflict:
+      description: The state of the run or of the workspace does not allow the action.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          examples:
+            fixture: { externalValue: testdata/error-conflict.json }
+    NotValid:
+      description: The factory, the request or the intent is not valid.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          examples:
+            fixture: { externalValue: testdata/error-not-valid.json }
+    ToolFailed:
+      description: >-
+        A tool that the factory starts failed: the model did not answer,
+        version control did not take a commit, or the package manager
+        failed. The message holds what the tool said.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          examples:
+            fixture: { externalValue: testdata/error-tool-failed.json }
+
+  schemas:
+    Person:
+      type: object
+      required: [name, source]
+      properties:
+        name:
+          type: string
+          description: Empty when nobody is named.
+        source:
+          type: string
+          enum: [header, version-control, none]
+
+    Factory:
+      type: object
+      required: [name, entry, valid, errors, warnings, steps]
+      properties:
+        name: { type: string }
+        entry: { type: string, description: The loop that a run starts in. }
+        valid: { type: boolean }
+        errors: { type: array, items: { type: string } }
+        warnings: { type: array, items: { type: string } }
+        steps:
+          type: array
+          description: The steps of the entry loop, in order.
+          items: { $ref: "#/components/schemas/FactoryStep" }
+
+    FactoryStep:
+      type: object
+      required: [loop, step, description, runs_loop, per_task, agent, max_attempts, session, packages, checks, steps]
+      properties:
+        loop: { type: string }
+        step: { type: string }
+        description: { type: string }
+        runs_loop: { type: string, description: The loop that the step runs. Empty when it runs none. }
+        per_task: { type: boolean, description: The step runs its loop once for each task of a plan. }
+        agent: { type: boolean, description: A package gives guidance to the step, so an agent starts. }
+        max_attempts: { type: integer }
+        session: { $ref: "#/components/schemas/SessionLimits" }
+        packages:
+          type: array
+          items:
+            type: object
+            required: [name, components]
+            properties:
+              name: { type: string }
+              components:
+                type: array
+                items:
+                  type: object
+                  required: [id, type]
+                  properties:
+                    id: { type: string }
+                    type: { type: string, enum: [skill, instruction, validator, judge, approval, action] }
+        checks:
+          type: array
+          items:
+            type: object
+            required: [package, check, type, on_fail]
+            properties:
+              package: { type: string }
+              check: { type: string }
+              type: { type: string, enum: [validator, judge, approval] }
+              on_fail: { type: string, enum: [block, warn] }
+        steps:
+          type: array
+          description: The steps of the loop that the step runs.
+          items: { $ref: "#/components/schemas/FactoryStep" }
+
+    RunSummary:
+      type: object
+      required: [id, title, status, reason, started_at, updated_at, cost_usd, limit_usd, steps_passed, steps_total]
+      properties:
+        id: { type: string }
+        title: { type: string, description: The first line of the request. }
+        status: { type: string, enum: [running, completed, stopped, awaiting-approval, failed] }
+        reason: { type: string, description: "Why a run failed: gate, integrity, budget, action or tasks. Else empty." }
+        started_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        cost_usd: { type: number }
+        limit_usd: { type: number, description: The cost limit of the run. Zero means no limit. }
+        steps_passed: { type: integer }
+        steps_total: { type: integer }
+
+    Run:
+      allOf:
+        - $ref: "#/components/schemas/RunSummary"
+        - type: object
+          required: [request, request_file, message, duration_ms, task, stop, steps, events]
+          properties:
+            request: { type: string }
+            request_file: { type: string }
+            message: { type: string }
+            duration_ms: { type: integer }
+            task:
+              description: The task whose pass of the loop is at work. Null when none is.
+              oneOf:
+                - type: "null"
+                - $ref: "#/components/schemas/Task"
+            stop:
+              description: The request to stop that the run has not acted on yet. Null when nobody asked.
+              oneOf:
+                - type: "null"
+                - type: object
+                  required: [by, at, now]
+                  properties:
+                    by: { type: string }
+                    at: { type: string, format: date-time }
+                    now: { type: boolean, description: End the session that runs at once. Else the run stops when its step passed. }
+            steps:
+              type: array
+              description: Every step, in the order the factory reaches its gates.
+              items: { $ref: "#/components/schemas/RunStep" }
+            events:
+              type: array
+              description: What happened, the newest first. At most 12.
+              items: { $ref: "#/components/schemas/Event" }
+
+    RunStep:
+      type: object
+      required: [loop, step, state, attempts, max_attempts, passes, cost_usd, duration_ms, turns, sessions, last_attempt, report, refused, checks]
+      properties:
+        loop: { type: string }
+        step: { type: string }
+        state:
+          type: string
+          enum: [todo, works, loop, passed, failed, awaiting-approval, skipped]
+          description: "`works` is the step at work of a run at work. `loop` is a step whose loop holds it."
+        attempts: { type: integer }
+        max_attempts: { type: integer }
+        passes: { type: integer, description: How often the step started over because its loop ran again. }
+        cost_usd: { type: number }
+        duration_ms: { type: integer }
+        turns: { type: integer }
+        sessions: { type: integer }
+        last_attempt: { type: integer, description: "The number of the newest attempt of the step with an agent session, also one that runs now. 0 when it has none." }
+        report: { type: string }
+        refused: { type: array, items: { type: string } }
+        checks:
+          type: array
+          items:
+            type: object
+            required: [package, check, type, status]
+            properties:
+              package: { type: string }
+              check: { type: string }
+              type: { type: string }
+              status: { type: string, description: The result of the last run of the check. Empty when it did not run yet. }
+
+    Event:
+      type: object
+      required: [at, kind, loop, step, attempt, max_attempts, status, detail]
+      properties:
+        at: { type: string, format: date-time }
+        kind: { type: string, enum: [gate, refused, agent-failed, action-failed, started, stopped, continued, left] }
+        loop: { type: string }
+        step: { type: string }
+        attempt: { type: integer }
+        max_attempts: { type: integer }
+        status: { type: string, description: "The verdict of a gate: pass, fail or pending." }
+        detail: { type: string, description: "The tool call that was refused, why a session or an action failed, or the person who started, stopped, continued or left the run." }
+
+    Error:
+      type: object
+      required: [kind, message]
+      properties:
+        kind: { type: string, enum: [bad-request, no-person, forbidden, not-found, conflict, not-valid, tool-failed, failed] }
+        message: { type: string, description: A sentence that a person can read. It says what to do. }
+        errors: { type: array, items: { type: string }, description: Every error, when there is more than one to repair. }
+
+    Task:
+      type: object
+      required: [step, id, title, index, total]
+      properties:
+        step: { type: string, description: The step that runs its loop for the task, as loop/step. }
+        id: { type: string }
+        title: { type: string }
+        index: { type: integer }
+        total: { type: integer }
+
+    SessionLimits:
+      type: object
+      description: What the runner settings give one agent session of a step.
+      required: [model, budget_usd, timeout_ms, tools, protect]
+      properties:
+        model: { type: string, description: Empty when the settings name none. }
+        budget_usd: { type: number, description: Zero means no limit. }
+        timeout_ms: { type: integer, description: Zero means no limit. }
+        tools: { type: array, items: { type: string }, description: The permission rules the agent is allowed. }
+        protect: { type: array, items: { type: string }, description: "The paths the agent must not change, beside the paths of the factory." }
+
+    Started:
+      type: object
+      required: [id]
+      properties:
+        id: { type: string, description: The id of the run. }
+
+    Attempt:
+      type: object
+      required: [run, seq, loop, step, attempt, max_attempts, task, live, started_at, session, limits, calls, refused, console_kept, brief, prompt, report, gate]
+      properties:
+        run: { type: string }
+        seq: { type: integer }
+        loop: { type: string }
+        step: { type: string }
+        attempt: { type: integer }
+        max_attempts: { type: integer }
+        task:
+          oneOf:
+            - type: "null"
+            - $ref: "#/components/schemas/Task"
+        live: { type: boolean, description: The attempt is the one the run works on now. }
+        started_at: { type: [string, "null"], format: date-time }
+        session:
+          description: The agent session. Null when no agent worked, or the session has not ended.
+          oneOf:
+            - type: "null"
+            - type: object
+              required: [model, cost_usd, turns, duration_ms, error, denied]
+              properties:
+                model: { type: string }
+                cost_usd: { type: number }
+                turns: { type: integer }
+                duration_ms: { type: integer }
+                error: { type: string, description: Why the session did not finish its work. Empty when it did. }
+                denied: { type: array, items: { type: string } }
+        limits: { $ref: "#/components/schemas/SessionLimits" }
+        calls: { type: integer, description: The tool calls of the session that ended. }
+        refused: { type: integer, description: The tool calls that were refused. }
+        console_kept: { type: boolean, description: False when the record of the attempt has no console. }
+        brief: { type: string, description: What the agent was given before it started. Markdown. }
+        prompt: { type: string, description: The task of the attempt. Markdown. }
+        report: { type: string, description: The last message of the agent. Empty when the session has not ended. }
+        gate:
+          description: The verdict of the gate. Null when the gate has not run.
+          oneOf:
+            - type: "null"
+            - type: object
+              required: [status, checks]
+              properties:
+                status: { type: string, enum: [pass, fail, pending] }
+                checks:
+                  type: array
+                  items:
+                    type: object
+                    required: [package, check, type, status, error, findings]
+                    properties:
+                      package: { type: string }
+                      check: { type: string }
+                      type: { type: string }
+                      status: { type: string }
+                      error: { type: string }
+                      findings:
+                        type: array
+                        items:
+                          type: object
+                          required: [artifact, line, rule, message]
+                          properties:
+                            artifact: { type: string }
+                            line: { type: integer }
+                            rule: { type: string }
+                            message: { type: string }
+
+    Console:
+      type: object
+      required: [run, seq, kept, live, prompts, total, lines]
+      properties:
+        run: { type: string }
+        seq: { type: integer }
+        kept: { type: boolean, description: "False when the record has no console: no agent session ran, or it ran before the factory kept the console." }
+        live: { type: boolean, description: The session may still add lines. }
+        prompts: { type: boolean, description: "The agent of the session works now, so the session takes a prompt of a person." }
+        total: { type: integer, description: Every line of the console. }
+        lines:
+          type: array
+          items:
+            type: object
+            required: [n, at, kind, by, tool, detail, output, cut, failed, refused, duration_ms]
+            properties:
+              n: { type: integer, description: Counts the lines from 1. }
+              at: { type: string, format: date-time }
+              kind:
+                type: string
+                enum: [call, prompt, answer]
+                description: "`call` is a tool call of the agent, `prompt` a prompt of a person, and `answer` what the agent said first after a prompt."
+              by: { type: string, description: The name of the person who wrote a prompt. Empty for the other kinds. }
+              tool: { type: string, description: The tool of a tool call. Empty for the other kinds. }
+              detail: { type: string, description: "A short form of what the agent asked the tool to do. For a prompt and an answer, the text in one line." }
+              output: { type: string, description: "What the tool gave back. For a prompt and an answer, the whole text when `detail` does not hold all of it." }
+              cut: { type: boolean, description: The output was longer than the record keeps. }
+              failed: { type: boolean, description: "The tool gave an error. For a prompt: the session ended before it took the prompt." }
+              refused: { type: boolean }
+              duration_ms: { type: integer }
+
+    Prompted:
+      type: object
+      required: [run, seq, by, text]
+      properties:
+        run: { type: string }
+        seq: { type: integer, description: The number of the attempt whose session was asked. }
+        by: { type: string, description: The name of the person. }
+        text: { type: string, description: The prompt as the console will keep it. }
+
+    Workspace:
+      type: object
+      required: [changed, limit_usd, limit_usd_per_task, intents, sections, opening]
+      properties:
+        changed: { type: array, items: { type: string }, description: The files with changes that are not committed. A run does not start while there are any. }
+        limit_usd: { type: number, description: The cost limit of a run. Zero means no limit. }
+        limit_usd_per_task: { type: number, description: What each task of a plan adds to the limit. }
+        intents: { type: string, description: The folder of the workspace that holds the intents. }
+        sections:
+          type: array
+          description: The sections of an intent, in their order.
+          items:
+            type: object
+            required: [name, question, guide, may_be_none]
+            properties:
+              name: { type: string }
+              question: { type: string }
+              guide: { type: string }
+              may_be_none: { type: boolean }
+        opening: { type: string, description: The first question of an interview. }
+
+    Intent:
+      type: object
+      required: [title, author, sections]
+      properties:
+        title: { type: string }
+        author: { type: string }
+        sections:
+          type: array
+          items:
+            type: object
+            required: [name, text]
+            properties:
+              name: { type: string }
+              text: { type: string }
+
+    IntentCheck:
+      type: object
+      required: [pass, findings]
+      properties:
+        pass: { type: boolean }
+        findings:
+          type: array
+          items:
+            type: object
+            required: [section, rule, message]
+            properties:
+              section: { type: string, description: Empty for the title and the author. }
+              rule: { type: string }
+              message: { type: string }
+
+    IntentReview:
+      type: object
+      required: [pass, score, pass_score, model, findings]
+      properties:
+        pass: { type: boolean }
+        score: { type: number }
+        pass_score: { type: number }
+        model: { type: string }
+        findings:
+          type: array
+          items:
+            type: object
+            required: [criterion, message]
+            properties:
+              criterion: { type: string }
+              message: { type: string }
+
+    Wait:
+      type: object
+      description: One run that waits for a person.
+      required: [id, kind, title, loop, step, since, cost_usd, limit_usd, steps_passed, steps_total, states, agent, attempts, max_attempts, sessions, files, asks_again, check, score, threshold, findings]
+      properties:
+        id: { type: string, description: The id of the run. }
+        kind: { type: string, enum: [approval, gate, budget], description: "A gate waits for an approval, a step failed its gate after the last attempt, or the run stopped at its cost limit." }
+        title: { type: string, description: The first line of the request of the run. }
+        loop: { type: string }
+        step: { type: string, description: The step that the run waits at. }
+        since: { type: string, format: date-time }
+        cost_usd: { type: number }
+        limit_usd: { type: number, description: Zero means no limit. }
+        steps_passed: { type: integer }
+        steps_total: { type: integer }
+        states: { type: array, items: { type: string }, description: "The state of each step of the run, in the order the factory reaches its gates." }
+        agent: { type: boolean, description: An agent works at the step. }
+        attempts: { type: integer }
+        max_attempts: { type: integer }
+        sessions: { type: integer, description: The agent sessions of the run. }
+        files: { type: integer, description: "For an approval: how many files it covers." }
+        asks_again: { type: boolean, description: "For an approval: a person decided before, and a file changed since." }
+        check: { type: string, description: "For a failed gate: the check that fails, as package/check. A judge when one fails." }
+        score: { type: [number, "null"] }
+        threshold: { type: [number, "null"] }
+        findings: { type: integer, description: "For a failed gate: the findings of the last gate." }
+
+    Tally:
+      type: object
+      required: [passed, total]
+      properties:
+        passed: { type: integer }
+        total: { type: integer }
+
+    FileCheck:
+      type: object
+      description: A check that read a file, with its newest result in the run.
+      required: [package, check, type, status, score]
+      properties:
+        package: { type: string }
+        check: { type: string }
+        type: { type: string }
+        status: { type: string }
+        score: { type: [number, "null"] }
+
+    Approvals:
+      type: object
+      required: [run, loop, step, agent, since, checks, before, scores, sessions, cost_usd]
+      properties:
+        run: { type: string }
+        loop: { type: string }
+        step: { type: string }
+        agent: { type: boolean, description: "An agent works at the step: a rejection goes back to it. Without one a rejection fails the run." }
+        since: { type: string, format: date-time }
+        checks:
+          type: array
+          items:
+            type: object
+            required: [check, description, digest, files, decided]
+            properties:
+              check: { type: string, description: The approval check as package/check. }
+              description: { type: string }
+              digest: { type: string, description: Names the content of the files as they are now. A decision is given for this digest. }
+              files:
+                type: array
+                items:
+                  type: object
+                  required: [path, state, added, removed, changed_since, changed_at, checks]
+                  properties:
+                    path: { type: string }
+                    state: { type: string, description: "new, changed or unchanged against the commit that the run started from. Empty when the run started from no commit." }
+                    added: { type: integer }
+                    removed: { type: integer }
+                    changed_since: { type: boolean, description: The file has other content than at the newest decision. }
+                    changed_at: { type: [string, "null"], format: date-time }
+                    checks: { type: array, items: { $ref: "#/components/schemas/FileCheck" } }
+              decided:
+                type: [object, "null"]
+                description: The newest decision at the check.
+                required: [decision, by, at, digest, reason, holds]
+                properties:
+                  decision: { type: string, enum: [approved, rejected] }
+                  by: { type: string }
+                  at: { type: string, format: date-time }
+                  digest: { type: string }
+                  reason: { type: string }
+                  holds: { type: boolean, description: The files still have the content that was decided on. }
+        before: { $ref: "#/components/schemas/Tally" }
+        scores: { type: array, items: { type: number }, description: The scores of the judges at the newest gate of each step. }
+        sessions: { type: integer }
+        cost_usd: { type: number }
+
+    Decided:
+      type: object
+      required: [id, recorded, continued, message]
+      properties:
+        id: { type: string, description: The id of the run. }
+        recorded:
+          type: array
+          items:
+            type: object
+            required: [check, files, digest]
+            properties:
+              check: { type: string }
+              files: { type: integer }
+              digest: { type: string }
+        continued: { type: boolean, description: The run went on with the decision. }
+        message: { type: string, description: "Why the run did not go on. The decision is recorded all the same." }
+
+    File:
+      type: object
+      required: [path, state, added, removed, diff, content, cut, binary, checks]
+      properties:
+        path: { type: string }
+        state: { type: string }
+        added: { type: integer }
+        removed: { type: integer }
+        diff:
+          type: array
+          description: The changes against the commit that the run started from, line by line.
+          items:
+            type: object
+            required: [n, sign, text]
+            properties:
+              n: { type: integer, description: "The number of the line in the file as it is now. Zero for a line that was removed and for a mark between two parts." }
+              sign: { type: string, enum: ["+", "-", " ", "@"] }
+              text: { type: string }
+        content: { type: string, description: The whole file as it is now. }
+        cut: { type: boolean, description: The file was longer than what content holds. }
+        binary: { type: boolean, description: "The file is not text: it has no diff and no content." }
+        checks: { type: array, items: { $ref: "#/components/schemas/FileCheck" } }
+
+    Findings:
+      type: object
+      required: [run, loop, step, agent, max_attempts, attempts, judge, others, cost_usd, sessions, findings]
+      properties:
+        run: { type: string }
+        loop: { type: string }
+        step: { type: string }
+        agent: { type: boolean }
+        max_attempts: { type: integer }
+        attempts:
+          type: array
+          description: The attempts of the step since it last started over, the oldest first.
+          items:
+            type: object
+            required: [seq, attempt, cost_usd, findings, checks]
+            properties:
+              seq: { type: integer }
+              attempt: { type: integer }
+              cost_usd: { type: number }
+              findings: { type: integer }
+              checks:
+                type: array
+                items:
+                  type: object
+                  required: [package, check, type, on_fail, status, score, threshold, findings]
+                  properties:
+                    package: { type: string }
+                    check: { type: string }
+                    type: { type: string }
+                    on_fail: { type: string }
+                    status: { type: string }
+                    score: { type: [number, "null"] }
+                    threshold: { type: [number, "null"] }
+                    findings: { type: integer }
+        judge:
+          type: [object, "null"]
+          description: The judge that fails in the last attempt.
+          required: [package, check, threshold]
+          properties:
+            package: { type: string }
+            check: { type: string }
+            threshold: { type: [number, "null"] }
+        others: { $ref: "#/components/schemas/Tally" }
+        cost_usd: { type: number }
+        sessions: { type: integer }
+        findings:
+          type: array
+          description: The findings of the last attempt.
+          items:
+            type: object
+            required: [package, check, message, artifact, line, rule, criterion, attempts]
+            properties:
+              package: { type: string }
+              check: { type: string }
+              message: { type: string }
+              artifact: { type: string }
+              line: { type: integer }
+              rule: { type: string }
+              criterion: { type: string }
+              attempts: { type: array, items: { type: integer }, description: "The attempts at the step that had the finding. The same finding has the same check, file, rule, criterion and text." }
+
+    Costs:
+      type: object
+      required: [cost_usd, sessions, at_limit, runs]
+      properties:
+        cost_usd: { type: number, description: What all runs spent on agent sessions. }
+        sessions: { type: integer }
+        at_limit: { type: integer, description: How many runs stopped at their cost limit and wait for a person. }
+        runs:
+          type: array
+          items:
+            type: object
+            required: [id, title, status, reason, cost_usd, limit_usd, sessions, loop, step, wait]
+            properties:
+              id: { type: string }
+              title: { type: string }
+              status: { type: string }
+              reason: { type: string }
+              cost_usd: { type: number }
+              limit_usd: { type: number, description: The cost limit of the run. Zero means no limit. }
+              sessions: { type: integer }
+              loop: { type: string, description: The loop of the step that the run stands at. Empty for a run that completed. }
+              step: { type: string }
+              wait: { type: string, enum: [approval, gate, budget, ""], description: Why the run waits for a person. Empty when it does not. }
+    Limits:
+      type: object
+      required: [run_usd, task_usd, session_usd, from, file]
+      properties:
+        run_usd: { type: number, description: The limit of one run. Zero means no limit. }
+        task_usd: { type: number, description: What each task of a plan adds to the limit of a run. }
+        session_usd: { type: number, description: The limit of one agent session of a step that sets none of its own. Zero means no limit. }
+        from: { type: string, enum: [workspace, package, none], description: Where the runner settings in force are read from. }
+        file: { type: string, description: "The file that saving the limits writes, relative to the workspace." }
+    SavedLimits:
+      allOf:
+        - $ref: "#/components/schemas/Limits"
+        - type: object
+          required: [commit]
+          properties:
+            commit:
+              type: string
+              description: >-
+                The commit that holds the runner settings. Empty when none
+                was made: outside a repository, for a file that version
+                control ignores, and when the limits did not change.
+    StepRef:
+      type: object
+      required: [loop, step]
+      properties:
+        loop: { type: string }
+        step: { type: string }
+    InstalledPackage:
+      type: object
+      required: [name, version, description, dir, contract, factory, requires, required_by, required_at, components, steps]
+      properties:
+        name: { type: string }
+        version: { type: string }
+        description: { type: string }
+        dir: { type: string, description: "Where the package is installed, relative to the workspace." }
+        contract: { type: boolean, description: False for a package that ships no contract. It adds nothing to a step. }
+        factory: { type: boolean, description: The package ships the factory definition in use. }
+        requires: { type: array, items: { type: string }, description: The packages that this one requires. }
+        required_by: { type: array, items: { type: string }, description: The installed packages that require this one. Without it the factory is not valid. }
+        required_at: { type: array, items: { $ref: "#/components/schemas/StepRef" }, description: The steps of the factory that require this package. }
+        steps: { type: array, items: { $ref: "#/components/schemas/StepRef" }, description: "The steps that the package extends, in the order the factory reaches them." }
+        components:
+          type: array
+          items:
+            type: object
+            required: [id, type, description, threshold, steps]
+            properties:
+              id: { type: string }
+              type: { type: string, enum: [skill, instruction, action, validator, judge, approval] }
+              description: { type: string }
+              threshold: { type: number, description: The score at which a judge passes. Zero for every other type. }
+              steps: { type: array, items: { $ref: "#/components/schemas/StepRef" } }
+    Packages:
+      type: object
+      required: [valid, errors, packages]
+      properties:
+        valid: { type: boolean, description: False when the factory or a contract is not valid. }
+        errors: { type: array, items: { type: string } }
+        packages: { type: array, items: { $ref: "#/components/schemas/InstalledPackage" } }
+    OnePackage:
+      allOf:
+        - $ref: "#/components/schemas/InstalledPackage"
+        - type: object
+          required: [runs, checks, findings]
+          properties:
+            runs: { type: integer, description: The recorded runs of the workspace. Zero means the runs have no numbers for the package yet. }
+            checks:
+              type: array
+              description: "The checks of the package that gave a verdict, the one that failed most often first."
+              items:
+                type: object
+                required: [check, type, ran, failed, mean_score, threshold]
+                properties:
+                  check: { type: string }
+                  type: { type: string }
+                  ran: { type: integer }
+                  failed: { type: integer }
+                  mean_score: { type: [number, "null"], description: The mean score of a judge. }
+                  threshold: { type: number, description: The score at which the judge passes. Zero for every other type. }
+            findings:
+              type: array
+              description: The findings of those checks that came back most often.
+              items:
+                type: object
+                required: [check, key, count]
+                properties:
+                  check: { type: string }
+                  key: { type: string, description: The rule or the criterion of the finding. }
+                  count: { type: integer }
+    PackagesChanged:
+      type: object
+      required: [valid, errors, warnings, commit, files]
+      properties:
+        valid: { type: boolean, description: The factory and its contracts are valid after the change. }
+        errors: { type: array, items: { type: string }, description: Every error when they are not (BR-0707). }
+        warnings: { type: array, items: { type: string }, description: What the package manager warned of. }
+        commit:
+          type: string
+          description: >-
+            The commit of the change. Empty when none was made: outside a
+            repository, and for files that version control ignores.
+        files: { type: array, items: { type: string }, description: The files of the commit. }
+    Marketplaces:
+      type: object
+      required: [marketplaces]
+      properties:
+        marketplaces:
+          type: array
+          items:
+            type: object
+            required: [name, source]
+            properties:
+              name: { type: string }
+              source: { type: string, description: The address that the marketplace was added with. }
+    Offers:
+      type: object
+      required: [marketplace, packages]
+      properties:
+        marketplace: { type: string }
+        packages:
+          type: array
+          items:
+            type: object
+            required: [name, description, version, installed]
+            properties:
+              name: { type: string }
+              description: { type: string }
+              version: { type: string }
+              installed: { type: boolean, description: A package of that name is in the factory. }
+    Skills:
+      type: object
+      required: [folder, skills]
+      properties:
+        folder: { type: string, description: Where the skills of a workspace are looked for. }
+        skills:
+          type: array
+          items:
+            type: object
+            required: [name, description, dir]
+            properties:
+              name: { type: string }
+              description: { type: string }
+              dir: { type: string }
+    Packed:
+      allOf:
+        - $ref: "#/components/schemas/PackagesChanged"
+        - type: object
+          required: [package, folder, skill, loop, step, entry, writes, written]
+          properties:
+            package: { type: string, description: The name of the package of the workspace. }
+            folder: { type: string, description: "The folder of that package, relative to the workspace." }
+            skill: { type: string }
+            loop: { type: string }
+            step: { type: string }
+            entry: { type: string, description: "The entry of the contract: the component and the step it extends, as YAML." }
+            writes: { type: array, items: { type: string }, description: "The files of the workspace that packing writes, relative to it." }
+            written: { type: boolean, description: "False for a preview: nothing changed, and the factory is valid as it was." }
+    QuietHours:
+      type: [object, "null"]
+      required: [from, to]
+      description: The hours in which no message goes to the chat channel, as times of the day of the machine of the web API.
+      properties:
+        from: { type: string, description: "A time of the day, as 19:00." }
+        to: { type: string }
+    Notification:
+      type: object
+      required: [id, event, needs, at, run, title, loop, step, text, detail, wait, new, told, aside_until]
+      properties:
+        id: { type: string, description: "Made from what the notification is about: the same thing has the same id each time." }
+        event:
+          type: string
+          enum: [gate-waits, run-escalated, run-at-limit, protected-file, cost-warning, gate-failed, tool-refused, run-completed, factory-not-valid, channel-failed]
+        needs: { type: boolean, description: A person must decide. The run is in the inbox. }
+        at: { type: string, format: date-time, description: "Since when the run waits, or when it happened. 0001-01-01T00:00:00Z when the records do not say." }
+        run: { type: string, description: The id of the run. Empty for what is about the factory. }
+        title: { type: string }
+        loop: { type: string }
+        step: { type: string }
+        text: { type: string, description: The question of a run that waits, or what happened. }
+        detail: { type: string }
+        wait:
+          description: The run that waits, as `GET /waiting` gives it. Null for what only happened.
+          oneOf:
+            - $ref: "#/components/schemas/Wait"
+            - type: "null"
+        new: { type: boolean, description: The person did not read it since they were last told. }
+        told: { type: integer, description: How often the person was told. }
+        aside_until: { type: string, format: date-time, description: "Until when the person put it aside. 0001-01-01T00:00:00Z when they did not." }
+    Notifications:
+      type: object
+      required: [new, needs, happened, quiet, chat]
+      properties:
+        new: { type: integer, description: How many notifications the person did not read. }
+        needs: { type: array, items: { $ref: "#/components/schemas/Notification" }, description: "What needs the person, in the order of the inbox." }
+        happened: { type: array, items: { $ref: "#/components/schemas/Notification" }, description: "What happened in the last day, the newest first." }
+        quiet: { $ref: "#/components/schemas/QuietHours" }
+        chat: { type: boolean, description: The operator gave the address of a chat channel. }
+    NotificationRules:
+      type: object
+      required: [file, exists, problems, groups, quiet, warn_at_percent, rules, chat]
+      properties:
+        file: { type: string, description: "The rules file, relative to the workspace." }
+        exists: { type: boolean, description: False when the workspace has no rules file. The rules that the factory starts with hold then. }
+        problems: { type: array, items: { type: string }, description: What in the file is not valid. The rules that the factory starts with hold then. }
+        groups:
+          type: object
+          required: [approvers, operators]
+          description: The people of each group. A group without names is everyone.
+          properties:
+            approvers: { type: array, items: { type: string } }
+            operators: { type: array, items: { type: string } }
+        quiet: { $ref: "#/components/schemas/QuietHours" }
+        warn_at_percent: { type: integer, description: The share of its cost limit at which a run is told to its requester. 0 means never. }
+        chat: { type: boolean, description: The operator gave the address of a chat channel when the web API started. }
+        rules:
+          type: array
+          items:
+            type: object
+            required: [event, when, detail, needs, tell, chat, again_after_min, operators_after_min]
+            properties:
+              event: { type: string }
+              when: { type: string }
+              detail: { type: string }
+              needs: { type: boolean, description: The event needs a decision of a person. }
+              tell: { type: string, enum: [approvers, requester, operators] }
+              chat: { type: boolean, description: A message goes to the chat channel. The web UI is always a channel. }
+              again_after_min: { type: integer, description: After how many minutes the same people are told again. 0 means never. }
+              operators_after_min: { type: integer, description: After how many minutes the factory operators are told. 0 means never. }
+    SavedNotificationRules:
+      allOf:
+        - $ref: "#/components/schemas/NotificationRules"
+        - type: object
+          required: [commit]
+          properties:
+            commit: { type: string, description: "The commit that holds the rules file. Empty when none was made." }
+    Tested:
+      type: object
+      required: [ok, message]
+      properties:
+        ok: { type: boolean, description: The chat channel took the test message. }
+        message: { type: string }
+    Search:
+      type: object
+      required: [q, actions, runs, steps, packages]
+      properties:
+        q: { type: string }
+        actions:
+          type: array
+          description: What a person can do now.
+          items:
+            type: object
+            required: [kind, run, title, loop, step, wait]
+            properties:
+              kind: { type: string, enum: [decide, start, stop, pack] }
+              run: { type: string, description: "The run that waits, or the run to stop. Empty for the others." }
+              title: { type: string }
+              loop: { type: string }
+              step: { type: string }
+              wait: { type: string, enum: [approval, gate, budget, ""], description: Why the run waits. For a decision. }
+        runs:
+          type: array
+          description: "The runs that match, the newest first, as `GET /costs` lists a run."
+          items:
+            type: object
+            required: [id, title, status, reason, cost_usd, limit_usd, sessions, loop, step, wait]
+            properties:
+              id: { type: string }
+              title: { type: string }
+              status: { type: string }
+              reason: { type: string }
+              cost_usd: { type: number }
+              limit_usd: { type: number }
+              sessions: { type: integer }
+              loop: { type: string }
+              step: { type: string }
+              wait: { type: string, enum: [approval, gate, budget, ""] }
+        steps:
+          type: array
+          description: "The steps of the newest run that match, or of the factory when no run was recorded."
+          items:
+            type: object
+            required: [run, loop, step, state, checks]
+            properties:
+              run: { type: string, description: The id of the newest run. Empty when no run was recorded. }
+              loop: { type: string }
+              step: { type: string }
+              state: { type: string }
+              checks: { type: integer, description: How many checks the gate of the step has. }
+        packages:
+          type: array
+          description: The installed packages that match. Empty without a text.
+          items:
+            type: object
+            required: [name, description]
+            properties:
+              name: { type: string }
+              description: { type: string }
+    DecisionLog:
+      type: object
+      required: [decisions, approved, rejected, lapsed]
+      properties:
+        decisions:
+          type: array
+          items:
+            type: object
+            required: [at, by, decision, run, title, loop, step, check, files, digest, reason, again, lapsed, run_status]
+            properties:
+              at: { type: string, format: date-time }
+              by: { type: string }
+              decision: { type: string, enum: [approved, rejected] }
+              run: { type: string, description: The run that waited at the gate. Empty when none did. }
+              title: { type: string }
+              loop: { type: string }
+              step: { type: string }
+              check: { type: string }
+              files: { type: integer }
+              digest: { type: string }
+              reason: { type: string }
+              again: { type: boolean, description: "The person decided at this check of this run before, for other content." }
+              lapsed: { type: boolean, description: "The approval no longer counted: a file changed after it, and the gate asked again." }
+              run_status: { type: string, description: The status of the run now. }
+        approved: { type: integer }
+        rejected: { type: integer }
+        lapsed: { type: integer }

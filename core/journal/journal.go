@@ -83,6 +83,13 @@ type Run struct {
 	Steps []*Step `json:"steps"`
 	// Attempts is everything that happened, oldest first. It only grows.
 	Attempts []Attempt `json:"attempts"`
+	// Working is the attempt whose agent session runs now. It joins Attempts
+	// when it ends. Nil when no session runs.
+	Working *Attempt `json:"working,omitempty"`
+	// Acts names who started, stopped, continued and left the run, oldest
+	// first (BR-0213). A run that was recorded before the factory kept them has
+	// none.
+	Acts []Act `json:"acts,omitempty"`
 
 	dir string
 }
@@ -99,6 +106,30 @@ type Origin struct {
 	Lock string `json:"lock,omitempty"`
 	// Engine is the version of the factory command.
 	Engine string `json:"engine,omitempty"`
+}
+
+// What a person did to a run.
+const (
+	ActStarted   = "started"
+	ActStopped   = "stopped"
+	ActContinued = "continued"
+	// ActLeft says a person left a run that waited for them as it is
+	// (ADR-0040). The status of the run does not change.
+	ActLeft = "left"
+)
+
+// Act is one thing a person did to a run. By is the name that the face gave:
+// the factory does not check it (BR-0402). It is empty when no name came.
+type Act struct {
+	What string    `json:"what"`
+	By   string    `json:"by,omitempty"`
+	At   time.Time `json:"at"`
+	// Step is where the run stood, as loop/step, for a stop and for a run
+	// that was left.
+	Step string `json:"step,omitempty"`
+	// Work says that a continuation started with the work of the step that
+	// the run failed at, and not with its gate (ADR-0040).
+	Work bool `json:"work,omitempty"`
 }
 
 // Step is where one step stands. When a loop is run again, its steps start
@@ -129,8 +160,11 @@ type Attempt struct {
 	Attempt int    `json:"attempt"`
 	// Task is the id of the task whose pass of the loop the attempt belongs
 	// to. Empty outside a task.
-	Task  string       `json:"task,omitempty"`
-	Agent *AgentRecord `json:"agent,omitempty"`
+	Task string `json:"task,omitempty"`
+	// StartedAt is when the agent session of the attempt started. Zero when
+	// no session ran, or the run was recorded before the factory kept it.
+	StartedAt time.Time    `json:"started_at,omitzero"`
+	Agent     *AgentRecord `json:"agent,omitempty"`
 	// Actions are the actions that ran after the agent, in order. An action
 	// that failed is the last one.
 	Actions []ActionRecord `json:"actions,omitempty"`

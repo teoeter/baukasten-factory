@@ -1,0 +1,144 @@
+{
+  "valid": true,
+  "errors": [],
+  "packages": [
+    {
+      "name": "demo",
+      "version": "0.1.0",
+      "description": "Writes the specs and checks them.",
+      "dir": "apm_modules/_local/demo",
+      "contract": true,
+      "factory": false,
+      "requires": [],
+      "required_by": [
+        "strict"
+      ],
+      "required_at": [],
+      "components": [
+        {
+          "id": "format",
+          "type": "validator",
+          "description": "",
+          "threshold": 0,
+          "steps": [
+            {
+              "loop": "inner",
+              "step": "verify"
+            }
+          ]
+        },
+        {
+          "id": "house-style",
+          "type": "instruction",
+          "description": "",
+          "threshold": 0,
+          "steps": [
+            {
+              "loop": "outer",
+              "step": "specify"
+            },
+            {
+              "loop": "inner",
+              "step": "verify"
+            },
+            {
+              "loop": "outer",
+              "step": "review"
+            }
+          ]
+        },
+        {
+          "id": "sign",
+          "type": "approval",
+          "description": "A person releases the change.",
+          "threshold": 0,
+          "steps": [
+            {
+              "loop": "outer",
+              "step": "review"
+            }
+          ]
+        },
+        {
+          "id": "wording",
+          "type": "judge",
+          "description": "",
+          "threshold": 0.8,
+          "steps": [
+            {
+              "loop": "outer",
+              "step": "review"
+            }
+          ]
+        },
+        {
+          "id": "writer",
+          "type": "skill",
+          "description": "",
+          "threshold": 0,
+          "steps": [
+            {
+              "loop": "outer",
+              "step": "specify"
+            },
+            {
+              "loop": "inner",
+              "step": "implement"
+            }
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "loop": "outer",
+          "step": "specify"
+        },
+        {
+          "loop": "inner",
+          "step": "implement"
+        },
+        {
+          "loop": "inner",
+          "step": "verify"
+        },
+        {
+          "loop": "outer",
+          "step": "review"
+        }
+      ]
+    },
+    {
+      "name": "strict",
+      "version": "0.3.0",
+      "description": "The strict rules of the house for a review.",
+      "dir": "apm_modules/_local/strict",
+      "contract": true,
+      "factory": false,
+      "requires": [
+        "demo"
+      ],
+      "required_by": [],
+      "required_at": [],
+      "components": [
+        {
+          "id": "strict-rules",
+          "type": "instruction",
+          "description": "The strict rules of the house.",
+          "threshold": 0,
+          "steps": [
+            {
+              "loop": "outer",
+              "step": "review"
+            }
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "loop": "outer",
+          "step": "review"
+        }
+      ]
+    }
+  ]
+}

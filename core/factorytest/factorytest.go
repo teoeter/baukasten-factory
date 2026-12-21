@@ -11,6 +11,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/teoeter/baukasten-factory/core/agent"
 	"github.com/teoeter/baukasten-factory/core/check"
@@ -148,7 +149,8 @@ func (j Judge) Evaluate(context.Context, check.JudgeRequest) (check.JudgeVerdict
 // specification. It counts its sessions.
 type Agent struct {
 	// Hold, when set, makes every session wait until the channel is closed
-	// or the run is stopped.
+	// or the run is stopped. A session that waits takes the prompts of a
+	// person and answers each.
 	Hold chan struct{}
 
 	mu       sync.Mutex
@@ -180,21 +182,41 @@ func (a *Agent) Run(ctx context.Context, task agent.Task) (agent.Result, error) 
 	a.mu.Lock()
 	a.sessions++
 	a.mu.Unlock()
+	if task.OnCall != nil {
+		// The session reads before it waits, so its console has a line while
+		// it runs.
+		task.OnCall(agent.Call{ID: "t-1", At: time.Now(), Tool: "Read", Detail: "specs/a.md", Output: "# A"})
+	}
 	if task.OnActivity != nil {
 		task.OnActivity(agent.Activity{Turns: 1, Tool: "Write", Detail: "specs/b.md"})
 	}
 	if a.Hold != nil {
 		a.hold(true)
 		defer a.hold(false)
-		select {
-		case <-a.Hold:
-		case <-ctx.Done():
-			return agent.Result{SessionID: "s-1", CostUSD: 0.05, Turns: 1}, ctx.Err()
+		for waiting := true; waiting; {
+			select {
+			case <-a.Hold:
+				waiting = false
+			case <-ctx.Done():
+				return agent.Result{SessionID: "s-1", CostUSD: 0.05, Turns: 1}, ctx.Err()
+			case p := <-task.Prompts:
+				// A person prompts the session while it waits. The agent
+				// takes the prompt and answers it.
+				if task.OnPrompt != nil {
+					task.OnPrompt(p)
+				}
+				if task.OnAnswer != nil {
+					task.OnAnswer(agent.Answer{At: time.Now(), Text: "You asked: " + p.Text})
+				}
+			}
 		}
 	}
 	path := filepath.Join(task.Workspace, "specs", "b.md")
 	if err := os.WriteFile(path, []byte("# B\n"), 0o644); err != nil {
 		return agent.Result{}, err
+	}
+	if task.OnCall != nil {
+		task.OnCall(agent.Call{ID: "t-2", At: time.Now(), Tool: "Write", Detail: "specs/b.md"})
 	}
 	return agent.Result{SessionID: "s-1", Report: "Wrote specs/b.md.", CostUSD: 0.25, Turns: 4}, nil
 }

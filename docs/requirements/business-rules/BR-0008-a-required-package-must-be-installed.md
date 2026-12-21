@@ -20,3 +20,5 @@ A package names under `requires` the packages it works only together with, for e
 - UC-0002
 - UC-0003
 - UC-0004
+- UC-0606
+- UC-0607

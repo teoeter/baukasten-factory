@@ -1,0 +1,108 @@
+{
+  "file": "notifications.json",
+  "exists": true,
+  "problems": [],
+  "groups": {
+    "approvers": [],
+    "operators": []
+  },
+  "quiet": {
+    "from": "19:00",
+    "to": "07:00"
+  },
+  "warn_at_percent": 80,
+  "rules": [
+    {
+      "event": "gate-waits",
+      "when": "A gate waits for a person",
+      "detail": "Needs a decision",
+      "needs": true,
+      "tell": "approvers",
+      "chat": true,
+      "again_after_min": 30,
+      "operators_after_min": 120
+    },
+    {
+      "event": "run-escalated",
+      "when": "A run is escalated",
+      "detail": "A gate still fails after the last attempt",
+      "needs": true,
+      "tell": "requester",
+      "chat": true,
+      "again_after_min": 0,
+      "operators_after_min": 0
+    },
+    {
+      "event": "run-at-limit",
+      "when": "A run stops at its cost limit",
+      "detail": "Needs a decision",
+      "needs": true,
+      "tell": "operators",
+      "chat": true,
+      "again_after_min": 0,
+      "operators_after_min": 0
+    },
+    {
+      "event": "protected-file",
+      "when": "A protected file was changed",
+      "detail": "The run ends without a retry",
+      "needs": false,
+      "tell": "operators",
+      "chat": true,
+      "again_after_min": 0,
+      "operators_after_min": 0
+    },
+    {
+      "event": "cost-warning",
+      "when": "A run reaches a share of its cost limit",
+      "detail": "Early warning",
+      "needs": false,
+      "tell": "requester",
+      "chat": false,
+      "again_after_min": 0,
+      "operators_after_min": 0
+    },
+    {
+      "event": "gate-failed",
+      "when": "A gate fails and sends findings back",
+      "detail": "The agent works again",
+      "needs": false,
+      "tell": "requester",
+      "chat": false,
+      "again_after_min": 0,
+      "operators_after_min": 0
+    },
+    {
+      "event": "tool-refused",
+      "when": "A tool call is refused",
+      "detail": "An agent asked for a denied tool",
+      "needs": false,
+      "tell": "operators",
+      "chat": false,
+      "again_after_min": 0,
+      "operators_after_min": 0
+    },
+    {
+      "event": "run-completed",
+      "when": "A run completes",
+      "detail": "With its summary",
+      "needs": false,
+      "tell": "requester",
+      "chat": true,
+      "again_after_min": 0,
+      "operators_after_min": 0
+    },
+    {
+      "event": "factory-not-valid",
+      "when": "The factory or a contract is not valid",
+      "detail": "After a package was added or removed",
+      "needs": false,
+      "tell": "operators",
+      "chat": true,
+      "again_after_min": 0,
+      "operators_after_min": 0
+    }
+  ],
+  "chat": true,
+  "commit": ""
+}

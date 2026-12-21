@@ -1,0 +1,10 @@
+{
+  "folder": ".claude/skills",
+  "skills": [
+    {
+      "name": "house-rules",
+      "description": "The rules of the house for a review.",
+      "dir": ".claude/skills/house-rules"
+    }
+  ]
+}

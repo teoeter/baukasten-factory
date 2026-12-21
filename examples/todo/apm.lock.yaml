@@ -1,5 +1,5 @@
 lockfile_version: '1'
-generated_at: '2026-12-21T23:09:21.613470+00:00'
+generated_at: '2026-12-21T23:27:44.904156+00:00'
 apm_version: 0.27.0
 dependencies:
 - repo_url: _local/code-review
@@ -12,6 +12,12 @@ dependencies:
     .claude/rules/code-review.md: sha256:fb839a48f0d46f0ebf7c9959714a9e4c6f46aabbe26145731ad15f3321fd8122
   source: local
   local_path: ../../packages/code-review
+- repo_url: _local/git-release
+  name: git-release
+  version: 0.1.0
+  package_type: invalid
+  source: local
+  local_path: ../../packages/git-release
 - repo_url: _local/go-acceptance
   name: go-acceptance
   version: 0.1.0
@@ -56,12 +62,6 @@ dependencies:
     .claude/rules/go-tdd-verify.md: sha256:cdbb308f287169279644a90832778143898ac5122dda9ad050ca93360df2c244
   source: local
   local_path: ../../packages/go-tdd
-- repo_url: _local/sign-off
-  name: sign-off
-  version: 0.1.0
-  package_type: invalid
-  source: local
-  local_path: ../../packages/sign-off
 - repo_url: _local/spec-as-code
   name: spec-as-code
   version: 0.1.0

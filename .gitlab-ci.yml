@@ -3,28 +3,56 @@
 # runs (ADR-0029). The workflow .github/workflows/ci.yml runs the same checks
 # on GitHub, and docs/ci_test.go holds the two files to the Makefile.
 #
-# This file does not run a factory. The pipeline that does is the package
-# packages/gitlab-pipeline: a repository with a factory includes its files
-# from this project (docs/run-in-a-pipeline.md).
+# It also runs the factory examples/todo with the jobs of the package
+# packages/gitlab-pipeline (ADR-0073). Start a pipeline on main with the
+# variable FACTORY_INTENT, the request as text or the path of an intent file
+# of examples/todo. Such a pipeline runs only the factory, and not the
+# checks. The key of the Claude Code CLI is the CI/CD variable TOKEN.
 
-# A pipeline for a merge request and for the default branch, and no second
-# pipeline for the branch of a merge request.
+# A pipeline for a merge request, for the default branch, and for a branch
+# that a run of the factory pushed. No second pipeline for the branch of a
+# merge request.
 workflow:
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_BRANCH =~ /^factory\//
+
+include:
+  - local: packages/gitlab-pipeline/ci/factory.gitlab-ci.yml
+    inputs:
+      # The factory, and the packages of this repository, so the job
+      # clones nothing.
+      workspace: examples/todo
+      packages-path: "."
+      # Haiku implements the tasks. Every other step keeps its model.
+      models: inner/implement=haiku
+      claude-token-variable: TOKEN
 
 default:
   interruptible: true
+
+# A new commit on main does not stop a run of the factory.
+factory-produce:
+  interruptible: false
+
+# The checks of the repository, not in a pipeline that runs the factory.
+.check:
+  rules:
+    - if: $FACTORY_INTENT
+      when: never
+    - when: on_success
 
 # The Go of the go.mod files. The image sets GOTOOLCHAIN=local, so Go
 # downloads no other version. Debian 13 (trixie), because the program apm
 # needs glibc 2.38 or later.
 .go:
+  extends: .check
   image: golang:1.26-trixie
 
 # The Node.js of the GitHub workflow.
 .node:
+  extends: .check
   image: node:24-bookworm
 
 # The modules of the engine, the web API, the evals without a model, and the

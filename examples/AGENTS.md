@@ -6,6 +6,7 @@ Workspaces that install the packages and run the factory, as a user's repository
 
 - `orders/`: every package of the factory, and the specs, intents, plans and code of a small shop with orders, notes and tasks, written by runs of the factory.
 - `shop/`: a factory with a sign-off, and a to-do web app with specs, a plan and tested code.
+- `todo/`: a factory with `git-release` and no sign-off, which the pipeline of the repository on GitLab runs (ADR-0073). Its specs and code are what those runs wrote.
 
 Each example has its own `apm.yml`, `apm.lock.yaml`, Go module under `app/`, and `.claude/` that APM writes.
 

@@ -16,7 +16,9 @@ dependencies:
     - ../../packages/tasks
     - ../../packages/go-security
     - ../../packages/code-review
-    - ../../packages/sign-off
+    # Commits the change on the branch of the run. No sign-off: the
+    # pipeline runs this factory, and nobody can approve in a job.
+    - ../../packages/git-release
   mcp: []
 includes: auto
 scripts: {}

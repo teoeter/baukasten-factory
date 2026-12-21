@@ -17,6 +17,12 @@ spec:
     intent:
       default: ""
       description: The path of an intent file of the repository, or the request as text. Empty starts no run.
+    claude-token-variable:
+      default: ""
+      description: The name of a CI/CD variable that holds the key of the Claude Code CLI, an API key or the token of a subscription. Empty leaves the key to the environment.
+    workspace:
+      default: "."
+      description: The folder of the factory in the project, where its apm.yml is. The default is the root of the project.
     models:
       default: ""
       description: The model of a step in this run, as inner/implement=haiku. Separate several with commas. Empty keeps the models of the runner settings.
@@ -27,6 +33,7 @@ variables:
     # GitLab would otherwise expand a $ in the request.
     expand: false
   FACTORY_MODELS: $[[ inputs.models ]]
+  FACTORY_CLAUDE_TOKEN_VARIABLE: $[[ inputs.claude-token-variable ]]
 
 factory-produce:
   extends: .factory-tools
@@ -51,6 +58,27 @@ factory-produce:
           npm install --global @anthropic-ai/claude-code > /dev/null
         fi
       fi
+    # The key of the CLI, from the variable that the input names (ADR-0073).
+    # The CLI reads a token of a subscription and an API key from two
+    # variables. The value is printed nowhere.
+    - |
+      if [ -n "${FACTORY_CLAUDE_TOKEN_VARIABLE}" ]; then
+        case "${FACTORY_CLAUDE_TOKEN_VARIABLE}" in
+          [!A-Za-z_]*|*[!A-Za-z0-9_]*)
+            echo "The input claude-token-variable must be the name of a variable." >&2
+            exit 2 ;;
+        esac
+        eval "claude_token=\"\${${FACTORY_CLAUDE_TOKEN_VARIABLE}:-}\""
+        if [ -z "${claude_token}" ]; then
+          echo "The variable ${FACTORY_CLAUDE_TOKEN_VARIABLE} is empty or not set. A protected variable is set only on a protected branch." >&2
+          exit 2
+        fi
+        case "${claude_token}" in
+          sk-ant-oat*) export CLAUDE_CODE_OAUTH_TOKEN="${claude_token}" ;;
+          *) export ANTHROPIC_API_KEY="${claude_token}" ;;
+        esac
+        unset claude_token
+      fi
     - git config user.name "factory for ${GITLAB_USER_LOGIN}"
     - git config user.email "${GITLAB_USER_EMAIL}"
     - factory produce --progress plain ${FACTORY_MODELS:+--model "$FACTORY_MODELS"} --intent "$FACTORY_INTENT"
@@ -60,6 +88,9 @@ factory-produce:
         factory/*) ;;
         *) echo "The run made no branch factory/<run id>. Is git-release installed?" >&2; exit 1 ;;
       esac
+      # The branch goes into the artifacts before the push, so that a push
+      # that fails loses no work: git fetch factory-run.bundle "$branch".
+      git bundle create "${CI_PROJECT_DIR}/factory-run.bundle" "$branch"
       # CI_SERVER_URL keeps the port and the relative root of the instance.
       # Without FACTORY_PUSH_TOKEN, git uses the credentials of the environment.
       remote="${CI_SERVER_URL}/${CI_PROJECT_PATH}.git"
@@ -70,6 +101,7 @@ factory-produce:
   # The summary is printed also when the run failed: it says where.
   after_script:
     - export PATH="$HOME/.local/bin:$(go env GOPATH 2>/dev/null || echo "$HOME/go")/bin:$PATH"
+    - cd "${FACTORY_WORKSPACE}"
     - factory summary latest || true
   # Everything every agent was told and did, and every gate result.
   artifacts:
@@ -77,5 +109,6 @@ factory-produce:
     # The record holds the request and what the agents read: not for guests.
     access: developer
     paths:
-      - .factory/runs/
+      - $[[ inputs.workspace ]]/.factory/runs/
+      - factory-run.bundle
     expire_in: 30 days

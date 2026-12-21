@@ -15,6 +15,9 @@ spec:
     factory-version:
       default: main
       description: A tag, a commit or a branch of the factory repository. The engine is built from it, and the packages come from it.
+    workspace:
+      default: "."
+      description: The folder of the factory in the project, where its apm.yml is. The default is the root of the project.
     packages-path:
       default: ../baukasten-factory
       description: Where the clone of the factory goes, relative to the project. It must be the path that apm.yml uses for the packages.
@@ -42,6 +45,7 @@ variables:
   FACTORY_REPOSITORY: $[[ inputs.factory-repository ]]
   FACTORY_VERSION: $[[ inputs.factory-version ]]
   FACTORY_PACKAGES_PATH: $[[ inputs.packages-path ]]
+  FACTORY_WORKSPACE: $[[ inputs.workspace ]]
   FACTORY_APM_VERSION: $[[ inputs.apm-version ]]
   FACTORY_APM_INSTALLER: $[[ inputs.apm-installer ]]
   FACTORY_NPM_REGISTRY: $[[ inputs.npm-registry ]]
@@ -92,6 +96,9 @@ variables:
       if ! command -v factory >/dev/null 2>&1; then
         (cd "${FACTORY_PACKAGES_PATH}/cli" && go build -o "$HOME/.local/bin/factory" ./cmd/factory)
       fi
+    # The factory may be in a folder of the project (ADR-0073). The script of
+    # a job runs in the same shell, so it works in that folder too.
+    - cd "${FACTORY_WORKSPACE}"
     - apm install
     - factory validate
 

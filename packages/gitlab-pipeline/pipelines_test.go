@@ -43,6 +43,8 @@ func TestTheGitLabPipelineIsSound(t *testing.T) {
 	checkRunner(t, files)
 	checkIntent(t, files["factory-produce.gitlab-ci.yml"], inputs["factory-produce.gitlab-ci.yml"])
 	checkModels(t, files["factory-produce.gitlab-ci.yml"], inputs["factory-produce.gitlab-ci.yml"])
+	checkWorkspace(t, files, inputs)
+	checkClaudeKey(t, files["factory-produce.gitlab-ci.yml"], inputs["factory-produce.gitlab-ci.yml"])
 
 	jobs := map[string]string{
 		"factory-produce":       "factory-produce.gitlab-ci.yml",
@@ -357,6 +359,76 @@ func checkModels(t *testing.T, produce, inputs map[string]any) {
 		}
 	}
 	t.Error("factory-produce runs no factory produce")
+}
+
+// checkWorkspace checks that the factory may be in a folder of the project
+// (ADR-0073): the setup goes into the folder after it built the engine and
+// before it installs the packages, factory-produce reads the summary there,
+// and keeps the records of that folder and the bundle of the branch.
+func checkWorkspace(t *testing.T, files map[string]map[string]any, inputs map[string]map[string]any) {
+	t.Helper()
+	for _, part := range []string{"factory-tools.gitlab-ci.yml", "factory-produce.gitlab-ci.yml"} {
+		if got := inputDefault(inputs[part], "workspace"); got != "." {
+			t.Errorf("the input workspace of %s defaults to %v, want the root of the project", part, got)
+		}
+	}
+	tools := files["factory-tools.gitlab-ci.yml"]
+	if variables, _ := tools["variables"].(map[string]any); variables["FACTORY_WORKSPACE"] != "$[[ inputs.workspace ]]" {
+		t.Errorf("FACTORY_WORKSPACE = %v, want the input workspace", variables["FACTORY_WORKSPACE"])
+	}
+	setup, _ := tools[".factory-tools"].(map[string]any)
+	into, build, install := -1, -1, -1
+	for i, line := range commandLines(setup["before_script"]) {
+		switch line = strings.TrimSpace(line); {
+		case line == `cd "${FACTORY_WORKSPACE}"`:
+			into = i
+		case strings.Contains(line, "go build"):
+			build = i
+		case line == "apm install":
+			install = i
+		}
+	}
+	if into < 0 || into < build || into > install {
+		t.Errorf("the setup goes into the folder of the factory at line %d, want after the build of the engine (%d) and before apm install (%d)", into, build, install)
+	}
+	job, _ := files["factory-produce.gitlab-ci.yml"]["factory-produce"].(map[string]any)
+	if !slices.Contains(commandLines(job["after_script"]), `cd "${FACTORY_WORKSPACE}"`) {
+		t.Error("the after_script of factory-produce does not go into the folder of the factory before the summary")
+	}
+	artifacts, _ := job["artifacts"].(map[string]any)
+	paths, _ := artifacts["paths"].([]any)
+	for _, want := range []string{"$[[ inputs.workspace ]]/.factory/runs/", "factory-run.bundle"} {
+		if !slices.Contains(paths, any(want)) {
+			t.Errorf("factory-produce keeps %v, want %s among its artifacts", paths, want)
+		}
+	}
+}
+
+// checkClaudeKey checks that factory-produce takes the key of the CLI from
+// the variable that the input claude-token-variable names, before the run,
+// and only when the input is set (ADR-0073).
+func checkClaudeKey(t *testing.T, produce, inputs map[string]any) {
+	t.Helper()
+	if got := inputDefault(inputs, "claude-token-variable"); got != "" {
+		t.Errorf("the input claude-token-variable defaults to %v, want empty: the environment gives the key", got)
+	}
+	variables, _ := produce["variables"].(map[string]any)
+	if got := variables["FACTORY_CLAUDE_TOKEN_VARIABLE"]; got != "$[[ inputs.claude-token-variable ]]" {
+		t.Errorf("FACTORY_CLAUDE_TOKEN_VARIABLE = %v, want the input claude-token-variable", got)
+	}
+	job, _ := produce["factory-produce"].(map[string]any)
+	key, run := -1, -1
+	for i, line := range commandLines(job["script"]) {
+		switch line = strings.TrimSpace(line); {
+		case strings.Contains(line, `export ANTHROPIC_API_KEY="${claude_token}"`):
+			key = i
+		case strings.HasPrefix(line, "factory produce "):
+			run = i
+		}
+	}
+	if key < 0 || run < 0 || key > run {
+		t.Errorf("factory-produce sets the key at line %d and runs the factory at line %d, want the key first", key, run)
+	}
 }
 
 // host is a literal address in a script: a URL with a host, or a name that

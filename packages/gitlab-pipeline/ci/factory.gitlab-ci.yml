@@ -26,6 +26,12 @@ spec:
     intent:
       default: ""
       description: The path of an intent file of the repository, or the request as text. Empty starts no run.
+    claude-token-variable:
+      default: ""
+      description: The name of a CI/CD variable that holds the key of the Claude Code CLI, an API key or the token of a subscription. Empty leaves the key to the environment.
+    workspace:
+      default: "."
+      description: The folder of the factory in the project, where its apm.yml is. The default is the root of the project.
     models:
       default: ""
       description: The model of a step in this run, as inner/implement=haiku. Separate several with commas. Empty keeps the models of the runner settings.
@@ -65,6 +71,7 @@ include:
     inputs:
       factory-repository: $[[ inputs.factory-repository ]]
       factory-version: $[[ inputs.factory-version ]]
+      workspace: $[[ inputs.workspace ]]
       packages-path: $[[ inputs.packages-path ]]
       apm-version: $[[ inputs.apm-version ]]
       apm-installer: $[[ inputs.apm-installer ]]
@@ -76,5 +83,7 @@ include:
     inputs:
       intent: $[[ inputs.intent ]]
       models: $[[ inputs.models ]]
+      claude-token-variable: $[[ inputs.claude-token-variable ]]
+      workspace: $[[ inputs.workspace ]]
   - local: packages/gitlab-pipeline/ci/factory-gates.gitlab-ci.yml
   - local: packages/gitlab-pipeline/ci/factory-merge-request.gitlab-ci.yml

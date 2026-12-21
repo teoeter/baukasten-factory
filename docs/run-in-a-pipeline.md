@@ -111,6 +111,8 @@ Every source that a job fetches from is an input of `factory.gitlab-ci.yml` (ADR
 | Input | Default | What it is |
 |---|---|---|
 | `intent` | empty | The request. Empty starts no run |
+| `workspace` | `.`, the root | The folder of the factory in the project, where its `apm.yml` is. The jobs install the packages and run the factory there (ADR-0073) |
+| `claude-token-variable` | empty | The name of a CI/CD variable that holds the key of the Claude Code CLI. See [The key of the Claude Code CLI](#the-key-of-the-claude-code-cli) |
 | `models` | empty | The model of a step in this run, as `inner/implement=haiku`. Separate several with commas. Empty keeps the models of the runner settings. See [The model of a step](#the-model-of-a-step) |
 | `factory-repository` | the public repository on GitHub | The repository of the factory. A job clones it to build the engine and to install the packages |
 | `factory-version` | `main` | A tag, a commit or a branch of that repository |
@@ -166,6 +168,14 @@ Things to know about the request:
 - The project setting `pipeline_variables_minimum_override_role` can stop people from setting variables when they start a pipeline. If the variable is refused, check this setting.
 
 The job `factory-produce` runs only on the default branch, one at a time (`resource_group`), with a time limit of 2 hours. It sets the git user of the commit to `factory for <your login>`, runs `factory produce --progress plain --intent "$FACTORY_INTENT"`, with `--model "$FACTORY_MODELS"` when [the input `models`](#the-model-of-a-step) is set, and pushes the branch `factory/<run id>`.
+
+### The key of the Claude Code CLI
+
+The CLI reads an API key from `ANTHROPIC_API_KEY`, and the token of a subscription from `CLAUDE_CODE_OAUTH_TOKEN`. When your project keeps the key in a variable with another name, such as `TOKEN`, give that name to the input `claude-token-variable`. The job `factory-produce` passes the value on as `CLAUDE_CODE_OAUTH_TOKEN` when it starts with `sk-ant-oat`, else as `ANTHROPIC_API_KEY`. It prints it nowhere.
+
+A protected variable is set only on a protected branch. The job runs on the default branch, which GitLab protects by default. If the variable is empty in the job, the job fails before the run with exit code 2.
+
+The job keeps the branch of the run as `factory-run.bundle` in its artifacts, before it pushes. If the push fails, fetch the branch from the bundle: `git fetch factory-run.bundle factory/<run id>:factory/<run id>`.
 
 ### The model of a step
 
@@ -223,6 +233,10 @@ The judges ran in the run. Their scores are in the description of the merge requ
 The job `factory-merge-request` runs after `factory-gates` passed. It opens a merge request from the branch to the default branch, with the subject of the commit of the run as title and its body as description. If a merge request for the branch is open, it does nothing.
 
 The two jobs find the commit of the run in the same way. The hidden job `.factory-change` in `factory-tools.gitlab-ci.yml` holds the lookup, and both jobs start their script with `!reference [.factory-change, script]`.
+
+### The pipeline of the factory itself
+
+The repository of the factory on GitLab.com runs its own factory `examples/todo` in its pipeline. Its `.gitlab-ci.yml` includes the jobs with `workspace: examples/todo`, `packages-path: "."`, `models: inner/implement=haiku` and `claude-token-variable: TOKEN`. A pipeline on `main` with the variable `FACTORY_INTENT` runs only `factory-produce`. Every other pipeline runs the checks of the repository.
 
 ## 7. What the pipeline does not do
 

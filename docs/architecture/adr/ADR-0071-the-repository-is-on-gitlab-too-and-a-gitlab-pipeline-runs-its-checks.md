@@ -15,7 +15,7 @@ The repository is pushed to GitLab.com as well as to GitHub. The file `.gitlab-c
 
 The two files run the same checks. A test reads both and the target `check` of the Makefile, and fails when a file leaves out a check.
 
-The file at the root is not the pipeline of a factory. It includes nothing of `gitlab-pipeline`. A repository with a factory on GitLab.com includes the files of the package from the project with `include:project`, and sets the input `factory-repository` to it.
+The file at the root is not the pipeline of a factory. It includes nothing of `gitlab-pipeline`. ADR-0073 changes this: the file includes the jobs, to run the factory `examples/todo`. A repository with a factory on GitLab.com includes the files of the package from the project with `include:project`, and sets the input `factory-repository` to it.
 
 ## Consequences
 - A change goes to two hosts. Neither host copies the other: the person who merges pushes to both.

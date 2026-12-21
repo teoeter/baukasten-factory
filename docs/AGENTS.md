@@ -8,6 +8,7 @@ The spec and the architecture of the factory, the guides, and the test that keep
 - `architecture/`: the C4 views in `c4/` and the decision records in `adr/`, from the templates in `architecture/templates/`, and the UX specification of the web UI in `ux/`.
 - `run-the-factory.md`, `run-in-a-pipeline.md`, `start-a-new-factory.md`, `start-from-a-ticket.md`: the guides.
 - `docs_test.go`: checks ids, sections, front matter, Gherkin blocks, links, that every test a document names exists, that the component view names every package of the engine, and that every package of the map has an `AGENTS.md`.
+- `ci_test.go`: checks that the GitHub workflow and `.gitlab-ci.yml` of the repository both run every check of `make check` (ADR-0071).
 
 ## Boundaries
 

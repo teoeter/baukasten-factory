@@ -902,7 +902,7 @@ The command `factory summary [run]` prints one Markdown page about a run: the re
 
 `factory ui` uses `--workspace`, `--factory`, `--runner` and `--judge-timeout`. It prints no JSON.
 
-To run the factory in a GitLab pipeline, see [Run the factory in a pipeline](run-in-a-pipeline.md). In a CI pipeline, run `bin/factory gate` or `bin/factory run` and use the exit code. Each command works without a terminal. Only [the workbench](#the-workbench) needs one. Use `--json` to keep the report. The workflow [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) of this repository runs the tests and the gates that have validators only, so it needs no Claude account.
+To run the factory in a GitLab pipeline, see [Run the factory in a pipeline](run-in-a-pipeline.md). In a CI pipeline, run `bin/factory gate` or `bin/factory run` and use the exit code. Each command works without a terminal. Only [the workbench](#the-workbench) needs one. Use `--json` to keep the report. The workflow [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) of this repository runs the tests and the gates that have validators only, so it needs no Claude account. The file [`.gitlab-ci.yml`](../.gitlab-ci.yml) runs the same checks on GitLab (ADR-0071).
 
 ### Be told what needs a person
 

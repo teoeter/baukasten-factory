@@ -88,6 +88,7 @@ Each decision is one file in [adr/](adr/), written from the template in [templat
 | [ADR-0058](adr/ADR-0058-the-extension-reaches-the-web-api-as-a-program-of-the-person.md) | The extension reaches the web API as a program of the person | accepted | design |
 | [ADR-0059](adr/ADR-0059-the-extension-is-plain-typescript-on-manifest-v3.md) | The extension is plain TypeScript on Manifest V3, with the tokens of the UX specification | accepted | design |
 | [ADR-0060](adr/ADR-0060-the-extension-reports-a-run-in-one-comment-of-the-ticket.md) | The extension reports the state of a run in one comment of the ticket | accepted | user |
+| [ADR-0071](adr/ADR-0071-the-repository-is-on-gitlab-too-and-a-gitlab-pipeline-runs-its-checks.md) | The repository is on GitLab too, and a GitLab pipeline runs its checks | accepted | user |
 
 ## Open items
 

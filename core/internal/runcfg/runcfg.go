@@ -234,6 +234,15 @@ func (c *Config) For(addr factory.Address) Settings {
 	return c.steps[addr].apply(c.defaults)
 }
 
+// SetModel gives the agent of the step at addr the model, for the run that
+// uses this configuration, over what the settings say. Every other setting
+// stays (BR-0228).
+func (c *Config) SetModel(addr factory.Address, model string) {
+	o := c.steps[addr]
+	o.Model = model
+	c.steps[addr] = o
+}
+
 // Grant returns the tools of one agent session: the tools of its step, then
 // the tools the step's guidance needs, without the rules DenyTools names.
 // refused lists the needed tools that were left out for that reason.

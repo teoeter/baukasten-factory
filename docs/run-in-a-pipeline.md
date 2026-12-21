@@ -111,6 +111,7 @@ Every source that a job fetches from is an input of `factory.gitlab-ci.yml` (ADR
 | Input | Default | What it is |
 |---|---|---|
 | `intent` | empty | The request. Empty starts no run |
+| `models` | empty | The model of a step in this run, as `inner/implement=haiku`. Separate several with commas. Empty keeps the models of the runner settings. See [The model of a step](#the-model-of-a-step) |
 | `factory-repository` | the public repository on GitHub | The repository of the factory. A job clones it to build the engine and to install the packages |
 | `factory-version` | `main` | A tag, a commit or a branch of that repository |
 | `packages-path` | `../baukasten-factory` | Where the clone goes, relative to the project. It must be the path that `apm.yml` uses |
@@ -164,7 +165,27 @@ Things to know about the request:
 - A `[skip ci]` in the intent ends up in the commit message and skips the branch pipeline. Do not write it.
 - The project setting `pipeline_variables_minimum_override_role` can stop people from setting variables when they start a pipeline. If the variable is refused, check this setting.
 
-The job `factory-produce` runs only on the default branch, one at a time (`resource_group`), with a time limit of 2 hours. It sets the git user of the commit to `factory for <your login>`, runs `factory produce --progress plain --intent "$FACTORY_INTENT"`, and pushes the branch `factory/<run id>`.
+The job `factory-produce` runs only on the default branch, one at a time (`resource_group`), with a time limit of 2 hours. It sets the git user of the commit to `factory for <your login>`, runs `factory produce --progress plain --intent "$FACTORY_INTENT"`, with `--model "$FACTORY_MODELS"` when [the input `models`](#the-model-of-a-step) is set, and pushes the branch `factory/<run id>`.
+
+### The model of a step
+
+The runner settings give each step its model: `sonnet` for every step of `go-factory`. To give one step another model in the pipeline, set the input `models` in the include. This one lets Haiku implement the tasks, and every other step keeps its model:
+
+```yaml
+include:
+  - project: tools/baukasten-factory
+    ref: v0.1.0
+    file: packages/gitlab-pipeline/ci/factory.gitlab-ci.yml
+    inputs:
+      intent: $[[ inputs.intent ]]
+      models: inner/implement=haiku
+```
+
+Name several steps with commas, as `inner/implement=haiku,inner/refine=haiku`. The model is a name that the Claude Code CLI takes: `haiku`, `sonnet`, `opus` or a full model id. A step that the factory does not have stops the job before the run, with exit code 2. A model name that the CLI does not know fails the step when its agent starts.
+
+For one pipeline only, set the variable `FACTORY_MODELS` when you start it. It wins over the input. The job passes the value to `factory produce --model`, and the runner settings stay as they are (ADR-0072).
+
+The judges keep the model of their contract. The input changes only the agents that do the work of a step.
 
 The job log shows one line for each event of the run, as `--progress plain` prints them. At the end, `factory summary latest` prints the page about the run, also when the run failed.
 

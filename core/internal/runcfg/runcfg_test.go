@@ -136,6 +136,28 @@ func TestAStepOverridesSingleFieldsAndInheritsTheRest(t *testing.T) {
 	}
 }
 
+// BR-0228: a model for one run replaces the model of its step, and every
+// other setting of the step and of the other steps stays.
+func TestAModelForOneRunWinsOverTheSettingsOfItsStep(t *testing.T) {
+	cfg, err := Parse([]byte(runnerYAML), demo(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	cfg.SetModel(implement, "haiku")
+
+	got := cfg.For(implement)
+	if got.Model != "haiku" {
+		t.Errorf("model of inner/implement = %q, want haiku", got.Model)
+	}
+	if got.MaxAttempts != 4 || got.BudgetUSD != 1.5 || !slices.Equal(got.Tools, []string{"Read", "Edit", "Bash(go *)"}) {
+		t.Errorf("settings = %+v, want the other settings of the step as the file has them", got)
+	}
+	if other := cfg.For(specify); other.Model != "sonnet" {
+		t.Errorf("model of outer/specify = %q, want sonnet of the defaults", other.Model)
+	}
+}
+
 func TestInvalidSettingsAreRejected(t *testing.T) {
 	cases := map[string]string{
 		"an unknown key":        strings.Replace(runnerYAML, "budget_usd: 10", "budget: 10", 1),

@@ -137,6 +137,54 @@ func TestProduceRejectsRunnerSettingsForAnUnknownStep(t *testing.T) {
 	}
 }
 
+// modelAgent is a writingAgent that keeps the model of each session.
+type modelAgent struct {
+	writingAgent
+	models []string
+}
+
+func (m *modelAgent) Run(ctx context.Context, task agent.Task) (agent.Result, error) {
+	m.models = append(m.models, task.Model)
+	return m.writingAgent.Run(ctx, task)
+}
+
+// BR-0228, AC-0403-10: a model that the run is started with is the model of
+// the agent of its step. One value may name several steps.
+func TestProduceGivesAStepTheModelThatTheRunIsStartedWith(t *testing.T) {
+	ws := workspace(t, passing)
+	worker := &modelAgent{}
+
+	code, stdout, stderr := produce(ws, worker, "produce", "--model", "inner/implement=opus,outer/specify=haiku", "Customers can cancel an order.")
+
+	if code != 0 {
+		t.Fatalf("code=%d stdout=%q stderr=%q", code, stdout, stderr)
+	}
+	if !slices.Equal(worker.models, []string{"haiku"}) {
+		t.Errorf("models of the sessions = %v, want [haiku]: only outer/specify has guidance", worker.models)
+	}
+}
+
+// BR-0228, AC-0403-11: a model for a step that the factory does not have,
+// or a value that names no step, is a configuration error, and no run starts.
+func TestProduceRefusesAModelForAStepThatTheFactoryDoesNotHave(t *testing.T) {
+	for value, want := range map[string]string{
+		"inner/deploy=haiku": "inner/deploy",
+		"haiku":              "loop/step=model",
+		"outer/specify=":     "loop/step=model",
+	} {
+		ws := workspace(t, passing)
+
+		code, _, stderr := produce(ws, &writingAgent{}, "produce", "--model", value, "x")
+
+		if code != 2 || !strings.Contains(stderr, want) {
+			t.Errorf("--model %s: code=%d stderr=%q, want exit 2 naming %s", value, code, stderr, want)
+		}
+		if entries, _ := os.ReadDir(filepath.Join(ws, ".factory", "runs")); len(entries) != 0 {
+			t.Errorf("--model %s: %d run(s) recorded, want none", value, len(entries))
+		}
+	}
+}
+
 func TestProduceStopsWhereAskedAndResumes(t *testing.T) {
 	ws := workspace(t, passing)
 	worker := &writingAgent{}

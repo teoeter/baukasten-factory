@@ -99,6 +99,7 @@ Each decision is one file in [adr/](adr/), written from the template in [templat
 | [ADR-0069](adr/ADR-0069-a-person-opens-a-workspace-in-the-web-ui-below-the-folder-that-the-operator-lets-it-browse.md) | A person opens a workspace in the web UI, below the folder that the operator lets it browse | accepted | user |
 | [ADR-0070](adr/ADR-0070-a-person-sets-up-the-factory-of-a-workspace-in-the-web-ui-and-makes-a-folder-in-the-file-view.md) | A person sets up the factory of a workspace in the web UI, and makes a folder in the file view | accepted | user |
 | [ADR-0071](adr/ADR-0071-the-repository-is-on-gitlab-too-and-a-gitlab-pipeline-runs-its-checks.md) | The repository is on GitLab too, and a GitLab pipeline runs its checks | accepted | user |
+| [ADR-0072](adr/ADR-0072-a-run-can-be-started-with-a-model-for-a-step-and-the-pipeline-takes-it-as-an-input.md) | A run can be started with a model for a step, and the pipeline takes it as an input | accepted | user |
 
 ## Open items
 

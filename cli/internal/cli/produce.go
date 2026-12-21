@@ -29,6 +29,7 @@ const latest = ops.Latest
 func (a App) produceCmd(opts *options) *cobra.Command {
 	var requestFile, resume, from, until, mode, intent, by string
 	var allowDirty, work, runWorkspace bool
+	var models []string
 	cmd := &cobra.Command{
 		Use:   "produce [request]",
 		Short: "Run a change through the factory: an agent does the work of each step and the step's gate checks it",
@@ -93,6 +94,9 @@ func (a App) produceCmd(opts *options) *cobra.Command {
 
 			r, err := s.Runner(a.engine(opts), opts.runnerFile, nil)
 			if err != nil {
+				return err
+			}
+			if err := s.Models(r, models); err != nil {
 				return err
 			}
 			fromAddr, err := s.Address("from", from)
@@ -193,6 +197,7 @@ func (a App) produceCmd(opts *options) *cobra.Command {
 		},
 	}
 	cmd.Flags().StringVar(&requestFile, "request-file", "", "read the change request from this file, such as an intent (see `factory intent`); a dash reads stdin")
+	cmd.Flags().StringSliceVar(&models, "model", nil, "the model of the agent of one step in this run, as loop/step=model, such as inner/implement=haiku; give it again, or separate several with commas; it wins over the runner settings")
 	cmd.Flags().StringVar(&intent, "intent", "", "the change request as one value: the path of an intent file, or the request as text")
 	cmd.Flags().StringVar(&resume, "resume", "", "continue the run with this id, or `latest`; a run of a run workspace is found from its home workspace")
 	cmd.Flags().BoolVar(&runWorkspace, "run-workspace", false, "give the run a run workspace: a worktree at the commit of this workspace, so that this workspace stays as it is and several runs work at once")

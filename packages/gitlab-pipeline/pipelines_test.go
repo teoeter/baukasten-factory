@@ -42,6 +42,7 @@ func TestTheGitLabPipelineIsSound(t *testing.T) {
 	checkChangeLookup(t, files)
 	checkRunner(t, files)
 	checkIntent(t, files["factory-produce.gitlab-ci.yml"], inputs["factory-produce.gitlab-ci.yml"])
+	checkModels(t, files["factory-produce.gitlab-ci.yml"], inputs["factory-produce.gitlab-ci.yml"])
 
 	jobs := map[string]string{
 		"factory-produce":       "factory-produce.gitlab-ci.yml",
@@ -332,6 +333,30 @@ func checkIntent(t *testing.T, produce, inputs map[string]any) {
 	if len(rules) == 0 || !strings.Contains(rules[0].(map[string]any)["if"].(string), "$FACTORY_INTENT &&") {
 		t.Errorf("factory-produce does not run only when FACTORY_INTENT is set: %v", rules)
 	}
+}
+
+// checkModels checks that the input models becomes FACTORY_MODELS, that it
+// is empty by default, so that the runner settings keep their models, and
+// that the job passes it to --model only when it is set (ADR-0072).
+func checkModels(t *testing.T, produce, inputs map[string]any) {
+	t.Helper()
+	if got := inputDefault(inputs, "models"); got != "" {
+		t.Errorf("the input models defaults to %v, want empty: the runner settings keep their models", got)
+	}
+	variables, _ := produce["variables"].(map[string]any)
+	if got := variables["FACTORY_MODELS"]; got != "$[[ inputs.models ]]" {
+		t.Errorf("FACTORY_MODELS = %v, want the input models", got)
+	}
+	job, _ := produce["factory-produce"].(map[string]any)
+	for _, line := range scriptLines(map[string]any{"factory-produce": job}) {
+		if strings.HasPrefix(strings.TrimSpace(line), "factory produce ") {
+			if !strings.Contains(line, `${FACTORY_MODELS:+--model "$FACTORY_MODELS"}`) {
+				t.Errorf("factory-produce runs %q, want --model \"$FACTORY_MODELS\" only when FACTORY_MODELS is set", line)
+			}
+			return
+		}
+	}
+	t.Error("factory-produce runs no factory produce")
 }
 
 // host is a literal address in a script: a URL with a host, or a name that

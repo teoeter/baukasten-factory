@@ -89,6 +89,7 @@ The requester wants a change built from one request, through every step of the f
 - BR-0221
 - BR-0222
 - BR-0227
+- BR-0228
 - BR-0301
 - BR-0302
 - BR-0303
@@ -464,6 +465,6 @@ Scenario: A workspace with a run at work starts no second run
 ```
 
 ## Traceability
-- Commands: `factory produce "<request>"`, `--request-file <file>`, `--intent <value>`, `--from <loop/step>`, `--until <loop/step>`, `--allow-dirty`, `--runner <file>`, `--factory <file>`, `--workspace <dir>`, `--by <name>`; the workbench screen `New run`; the sheet `Start a run` of the web UI, which the web API runs as `POST /runs`: with `request` for a sentence, and with `new_intent` for an intent, which saves the intent and starts the run in one request
+- Commands: `factory produce "<request>"`, `--request-file <file>`, `--intent <value>`, `--from <loop/step>`, `--until <loop/step>`, `--allow-dirty`, `--runner <file>`, `--model <loop/step>=<model>`, `--factory <file>`, `--workspace <dir>`, `--by <name>`; the workbench screen `New run`; the sheet `Start a run` of the web UI, which the web API runs as `POST /runs`: with `request` for a sentence, and with `new_intent` for an intent, which saves the intent and starts the run in one request
 - Code: `api/internal/runs/runs.go` (`Start`), `api/internal/intents/intents.go` (`Text`), `web/src/live/StartSheet.tsx`, `cli/internal/cli/produce.go`, `core/ops/ops.go`, `core/ops/intent.go`, `core/ops/origin.go`, `core/runner/runner.go`, `core/runner/back.go`, `core/journal`, `core/internal/runcfg`, `core/internal/guard`, `cli/internal/tui/request.go`
 - Documents: [Let the factory do the work](../../run-the-factory.md#let-the-factory-do-the-work), [What the runner does at each step](../../run-the-factory.md#what-the-runner-does-at-each-step), [Write the intent](../../run-the-factory.md#write-the-intent), [Exit codes and flags](../../run-the-factory.md#exit-codes-and-flags)

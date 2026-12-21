@@ -94,6 +94,7 @@ This directory says what Baukasten Factory does, reverse engineered from its doc
 | [BR-0225](business-rules/BR-0225-a-run-workspace-has-the-commit-and-the-packages-of-its-home-workspace.md) | A run workspace has the commit and the packages of its home workspace | 1 |
 | [BR-0226](business-rules/BR-0226-the-record-of-a-run-is-kept-when-its-run-workspace-is-removed.md) | The record of a run is kept when its run workspace is removed | 1 |
 | [BR-0227](business-rules/BR-0227-a-check-is-told-when-its-step-runs-again-after-a-return.md) | A check is told when its step runs again after a return | 1 |
+| [BR-0228](business-rules/BR-0228-a-model-that-a-run-is-started-with-wins-over-the-runner-settings-of-its-step.md) | A model that a run is started with wins over the runner settings of its step | 2 |
 | [BR-0301](business-rules/BR-0301-no-agent-changes-what-judges-it.md) | No agent changes what judges it | 4 |
 | [BR-0302](business-rules/BR-0302-a-change-to-a-protected-file-ends-the-run.md) | A change to a protected file ends the run without a retry | 4 |
 | [BR-0303](business-rules/BR-0303-an-agent-cannot-change-what-its-step-protects.md) | An agent cannot change the files its step protects | 4 |

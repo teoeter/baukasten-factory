@@ -979,6 +979,7 @@ To add a request, put a Markdown file into `evals/testdata/requests/`. To add a 
 | `--judge-timeout` | Time limit for one judge call | `3m` |
 | `--runner` | The settings of `factory produce`, relative to the workspace. The file is optional | `runner.yaml` of the workspace. If there is none, the one of the package that contains the factory |
 | `--checks` | Of `factory gate` and `factory run`: `all`, or `validators` to leave out the judges and approvals. A blocking approval is then skipped, so its gate passes and does not wait. A job without a model uses `validators` | `all` |
+| `--model` | Of `factory produce`: the model of the agent of one step in this run, as `inner/implement=haiku`. Give it again, or separate several with commas. It wins over the model of the runner settings, and every other setting stays. A step that the factory does not have is a configuration error | The models of the runner settings |
 | `--progress` | How `factory produce` shows a run: `auto`, `live` or `plain` | `auto`: the live view in a terminal, lines everywhere else |
 
 The command `factory summary [run]` prints one Markdown page about a run: the request, what changed, the checks, the findings that are still open, the report of the last agent and the cost. `run` is an id or `latest`. The `git-release` package puts this page into the commit message, and a merge request shows it as its description.

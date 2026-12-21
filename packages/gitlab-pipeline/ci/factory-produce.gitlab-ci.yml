@@ -6,6 +6,10 @@
 # intents/cancel-order/intent.md, or the request as text. A text with quotes
 # or line breaks is safer in the variable or in a file.
 #
+# The input models gives a step another model than the runner settings do,
+# for this run, as inner/implement=haiku. Separate several with commas. The
+# variable FACTORY_MODELS wins over it. Empty keeps the runner settings.
+#
 # The repository needs the package git-release, so that a run ends with a
 # commit, and must not install sign-off: nobody can answer in a job.
 spec:
@@ -13,12 +17,16 @@ spec:
     intent:
       default: ""
       description: The path of an intent file of the repository, or the request as text. Empty starts no run.
+    models:
+      default: ""
+      description: The model of a step in this run, as inner/implement=haiku. Separate several with commas. Empty keeps the models of the runner settings.
 ---
 variables:
   FACTORY_INTENT:
     value: $[[ inputs.intent ]]
     # GitLab would otherwise expand a $ in the request.
     expand: false
+  FACTORY_MODELS: $[[ inputs.models ]]
 
 factory-produce:
   extends: .factory-tools
@@ -45,7 +53,7 @@ factory-produce:
       fi
     - git config user.name "factory for ${GITLAB_USER_LOGIN}"
     - git config user.email "${GITLAB_USER_EMAIL}"
-    - factory produce --progress plain --intent "$FACTORY_INTENT"
+    - factory produce --progress plain ${FACTORY_MODELS:+--model "$FACTORY_MODELS"} --intent "$FACTORY_INTENT"
     - |
       branch="$(git branch --show-current)"
       case "$branch" in

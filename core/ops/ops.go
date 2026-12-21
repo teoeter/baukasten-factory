@@ -327,6 +327,32 @@ func (s *Session) Runner(e Engine, runnerFile string, events progress.Sink) (*ru
 	}, nil
 }
 
+// Models gives the runner r the model of each step that a run is started
+// with, each as <loop>/<step>=<model> (BR-0228). A value that names no step
+// of the factory, or no model, is an error, and r is not changed.
+func (s *Session) Models(r *runner.Runner, values []string) error {
+	models := map[factory.Address]string{}
+	for _, value := range values {
+		step, model, ok := strings.Cut(value, "=")
+		model = strings.TrimSpace(model)
+		if !ok || model == "" {
+			return fmt.Errorf("--model %q names no step: write it as loop/step=model, such as inner/implement=haiku", value)
+		}
+		addr, err := s.Address("model", strings.TrimSpace(step))
+		if err != nil {
+			return err
+		}
+		if addr == nil {
+			return fmt.Errorf("--model %q names no step: write it as loop/step=model, such as inner/implement=haiku", value)
+		}
+		models[*addr] = model
+	}
+	for addr, model := range models {
+		r.Config.SetModel(addr, model)
+	}
+	return nil
+}
+
 // protected is the list of paths no agent may change: the fixed list, plus
 // the factory definition and the runner settings when they are files of the
 // workspace that the fixed list does not cover.
